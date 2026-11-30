@@ -29,6 +29,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  Alert,
   Avatar,
   Button,
   Checkbox,
@@ -177,6 +178,7 @@ export function ProposalSteps({
   lead,
   onListBack,
   initialPicked,
+  lockedClientId,
   initialHeight,
   onHeightChange,
   onConfirm,
@@ -193,6 +195,13 @@ export function ProposalSteps({
   onListBack?: () => void;
   /** Ticked from the start — the client whose profile it was opened from. */
   initialPicked?: string[];
+  /**
+   * Send to this client and no other — opened from their own profile, where a
+   * roster with one right answer is a step that only costs a click. The client
+   * list is left off the track entirely: the panes go straight from the lead
+   * to the channels, with this client as the one recipient.
+   */
+  lockedClientId?: string;
   /** See `SlideSteps` — carried across the order / Proposal swap. */
   initialHeight?: number;
   onHeightChange?: (height: number) => void;
@@ -215,7 +224,11 @@ export function ProposalSteps({
         return client === undefined || meetsTier(client.membershipTier, minTier);
       }),
     );
-  const [picked, setPicked] = useState<Set<string>>(() => eligibleOnly(initialPicked));
+  const locked = lockedClientId !== undefined;
+  /** The step on screen. A locked client has no list to be on. */
+  const shownStep: ProposalStep = locked ? "channels" : step;
+  const pickedFrom = (ids: string[] | undefined) => eligibleOnly(locked ? [lockedClientId] : ids);
+  const [picked, setPicked] = useState<Set<string>>(() => pickedFrom(initialPicked));
   const [search, setSearch] = useState("");
   const [scope, setScope] = useState<ClientScope>("all");
   const [showRecipients, setShowRecipients] = useState(false);
@@ -228,7 +241,7 @@ export function ProposalSteps({
   const [productId, setProductId] = useState(product?.id);
   if (product?.id !== productId) {
     setProductId(product?.id);
-    setPicked(eligibleOnly(initialPicked));
+    setPicked(pickedFrom(initialPicked));
     setSearch("");
     setScope("all");
     setShowRecipients(false);
@@ -518,13 +531,31 @@ export function ProposalSteps({
     </div>
   );
 
+  const lockedIneligible = locked && picked.size === 0 && minTier !== undefined;
+
   const channelsPane = (
     <div className="flex flex-col gap-4">
+      {/* The profile's client is below this product's tier. With the list
+          skipped there is no greyed row to say so, so it is said here — and
+          the send stays disabled, since there is no one to send to. */}
+      {lockedIneligible && (
+        <Alert status="warning" message={t.orders.proposal.tierRequired(tierLabel(minTier))} />
+      )}
       {/* Who it is going to, named — step one's choice carried into step two
           so the IC confirms people, not a count. Folded to one line by default
           ("ส่งถึง N คน"); unfolded it is every name, in a box that scrolls past
           three rows so a long list never pushes the channels off screen. */}
-      {recipients.length > 0 && (
+      {/* One locked client: their name, said outright. A fold that opens on
+          a single name is a click that tells you nothing new. */}
+      {locked && recipients.length > 0 && (
+        <div className="flex items-center gap-2 rounded-xl border border-border/60 px-3 py-2">
+          <span className="min-w-0 flex-1 truncate text-label text-muted-foreground">
+            {t.orders.proposal.sendingTo}{" "}
+            <span className="font-semibold text-foreground">{recipients[0].name}</span>
+          </span>
+        </div>
+      )}
+      {!locked && recipients.length > 0 && (
         <div className="flex flex-col overflow-hidden rounded-xl border border-border/60">
           {/* The whole row is the toggle. Only the row, not the box: the
               unfolded chips carry their own ✕ buttons, and a button cannot sit
@@ -646,7 +677,7 @@ export function ProposalSteps({
   );
 
   const footer =
-    step === "clients" ? (
+    shownStep === "clients" ? (
       <Button
         variant="primary"
         size="lg"
@@ -697,44 +728,62 @@ export function ProposalSteps({
         {productBox}
         {/* Who, then how — two panes that slide rather than swap, so Back
             lands on the roster exactly as it was left (scroll, ticks). */}
-        <SlideSteps index={step === "clients" ? 0 : 1}>
-          {clientsPane}
-          {channelsPane}
-        </SlideSteps>
+        {locked ? (
+          channelsPane
+        ) : (
+          <SlideSteps index={step === "clients" ? 0 : 1}>
+            {clientsPane}
+            {channelsPane}
+          </SlideSteps>
+        )}
         <div className="flex flex-col gap-3 border-t border-border pt-4">{footer}</div>
       </div>
     );
   }
 
   const leadCount = lead?.panes.length ?? 0;
-  const index = atLead ? (lead?.index ?? 0) : leadCount + (step === "clients" ? 0 : 1);
+  // Past the lead: clients then channels, or — with no client list on the
+  // track — channels straight after the lead.
+  const index = atLead
+    ? (lead?.index ?? 0)
+    : leadCount + (!locked && shownStep === "channels" ? 1 : 0);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <ProposalScroller resetKey={`${lead?.index ?? "x"}-${step}`}>
+      <ProposalScroller resetKey={`${lead?.index ?? "x"}-${shownStep}`}>
         <SlideSteps index={index} initialHeight={initialHeight} onHeightChange={onHeightChange}>
           {[
             ...(lead?.panes ?? []).map((pane, i) => <Fragment key={`lead-${i}`}>{pane}</Fragment>),
-            <div key="clients" className="flex flex-col gap-4 px-4 pt-3 pb-4 md:px-6">
-              {product && (
-                <>
-                  {/* A phone's sheet has no arrow in its title row. */}
-                  {isMobile && onListBack && (
-                    <div>
-                      <BackButton label={t.orders.back} onClick={onListBack} />
-                    </div>
-                  )}
-                  {productBox}
-                  {clientsPane}
-                </>
-              )}
-            </div>,
+            ...(locked
+              ? []
+              : [
+                  <div key="clients" className="flex flex-col gap-4 px-4 pt-3 pb-4 md:px-6">
+                    {product && (
+                      <>
+                        {/* A phone's sheet has no arrow in its title row. */}
+                        {isMobile && onListBack && (
+                          <div>
+                            <BackButton label={t.orders.back} onClick={onListBack} />
+                          </div>
+                        )}
+                        {productBox}
+                        {clientsPane}
+                      </>
+                    )}
+                  </div>,
+                ]),
             <div key="channels" className="flex flex-col gap-4 px-4 pt-3 pb-4 md:px-6">
               {product && (
                 <>
-                  {isMobile && (
+                  {/* A phone's sheet has no arrow in its title row. Locked,
+                      this pane is the first after the lead, so back is the
+                      list's back. */}
+                  {isMobile && (!locked || onListBack) && (
                     <div>
-                      <BackButton label={t.orders.back} onClick={() => setStep("clients")} />
+                      <BackButton
+                        label={t.orders.back}
+                        onClick={locked && onListBack ? onListBack : () => setStep("clients")}
+                      />
                     </div>
                   )}
                   {productBox}

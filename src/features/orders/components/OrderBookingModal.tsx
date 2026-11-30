@@ -168,6 +168,7 @@ export function OrderBookingModal({
           lead={lead}
           onListBack={onBack}
           initialPicked={fixedClientId ? [fixedClientId] : undefined}
+          lockedClientId={fixedClientId}
           initialHeight={trackHeight}
           onHeightChange={setTrackHeight}
           onConfirm={async (clientIds, channels) => {

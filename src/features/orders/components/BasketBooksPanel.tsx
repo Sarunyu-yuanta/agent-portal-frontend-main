@@ -144,7 +144,7 @@ export function BasketBooksPanel({
             main control. Width on the wrapper — the library's own `.w-full`
             outranks a Tailwind width set on the component. */}
         <div className="flex items-stretch gap-2.5 lg:shrink-0">
-          <div className="min-w-0 flex-1 lg:w-[220px] lg:flex-none">
+          <div className="min-w-0 flex-1 lg:w-[320px] lg:flex-none">
             <SearchInput
               value={search}
               onChange={setSearch}

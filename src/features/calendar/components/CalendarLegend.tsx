@@ -6,6 +6,7 @@ import type { DayItem } from "@/features/calendar/lib/day-items";
 import { useStoredIds } from "@/hooks/use-stored-ids";
 import { useT } from "@/i18n/I18nProvider";
 import {
+  actionKindDescription,
   actionKindName,
   actionKindRank,
   actionKindShortName,
@@ -110,6 +111,7 @@ export function CalendarLegend({
       label: assetClassName(assetClass, t),
       entries: kinds.map((kind): EntryProps => {
         const palette = actionPalette(kind);
+        const description = actionKindDescription(kind, t);
         return {
           key: kind,
           // The exact three properties `DayCell` sets on a corporate-action
@@ -122,9 +124,12 @@ export function CalendarLegend({
           dot: palette.accent,
           swatch: <span className="flex items-center [&>svg]:size-3">{actionKindTag(kind)}</span>,
           // The short name: the card is already headed "หุ้น" / "Equity", so
-          // "Excluding " on every entry is noise. The full name is the tooltip.
+          // "Excluding " on every entry is noise. The full name, and SET's
+          // one-line explanation of it, are the tooltip.
           label: actionKindShortName(kind, t) ?? actionKindName(kind, t),
-          fullLabel: actionKindName(kind, t),
+          fullLabel: description
+            ? `${actionKindName(kind, t)} — ${description}`
+            : actionKindName(kind, t),
         };
       }),
     })),
@@ -199,8 +204,37 @@ type LegendGroup = { key: string; label: string; entries: EntryProps[] };
 
 const isOpenFlag = (id: string) => id === "open";
 
-/** Entries a card holds in one column before it widens to two. */
+/** Entries a group holds in one column before it splits into two. */
 const WIDE_AFTER = 5;
+
+/** Lines a group stands: its header, then its entries one or two abreast. */
+function groupLines(group: LegendGroup): number {
+  const entries = group.entries.length;
+  return 1 + (entries > WIDE_AFTER ? Math.ceil(entries / 2) : entries);
+}
+
+/**
+ * The groups dealt into columns. A group goes under an earlier column when the
+ * two together are no taller than the tallest group — "Other" with one holiday
+ * sits under the two fund dates rather than spending a whole column of the
+ * row, which is what pushed it onto a line of its own at 1440px. First fit, in
+ * order, so the groups still read left to right in the taxonomy's order.
+ */
+function packColumns(groups: LegendGroup[]): LegendGroup[][] {
+  const tallest = Math.max(0, ...groups.map(groupLines));
+  const columns: { groups: LegendGroup[]; lines: number }[] = [];
+  for (const group of groups) {
+    const lines = groupLines(group);
+    // The gap between two stacked groups isn't counted — it is half a line,
+    // and counting it would turn away exactly the fit described above.
+    const host = columns.find((column) => column.lines + lines <= tallest);
+    if (host) {
+      host.groups.push(group);
+      host.lines += lines;
+    } else columns.push({ groups: [group], lines });
+  }
+  return columns.map((column) => column.groups);
+}
 
 /** The folded bar and, when open, the cards under it. */
 function LegendPanel({ groups }: { groups: LegendGroup[] }) {
@@ -251,15 +285,30 @@ function LegendPanel({ groups }: { groups: LegendGroup[] }) {
           <CaretDownIcon
             size={12}
             weight="bold"
-            className={`transition-transform ${open ? "rotate-180" : ""}`}
+            // Points where the panel goes: up to open it, down to put it away.
+            className={`transition-transform ${open ? "" : "rotate-180"}`}
           />
         </span>
       </button>
 
+      {/* One row of plain columns, split by a rule, each as wide as its own
+          names. Cards made a short group a big empty box and stacked the
+          panel two rows deep; columns keep it to the tallest group's height
+          (a header and four lines) and leave nothing framed and empty. A
+          narrow screen wraps the columns onto a second line. */}
       {open && (
-        <div id={panelId} className="flex flex-wrap items-start gap-2 px-3 pb-3">
-          {groups.map((group) => (
-            <GroupCard key={group.key} group={group} />
+        <div id={panelId} className="flex flex-wrap items-start gap-y-3 px-3 pb-3">
+          {packColumns(groups).map((column) => (
+            // The rule between columns. `!` on the `first:` resets: system-one's
+            // unlayered base utilities otherwise beat the variant.
+            <div
+              key={column[0].key}
+              className="ml-3 flex max-w-full min-w-0 flex-col gap-3 border-l border-border pl-3 first:ml-0! first:border-l-0! first:pl-0!"
+            >
+              {column.map((group) => (
+                <GroupCard key={group.key} group={group} />
+              ))}
+            </div>
           ))}
         </div>
       )}
@@ -268,33 +317,29 @@ function LegendPanel({ groups }: { groups: LegendGroup[] }) {
 }
 
 /**
- * One group as a card: its name and count on top, its entries one per line
- * below. One per line rather than wrapped, so every swatch sits in the same
- * column and the names read straight down.
+ * One group: its name and count, then its entries one per line, so every
+ * swatch sits in the same column and the names read straight down.
  */
 function GroupCard({ group }: { group: LegendGroup }) {
   const t = useT();
-  // A group past this many entries (the shares' X-codes) takes two columns,
-  // its list split across them, so it ends near the height of its neighbours
-  // instead of standing twice as tall.
+  // A group past this many entries (the shares' X-codes) splits its list into
+  // two sub-columns, so it ends at the height of its neighbours instead of
+  // standing twice as tall. `auto` widths, not equal halves: the short names
+  // on the left shouldn't be padded out to "Transferable Subscription Right".
   const wide = group.entries.length > WIDE_AFTER;
   return (
     <div
       role="group"
       aria-label={t.planner.calendar.legend.groupLabel(group.label)}
-      // Sized by its content and never stretched: a card doesn't cut its own
-      // names short to squeeze one more onto the line — it wraps to the next —
-      // and one that wrapped alone doesn't balloon to the full width.
-      // `max-w-full` is the phone's limit.
-      className="flex max-w-full flex-col gap-2 rounded-lg border border-border/70 bg-[var(--bg-default-secondary)] p-2.5"
+      className="flex min-w-0 flex-col gap-1.5"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center gap-1.5">
         <span className="type-caption truncate font-semibold text-foreground">{group.label}</span>
         <span className="type-caption text-subtle-text shrink-0 tabular-nums">
           {group.entries.length}
         </span>
       </div>
-      <div className={`grid gap-x-3 gap-y-1.5 ${wide ? "sm:grid-cols-2" : ""}`}>
+      <div className={`grid gap-x-4 gap-y-1 ${wide ? "sm:grid-cols-[auto_auto]" : ""}`}>
         {group.entries.map(({ key, ...entry }) => (
           <Entry key={key} {...entry} />
         ))}

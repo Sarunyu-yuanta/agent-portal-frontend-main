@@ -278,7 +278,7 @@ export function TransactionsPanel({
               </span>
             )}
           </Button>
-          <div className="min-w-0 flex-1 lg:w-[220px] lg:flex-none">
+          <div className="min-w-0 flex-1 lg:w-[320px] lg:flex-none">
             <SearchInput
               value={search}
               onChange={(v) => {

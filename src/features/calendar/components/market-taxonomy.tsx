@@ -61,8 +61,9 @@ function ramp(hue: string): MarketPalette {
  * Hues are assigned by hand rather than by position. Three of these codes have
  * a fill the product already shipped (see {@link ACTION_PALETTE_OVERRIDES}), and
  * handing the rest out by index put a ramp cyan next to XW's shipped cyan — two
- * codes a reader has to tell apart inside a 14px pill, in the same colour. XM
- * blue and XN violet also match the day card this was drawn from.
+ * codes a reader has to tell apart inside a 14px pill, in the same colour. The
+ * equity hues follow SET's own legend: XR lime, XM blue, XE violet, XN purple,
+ * XB pink.
  */
 export const ACTION_KINDS: {
   kind: string;
@@ -72,38 +73,40 @@ export const ACTION_KINDS: {
    *  glyph instead. Absent for a SET code, which prints itself. */
   icon?: ReactNode;
 }[] = [
+  // SET's own legend ("สัญลักษณ์สิทธิประโยชน์"): its eight codes, in its order,
+  // in the colours it prints them in.
   { kind: "XD", hue: "green", assetClass: "equity" },
-  { kind: "XR", hue: "rose", assetClass: "equity" },
+  { kind: "XR", hue: "lime", assetClass: "equity" },
   { kind: "XW", hue: "cyan", assetClass: "equity" },
-  { kind: "XA", hue: "fuchsia", assetClass: "equity" },
-  { kind: "XB", hue: "stone", assetClass: "equity" },
-  { kind: "XE", hue: "lime", assetClass: "equity" },
-  { kind: "XM", hue: "blue", assetClass: "equity" },
-  { kind: "XN", hue: "violet", assetClass: "equity" },
   { kind: "XT", hue: "orange", assetClass: "equity" },
+  { kind: "XM", hue: "blue", assetClass: "equity" },
+  { kind: "XE", hue: "violet", assetClass: "equity" },
+  { kind: "XN", hue: "purple", assetClass: "equity" },
+  { kind: "XB", hue: "pink", assetClass: "equity" },
 
   // XI and XP are SET codes too, but SET posts them against listed
   // debentures, not shares — they belong with the bond's other dates.
   { kind: "XI", hue: "teal", assetClass: "fixed-income" },
   { kind: "XP", hue: "amber", assetClass: "fixed-income" },
 
-  // Product events. Hues follow the *meaning* across classes — a coupon is sky
-  // whether a bond or a note pays it, a maturity indigo, a close emerald, a
-  // dividend XD's green — so the colour reads the same in every group, and
-  // inside one group no two collide.
+  // Product events. Every entry across fixed income, structured notes, funds
+  // and the desk's event categories wears its own hue — a coupon on a bond and
+  // a coupon on a note are different colours — so no two rows of the legend's
+  // product columns ever share a swatch. (They can repeat an equity hue; the
+  // pill shape tells those apart: a code there, a glyph here.)
   { kind: "FI-COUPON", hue: "sky", assetClass: "fixed-income", icon: <HandCoinsIcon /> },
   { kind: "FI-MATURITY", hue: "indigo", assetClass: "fixed-income", icon: <FlagCheckeredIcon /> },
   { kind: "FI-TRADE-CLOSE", hue: "emerald", assetClass: "fixed-income", icon: <LockKeyIcon /> },
-  { kind: "SN-SUB-CLOSE", hue: "emerald", assetClass: "structured-note", icon: <LockKeyIcon /> },
-  { kind: "SN-COUPON", hue: "sky", assetClass: "structured-note", icon: <HandCoinsIcon /> },
+  { kind: "SN-SUB-CLOSE", hue: "fuchsia", assetClass: "structured-note", icon: <LockKeyIcon /> },
+  { kind: "SN-COUPON", hue: "orange", assetClass: "structured-note", icon: <HandCoinsIcon /> },
   { kind: "SN-KO-OBS", hue: "purple", assetClass: "structured-note", icon: <TargetIcon /> },
   {
     kind: "SN-MATURITY",
-    hue: "indigo",
+    hue: "blue",
     assetClass: "structured-note",
     icon: <FlagCheckeredIcon />,
   },
-  { kind: "MF-IPO-CLOSE", hue: "emerald", assetClass: "mutual-fund", icon: <LockKeyIcon /> },
+  { kind: "MF-IPO-CLOSE", hue: "lime", assetClass: "mutual-fund", icon: <LockKeyIcon /> },
   { kind: "MF-DIVIDEND", hue: "green", assetClass: "mutual-fund", icon: <HandCoinsIcon /> },
 ];
 
@@ -152,7 +155,7 @@ export function actionKindTag(kind: string): ReactNode {
  * Red is not among them. It is the app's risk colour, and a corporate action the
  * frontend merely hasn't heard of is not a risk.
  */
-const FALLBACK_HUES = ["pink", "yellow", "slate", "camel", "zinc"];
+const FALLBACK_HUES = ["stone", "yellow", "camel", "zinc"];
 
 const ACTION_KIND_ORDER = new Map(ACTION_KINDS.map((entry, i) => [entry.kind, i]));
 const ACTION_KIND_HUE = new Map(ACTION_KINDS.map((entry) => [entry.kind, entry.hue]));
@@ -207,6 +210,12 @@ export function actionKindName(kind: string, t: Dictionary): string {
   return t.planner.actionKinds[kind]?.name ?? kind;
 }
 
+/** SET's one-line explanation of a code — "ผู้ซื้อหลักทรัพย์ ไม่ได้สิทธิรับเงินปันผล" —
+ *  or `null` for a code it hasn't been written for. */
+export function actionKindDescription(kind: string, t: Dictionary): string | null {
+  return t.planner.actionKinds[kind]?.description ?? null;
+}
+
 /**
  * The same name with "Excluding " taken off the front, for a list where every
  * row would otherwise start with it — "Dividend", "Right", "Warrant".
@@ -247,8 +256,9 @@ export type EventCategoryMeta = MarketPalette & {
  * next quarter still renders — titled from its own slug, coloured from
  * {@link FALLBACK_HUES} — and giving it a face of its own is one entry here.
  *
- * These hues overlap the corporate-action ones (seminar shares violet with XN,
- * deadline shares amber with XP) and that is allowed. The design system has
+ * These hues overlap the equity codes' (seminar shares violet with XE,
+ * promotion pink with XB) and that is allowed, but none repeats a product
+ * event's. The design system has
  * twenty-odd usable hues and the two taxonomies together want more than that,
  * so something had to repeat; what must not repeat is a colour *inside* one
  * taxonomy, since that is the comparison a reader actually makes. An event pill
@@ -267,7 +277,7 @@ const EVENT_CATEGORIES: Record<string, Omit<EventCategoryMeta, "label">> = {
   /** The desk's own dated obligations that aren't an exchange fact — a fund's
    *  subscription window closing, an IPO book opening. */
   deadline: {
-    ...ramp("amber"),
+    ...ramp("cyan"),
     icon: <CoinsIcon size={15} />,
   },
   other: {

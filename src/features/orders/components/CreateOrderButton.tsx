@@ -372,7 +372,7 @@ export function CreateOrderButton({ desk, clientId }: { desk?: Desk; clientId?: 
         leftIcon={<PlusIcon size={16} weight="bold" />}
         onClick={() => setPicking(true)}
       >
-        {t.orders.create.createOrder}
+        {t.orders.create.button}
       </Button>
 
       {/* One modal for the whole flow — asset, product, then either the

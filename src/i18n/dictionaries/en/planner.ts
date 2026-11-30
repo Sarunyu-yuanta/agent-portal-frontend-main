@@ -14,20 +14,49 @@ const planner = {
   deleteNoteBody: "This note will be permanently removed.",
 
   actionKinds: {
-    XD: { name: "Excluding Dividend", short: "Dividend" },
-    XR: { name: "Excluding Right", short: "Right" },
-    XW: { name: "Excluding Warrant", short: "Warrant" },
-    XI: { name: "Excluding Interest", short: "Interest" },
-    XP: { name: "Excluding Principal", short: "Principal" },
-    XA: { name: "Excluding All Benefits", short: "All Benefits" },
-    XB: { name: "Excluding Other Benefits", short: "Other Benefits" },
-    XE: { name: "Excluding Exercise", short: "Exercise" },
-    XM: { name: "Excluding Meeting", short: "Meeting" },
-    XN: { name: "Excluding Capital Return", short: "Capital Return" },
+    XD: {
+      name: "Excluding Dividend",
+      short: "Dividend",
+      description: "The buyer is not entitled to the dividend",
+    },
+    XR: {
+      name: "Excluding Right",
+      short: "Right",
+      description: "The buyer is not entitled to subscribe to the newly issued shares",
+    },
+    XW: {
+      name: "Excluding Warrant",
+      short: "Warrant",
+      description: "The buyer is not entitled to the warrants to purchase the securities",
+    },
     XT: {
       name: "Excluding Transferable Subscription Right",
       short: "Transferable Subscription Right",
+      description:
+        "The buyer is not entitled to the transferable subscription rights for the new shares",
     },
+    XM: {
+      name: "Excluding Meetings",
+      short: "Meetings",
+      description: "The buyer is not entitled to attend the shareholders' meeting",
+    },
+    XE: {
+      name: "Excluding Exercise",
+      short: "Exercise",
+      description: "The buyer is not entitled to convert the instrument into the underlying shares",
+    },
+    XN: {
+      name: "Excluding Capital Return",
+      short: "Capital Return",
+      description: "The buyer is not entitled to the capital returned from a capital reduction",
+    },
+    XB: {
+      name: "Excluding Other Benefit",
+      short: "Other Benefit",
+      description: "The buyer is not entitled to certain other benefits",
+    },
+    XI: { name: "Excluding Interest", short: "Interest" },
+    XP: { name: "Excluding Principal", short: "Principal" },
     "FI-COUPON": { name: "Interest payment date", short: "Interest payment" },
     "FI-MATURITY": { name: "Maturity date", short: "Maturity" },
     "FI-TRADE-CLOSE": { name: "Last trading date", short: "Last trading" },
@@ -37,7 +66,7 @@ const planner = {
     "SN-MATURITY": { name: "Maturity date", short: "Maturity" },
     "MF-IPO-CLOSE": { name: "IPO closing date", short: "IPO close" },
     "MF-DIVIDEND": { name: "Fund dividend payment", short: "Fund dividend" },
-  } as Record<string, { name: string; short: string }>,
+  } as Record<string, { name: string; short: string; description?: string }>,
 
   assetClasses: {
     equity: "Equity",

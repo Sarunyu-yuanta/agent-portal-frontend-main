@@ -241,12 +241,15 @@ export function RiskAlertsPanel({
  * what the reader meets on the page this card links into, so the handoff
  * keeps its shape.
  *
- * Three classes, all working around `system-one`'s unlayered stylesheet:
- * `scrollable-tabs` keeps five Thai labels from truncating and lets them swipe
+ * Each family's tab carries the glyph its rows lead with, so the icon on a row
+ * and the tab that filters to it read as one key. The count is in the label —
+ * "Margin / credit (4)" — rather than a badge after it; a family with nothing
+ * open shows the bare name rather than a "(0)" to read and discard.
+ *
+ * Two classes, both working around `system-one`'s unlayered stylesheet:
+ * `scrollable-tabs` keeps the Thai labels from truncating and lets them swipe
  * on a phone; `transparent-tabs` cancels the `bg-background` the component
- * paints over whatever surface it sits on; `count-tabs` repaints the
- * `notification` badge from the library's always-red to a quiet grey pill —
- * red here would say every category is on fire.
+ * paints over whatever surface it sits on.
  */
 export function RiskCategoryTabs({
   counts,
@@ -264,15 +267,17 @@ export function RiskCategoryTabs({
 }) {
   const t = useT();
   return (
-    <div className="scrollable-tabs transparent-tabs count-tabs">
+    <div className="scrollable-tabs transparent-tabs">
       <TabGroup
-        items={riskCategoryTabs(t).map((tab) => ({
-          id: tab.id,
-          title: tab.title,
-          // `|| undefined` so a family with nothing open shows no badge at all
-          // rather than a "0" the eye has to read and discard.
-          notification: (tab.id === "all" ? total : counts[tab.id]) || undefined,
-        }))}
+        items={riskCategoryTabs(t).map((tab) => {
+          const n = tab.id === "all" ? total : counts[tab.id];
+          const Icon = tab.id === "all" ? null : categoryMeta(tab.id, t).Icon;
+          return {
+            id: tab.id,
+            title: n > 0 ? `${tab.title} (${n})` : tab.title,
+            icon: Icon ? <Icon size={16} /> : undefined,
+          };
+        })}
         activeId={value}
         size="md"
         onChange={(id) => onChange(id as RiskAlertCategory | "all")}

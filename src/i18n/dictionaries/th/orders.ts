@@ -446,7 +446,9 @@ const orders = {
   /** `CreateOrderButton` — the asset / product picker. */
   create: {
     createOrder: "สร้าง Order",
-    mode: { order: "ส่งคำสั่งซื้อ", proposal: "ส่ง Proposal" },
+    /** The page button that opens the dialog; the dialog keeps the full title. */
+    button: "สร้าง",
+    mode: { order: "คำสั่งซื้อ", proposal: "Proposal" },
     modeAria: "ประเภทรายการ",
     minimum: (amount: string) => `ขั้นต่ำ ${amount}`,
     pickAsset: "เลือกสินทรัพย์",

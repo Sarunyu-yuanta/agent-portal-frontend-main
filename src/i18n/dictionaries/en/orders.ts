@@ -408,7 +408,9 @@ const orders = {
   },
   create: {
     createOrder: "Create Order",
-    mode: { order: "Send order", proposal: "Send Proposal" },
+    /** The page button that opens the dialog; the dialog keeps the full title. */
+    button: "Create",
+    mode: { order: "Order", proposal: "Proposal" },
     modeAria: "Type",
     minimum: (amount: string) => `Min ${amount}`,
     pickAsset: "Choose an asset",

@@ -20,7 +20,7 @@
  *
  * ## Why `kind` and `category` are plain strings
  *
- * SET publishes eleven corporate-action codes today and the desk's own event
+ * SET publishes ten corporate-action codes today and the desk's own event
  * types are whatever the backend decides to define. A union type here would
  * make every new code a frontend release: the pill would fail to typecheck, or
  * worse, look up `undefined` in a colour table and render unstyled. So the

@@ -25,13 +25,15 @@
  * so the server render and the client render agree and React has nothing to
  * warn about.
  *
- * ## Two records here are deliberately "wrong"
+ * ## One record here is deliberately "wrong"
  *
- * The feed emits one corporate-action code (`XC`) and one event category
- * (`quarterly-briefing`) that the frontend has never heard of. Both render:
- * that is the whole claim `market-taxonomy` makes, and a claim only tested in
- * theory is one that breaks the first time the backend adds a code. Leave them
- * in.
+ * The feed emits one event category (`quarterly-briefing`) that the frontend
+ * has never heard of. It renders: that is the whole claim `market-taxonomy`
+ * makes, and a claim only tested in theory is one that breaks the first time
+ * the backend adds a category. Leave it in.
+ *
+ * The corporate-action codes, by contrast, are only SET's real ones — an
+ * invented code showed up in the legend as if the exchange used it.
  *
  * ## Holiday dates worth knowing about
  *
@@ -186,7 +188,7 @@ const ACTION_SEEDS: ActionSeed[] = [
   { on: 20, kind: "XD", symbol: "INTUCH", dividend: "2.20", payOn: 12 },
   { on: 20, kind: "XE", symbol: "CPALL-W1", detail: "Exercise window opens" },
 
-  { on: 25, kind: "XA", symbol: "DELTA", detail: "All benefits excluded" },
+  { on: 25, kind: "XB", symbol: "DELTA", detail: "Other benefit excluded" },
 
   { on: 26, kind: "XD", symbol: "GULF", dividend: "0.60", payOn: 18 },
   {
@@ -197,11 +199,6 @@ const ACTION_SEEDS: ActionSeed[] = [
     payOn: 18,
     clientIds: ["110007"],
   },
-
-  // Not one of the eleven codes `market-taxonomy` names — on purpose. See the
-  // file header: the resolver's fallback should be exercised by the mock, not
-  // just asserted in a comment.
-  { on: 27, kind: "XC", symbol: "PTTGC", detail: "Conversion event" },
 
   { on: 29, kind: "XN", symbol: "LHHOTEL", detail: "Capital return THB 0.22 per unit" },
 ];

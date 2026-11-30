@@ -254,33 +254,39 @@ export function NoteDetailPane({
     ...note.clientIds.filter((id) => id !== pinnedClientId),
   ].map(nameFor);
   const reminder = reminderTag(note, t, locale);
+  /** Desktop side layout: the fields get a docked column at the pane's right
+   *  edge. Below `xl` the pill takes over (see the scroll area). */
+  const docked = layout === "side" && !isNarrow;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* The date is centred with an `absolute` sibling rather than by sitting in
+    <div className={`flex h-full min-h-0 ${docked ? "flex-row" : "flex-col"}`}>
+      {/* Header and editor. When docked this is the left column, and the
+          `border-l` on the aside after it is where the note visibly ends. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {/* The date is centred with an `absolute` sibling rather than by sitting in
           a flex row: the back arrow only exists on mobile, so flex/grid centring
           would land the date in the middle of the *leftover* space and shift it
           depending on whether the arrow is there. Absolute centring is against
           the pane, which is what "centred" means. */}
-      <div className="relative flex shrink-0 items-center justify-center px-4 pt-4 pb-3">
-        {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={t.common.back}
-            className="absolute left-3 flex size-7 cursor-pointer items-center justify-center rounded-lg text-foreground transition-colors hover:bg-[var(--bg-default-secondary)]"
-          >
-            <ArrowLeftIcon size={18} />
-          </button>
-        )}
-        {/* Date on top, save status under it — two facts rather than one run-on
+        <div className="relative flex shrink-0 items-center justify-center px-4 pt-4 pb-3">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label={t.common.back}
+              className="absolute left-3 flex size-7 cursor-pointer items-center justify-center rounded-lg text-foreground transition-colors hover:bg-[var(--bg-default-secondary)]"
+            >
+              <ArrowLeftIcon size={18} />
+            </button>
+          )}
+          {/* Date on top, save status under it — two facts rather than one run-on
             line: when the note was last touched, and that you don't have to do
             anything to keep it that way. */}
-        <div className="flex min-w-0 flex-col items-center gap-0.5 px-10">
-          <p className="type-caption truncate text-muted-foreground">
-            {formatDateTime(note.updatedAt, locale)}
-          </p>
-          {/* Hidden until something has been written — on a note you've only just
+          <div className="flex min-w-0 flex-col items-center gap-0.5 px-10">
+            <p className="type-caption truncate text-muted-foreground">
+              {formatDateTime(note.updatedAt, locale)}
+            </p>
+            {/* Hidden until something has been written — on a note you've only just
               created there is nothing to have saved, and claiming otherwise is
               untrue.
 
@@ -289,62 +295,62 @@ export function NoteDetailPane({
               character and back down if you delete it. `visibility: hidden` also
               takes it out of the accessibility tree, so it isn't read out while
               it's saying nothing — which `opacity-0` wouldn't have done. */}
-          <p
-            // Announced politely so a screen reader hears the status land
-            // without being interrupted mid-sentence while typing. Only this
-            // line is live — the date above it isn't news.
-            aria-live="polite"
-            // Green at rest, plain grey while in flight: the colour is there to
-            // confirm, and there's nothing to confirm until the write lands.
-            className={`type-caption truncate ${
-              blank || manualSave
-                ? "invisible"
-                : saving
-                  ? "text-muted-foreground"
-                  : saveFailed
-                    ? "text-[var(--text-danger-primary)]"
-                    : "text-[var(--text-success-primary)]"
-            }`}
-          >
-            {/* "บันทึกอัตโนมัติแล้ว" rather than "บันทึกแล้ว": the job of the
+            <p
+              // Announced politely so a screen reader hears the status land
+              // without being interrupted mid-sentence while typing. Only this
+              // line is live — the date above it isn't news.
+              aria-live="polite"
+              // Green at rest, plain grey while in flight: the colour is there to
+              // confirm, and there's nothing to confirm until the write lands.
+              className={`type-caption truncate ${
+                blank || manualSave
+                  ? "invisible"
+                  : saving
+                    ? "text-muted-foreground"
+                    : saveFailed
+                      ? "text-[var(--text-danger-primary)]"
+                      : "text-[var(--text-success-primary)]"
+              }`}
+            >
+              {/* "บันทึกอัตโนมัติแล้ว" rather than "บันทึกแล้ว": the job of the
                 resting state is to say there is no Save button to look for. */}
-            {saving ? (
-              t.common.saving
-            ) : saveFailed ? (
-              <>
-                {t.planner.notes.saveFailedInline}{" "}
-                <button
-                  type="button"
-                  onClick={() => flushRef.current()}
-                  className="cursor-pointer font-medium underline"
-                >
-                  {t.states.retry}
-                </button>
-              </>
-            ) : (
-              t.planner.notes.autosaved
-            )}
-          </p>
+              {saving ? (
+                t.common.saving
+              ) : saveFailed ? (
+                <>
+                  {t.planner.notes.saveFailedInline}{" "}
+                  <button
+                    type="button"
+                    onClick={() => flushRef.current()}
+                    className="cursor-pointer font-medium underline"
+                  >
+                    {t.states.retry}
+                  </button>
+                </>
+              ) : (
+                t.planner.notes.autosaved
+              )}
+            </p>
+          </div>
+          {layout === "side" && onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              aria-label={t.planner.notes.deleteNote}
+              className="absolute right-3 flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-[var(--bg-default-secondary)] hover:text-destructive"
+            >
+              <TrashIcon size={16} />
+            </button>
+          )}
         </div>
-        {layout === "side" && onDelete && (
-          <button
-            type="button"
-            onClick={onDelete}
-            aria-label={t.planner.notes.deleteNote}
-            className="absolute right-3 flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-[var(--bg-default-secondary)] hover:text-destructive"
-          >
-            <TrashIcon size={16} />
-          </button>
-        )}
-      </div>
 
-      <div
-        className={`flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 ${
-          layout === "side" ? "gap-4 xl:flex-row xl:gap-6" : ""
-        }`}
-      >
-        <div className="order-2 flex min-w-0 flex-1 flex-col gap-2 xl:order-1">
-          {/* What's been picked, restated above the title — read-only. The
+        <div
+          className={`flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 ${
+            layout === "side" ? "gap-4" : ""
+          }`}
+        >
+          <div className="order-2 flex min-w-0 flex-1 flex-col gap-2 xl:order-1">
+            {/* What's been picked, restated above the title — read-only. The
               control is where you change it; this is the note saying what it is,
               in full names and with the reminder's urgency colour, which the
               pill can't fit.
@@ -356,12 +362,12 @@ export function NoteDetailPane({
               date — two rows of chips restating the row above them is a third of
               the screen spent saying it twice. The trade is full names for
               initials, which is what tapping the pill is for. */}
-          {!isNarrow && (clientLabels.length > 0 || reminder) && (
-            /* `mb-2` on top of the column's `gap-2`, so the summary sits 16px
+            {!isNarrow && (clientLabels.length > 0 || reminder) && (
+              /* `mb-2` on top of the column's `gap-2`, so the summary sits 16px
                clear of the title without also loosening the title-to-body gap
                that raising the column's own `gap` would have. */
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              {/* Up to three clients get a chip each — names are the useful
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                {/* Up to three clients get a chip each — names are the useful
                   thing and they fit. Past that the chips wrapped onto a second
                   and third row and pushed the title down the page, so the stack
                   takes over: it stays one row at any count, and `AvatarStack`
@@ -372,59 +378,51 @@ export function NoteDetailPane({
                   client's alone: the reminder's remaining variants are yellow
                   due today, red overdue and gray done, so the two can never end
                   up the same colour beside each other. */}
-              {clientLabels.length > CLIENT_CHIP_LIMIT ? (
-                <ClientAvatarStack names={clientLabels} slots={AVATAR_SLOTS} size="large" />
-              ) : (
-                clientLabels.map((label) => (
-                  <SummaryChip key={label} variant="blue" icon={<UserIcon size={12} />}>
-                    {label}
+                {clientLabels.length > CLIENT_CHIP_LIMIT ? (
+                  <ClientAvatarStack names={clientLabels} slots={AVATAR_SLOTS} size="large" />
+                ) : (
+                  clientLabels.map((label) => (
+                    <SummaryChip key={label} variant="blue" icon={<UserIcon size={12} />}>
+                      {label}
+                    </SummaryChip>
+                  ))
+                )}
+                {reminder && (
+                  <SummaryChip variant={reminder.variant} icon={<BellIcon size={12} />}>
+                    {reminder.label}
                   </SummaryChip>
-                ))
-              )}
-              {reminder && (
-                <SummaryChip variant={reminder.variant} icon={<BellIcon size={12} />}>
-                  {reminder.label}
-                </SummaryChip>
-              )}
-            </div>
-          )}
-          <NoteEditorFields
-            titleRef={titleRef}
-            title={title}
-            body={body}
-            onTitleChange={setTitle}
-            onBodyChange={setBody}
-          />
-        </div>
+                )}
+              </div>
+            )}
+            <NoteEditorFields
+              titleRef={titleRef}
+              title={title}
+              body={body}
+              onTitleChange={setTitle}
+              onBodyChange={setBody}
+            />
+          </div>
 
-        {/* Side layout: the fields get a column of their own beside the editor.
-            `sticky` keeps them at the top while a long note scrolls past.
-            `xl:` only — below that the pill takes over and there is no column
-            to stick. Editor first in the DOM
-            either way, so tabbing starts where you type. */}
-        {/* `order-1` under `md`, so this sits *above* the editor when the row
-            stacks into a column.
+          {/* Below `xl` (the docked column is after this pane's left column).
 
-            Not cosmetic. `DropdownMultiple` and `DateInput` position their
-            panels `fixed`, below the field, with no flip and no viewport clamp —
-            the design system offers no prop for either. Under the editor these
-            controls land at the bottom of the pane, and opening the client list
-            pushed ~300px of it off the screen with no way to reach it. Above the
-            editor there is a whole pane's worth of room underneath, and the
-            problem stops existing rather than being worked around.
+            `order-1`, so the pill sits *above* the editor. Not cosmetic.
+            `DropdownMultiple` and `DateInput` position their panels `fixed`,
+            below the field, with no flip and no viewport clamp — the design
+            system offers no prop for either. Under the editor these controls
+            land at the bottom of the pane, and opening the client list pushed
+            ~300px of it off the screen with no way to reach it. Above the
+            editor there is a whole pane's worth of room underneath.
 
-            Order, not DOM position: the editor stays first in the markup, so tab
-            order still starts where you type. `xl:order-1/2` restores the
-            desktop arrangement, where the two are side by side anyway. */}
-        {layout === "side" && (
-          <div className="order-1 shrink-0 xl:sticky xl:top-0 xl:order-2 xl:w-80 xl:self-start">
-            {isNarrow ? (
-              /* The pill, not the card, on a phone: the card is a 256px block of
-                 chrome above the note, and the two fields it holds are usually
-                 both off. Same control the composer and the footer layout use,
-                 so filing a note is one thing wherever you meet it. Opens
-                 downward here — it is at the top of the pane, and its fields
-                 need the room below (see the note above). */
+            Order, not DOM position: the editor stays first in the markup, so
+            tab order still starts where you type. */}
+          {layout === "side" && isNarrow && (
+            <div className="order-1 shrink-0">
+              {/* The pill, not a panel, on a phone or tablet: a panel is a 256px
+                block of chrome above the note, and the two fields it holds are
+                usually both off. Same control the composer and the footer
+                layout use, so filing a note is one thing wherever you meet it.
+                Opens downward here — it is at the top of the pane, and its
+                fields need the room below (see the note above). */}
               <div className="flex">
                 <NoteAttributesControl
                   clientIds={note.clientIds}
@@ -442,78 +440,86 @@ export function NoteDetailPane({
                   onClear={() => onSave({ clientIds: [], reminderAt: null, reminderDone: false })}
                 />
               </div>
-            ) : (
-              <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 shadow-md">
-                {/* The same Clear the pill's panel carries, in the same
-                    top-right spot. This card is the desktop face of that panel
-                    and had been missed when Clear was added — leaving the one
-                    place with the most room the only one you couldn't reset
-                    from. `resetToken` because the fields own their on/off state;
-                    see `useResetToggle`. */}
-                {(note.clientIds.length > 0 || note.reminderAt) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSave({ clientIds: [], reminderAt: null, reminderDone: false });
-                      setAttributesReset((k) => k + 1);
-                    }}
-                    className="type-caption -mb-1 flex cursor-pointer items-center gap-1.5 self-end rounded-lg px-2 py-1 text-muted-foreground transition-colors hover:bg-[var(--bg-default-secondary)]! hover:text-foreground"
-                  >
-                    <XIcon size={12} weight="bold" className="shrink-0" />
-                    {t.planner.notes.fields.clear}
-                  </button>
-                )}
-                <ClientField
-                  resetToken={attributesReset}
-                  clientIds={note.clientIds}
-                  clients={clients}
-                  pinnedClientId={pinnedClientId}
-                  onChange={(clientIds) => onSave({ clientIds })}
-                />
-                <span className="h-px bg-border" />
-                <ReminderField
-                  resetToken={attributesReset}
-                  reminderAt={note.reminderAt}
-                  onChange={(reminderAt) => onSave({ reminderAt, reminderDone: false })}
-                />
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Footer layout: attributes left, delete right, one row. The same pill the
+            </div>
+          )}
+        </div>
+        {/* Footer layout: attributes left, delete right, one row. The same pill the
           quick-note composer uses, so the control for filing a note is one thing
           wherever you meet it. Delete sits at the far end because it's the one
           action here you can't undo. The `border-t` is what separates it from the
           writing area; the strip itself takes the pane's own background. */}
-      {layout === "footer" && (
-        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-4 py-3">
-          <NoteAttributesControl
+        {layout === "footer" && (
+          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-4 py-3">
+            <NoteAttributesControl
+              clientIds={note.clientIds}
+              clients={clients}
+              pinnedClientId={pinnedClientId}
+              reminderAt={note.reminderAt}
+              open={attributesOpen}
+              onOpenChange={(open) => {
+                setAttributesOpen(open);
+                onAttributesOpenChange?.(open);
+              }}
+              onClientIdsChange={(clientIds) => onSave({ clientIds })}
+              onReminderChange={(reminderAt) => onSave({ reminderAt, reminderDone: false })}
+              onClear={() => onSave({ clientIds: [], reminderAt: null, reminderDone: false })}
+            />
+            <Tooltip content={t.planner.notes.deleteNote} side="top">
+              <button
+                type="button"
+                onClick={onDelete}
+                aria-label={t.planner.notes.deleteNote}
+                className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--bg-default-secondary)] text-muted-foreground transition-colors hover:bg-[var(--bg-danger-light)] hover:text-destructive"
+              >
+                <TrashIcon size={16} />
+              </button>
+            </Tooltip>
+          </div>
+        )}
+      </div>
+
+      {/* Docked on desktop: a column of its own, full pane height, against the
+          right edge. A divider and a tinted fill rather than a floating card —
+          the shadowed card read as a popover that ought to have a close
+          button, and nothing showed where the note itself ended. */}
+      {docked && (
+        <aside
+          aria-label={t.planner.notes.fields.attributes}
+          className="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-border bg-[var(--bg-default-secondary)] p-4"
+        >
+          {/* The same Clear the pill's panel carries, in the same
+                top-right spot. This card is the desktop face of that panel
+                and had been missed when Clear was added — leaving the one
+                place with the most room the only one you couldn't reset
+                from. `resetToken` because the fields own their on/off state;
+                see `useResetToggle`. */}
+          {(note.clientIds.length > 0 || note.reminderAt) && (
+            <button
+              type="button"
+              onClick={() => {
+                onSave({ clientIds: [], reminderAt: null, reminderDone: false });
+                setAttributesReset((k) => k + 1);
+              }}
+              className="type-caption -mb-1 flex cursor-pointer items-center gap-1.5 self-end rounded-lg px-2 py-1 text-muted-foreground transition-colors hover:bg-card! hover:text-foreground"
+            >
+              <XIcon size={12} weight="bold" className="shrink-0" />
+              {t.planner.notes.fields.clear}
+            </button>
+          )}
+          <ClientField
+            resetToken={attributesReset}
             clientIds={note.clientIds}
             clients={clients}
             pinnedClientId={pinnedClientId}
-            reminderAt={note.reminderAt}
-            open={attributesOpen}
-            onOpenChange={(open) => {
-              setAttributesOpen(open);
-              onAttributesOpenChange?.(open);
-            }}
-            onClientIdsChange={(clientIds) => onSave({ clientIds })}
-            onReminderChange={(reminderAt) => onSave({ reminderAt, reminderDone: false })}
-            onClear={() => onSave({ clientIds: [], reminderAt: null, reminderDone: false })}
+            onChange={(clientIds) => onSave({ clientIds })}
           />
-          <Tooltip content={t.planner.notes.deleteNote} side="top">
-            <button
-              type="button"
-              onClick={onDelete}
-              aria-label={t.planner.notes.deleteNote}
-              className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--bg-default-secondary)] text-muted-foreground transition-colors hover:bg-[var(--bg-danger-light)] hover:text-destructive"
-            >
-              <TrashIcon size={16} />
-            </button>
-          </Tooltip>
-        </div>
+          <span className="h-px bg-border" />
+          <ReminderField
+            resetToken={attributesReset}
+            reminderAt={note.reminderAt}
+            onChange={(reminderAt) => onSave({ reminderAt, reminderDone: false })}
+          />
+        </aside>
       )}
     </div>
   );
