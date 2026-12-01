@@ -3,9 +3,9 @@
 /**
  * Sending a product's Proposal, from any page that shows a product.
  *
- * Six surfaces offer it — both structured product pages, a bond's page, a
- * bond row on an issuer's page, and a mutual fund's and a stock's page (offered
- * only, never booked — see `SendProposalButton`) — and each would otherwise stand up its own
+ * Five surfaces offer it — both structured product pages, a bond's page, a
+ * bond row on an issuer's page, and a mutual fund's page (offered only, never
+ * booked — see `SendProposalButton`) — and each would otherwise stand up its own
  * dialog, its own `<Toaster>` and its own "how many went" wording. One hook per
  * page instead, the shape {@link useQuotaBooking} already established: `send`
  * opens it, `ui` renders the dialog and the toasts, `notice` reports into the

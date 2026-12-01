@@ -150,7 +150,8 @@ const stock = {
     },
     research: {
       title: (symbol: string) => `Research on ${symbol}`,
-      read: "Read report",
+      bookmark: "Bookmark report",
+      unbookmark: "Remove bookmark",
       viewAll: "View all research",
       emptyTitle: (symbol: string) => `No research on ${symbol} yet`,
       emptyBody: "Reports from Insights that cover this stock will appear here.",
@@ -158,7 +159,6 @@ const stock = {
     tabNotice: (tab: string) => `${tab} details will be available soon.`,
     noTabData: "No data in this section yet",
     noRelated: "No related products for this stock yet",
-    proposalDocuments: "Stock research",
     lastUpdated: (stamp: string) => `Last updated: ${stamp}`,
     quote: {
       volume: "Volume",

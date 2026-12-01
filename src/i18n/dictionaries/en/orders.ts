@@ -258,7 +258,6 @@ const orders = {
     sentToMany: (underlying: string, n: number) =>
       `Sent the ${underlying} Proposal to ${n} ${plural(n, { one: "client", other: "clients" })}`,
     defaultDocuments: "Presentation PDF and document pack",
-    stockDocuments: "Stock research",
     clientList: "Clients",
     clearPicked: "Clear selection",
     pickAll: "Select all",

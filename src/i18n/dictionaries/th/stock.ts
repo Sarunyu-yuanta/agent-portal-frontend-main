@@ -159,7 +159,8 @@ const stock = {
     } as Record<string, string>,
     research: {
       title: (symbol: string) => `บทวิเคราะห์ ${symbol}`,
-      read: "อ่านบทวิเคราะห์",
+      bookmark: "บุ๊กมาร์กบทวิเคราะห์",
+      unbookmark: "นำบุ๊กมาร์กออก",
       viewAll: "ดูบทวิเคราะห์ทั้งหมด",
       emptyTitle: (symbol: string) => `ยังไม่มีบทวิเคราะห์ของ ${symbol}`,
       emptyBody: "บทวิเคราะห์จาก Insights ที่พูดถึงหุ้นตัวนี้จะแสดงที่นี่",
@@ -167,7 +168,6 @@ const stock = {
     tabNotice: (tab: string) => `ข้อมูล${tab}จะพร้อมให้บริการเร็ว ๆ นี้`,
     noTabData: "ยังไม่มีข้อมูลในส่วนนี้",
     noRelated: "ยังไม่มีสินค้าที่เกี่ยวข้องกับหุ้นตัวนี้",
-    proposalDocuments: "บทวิเคราะห์หุ้น",
     lastUpdated: (stamp: string) => `อัปเดตล่าสุด: ${stamp}`,
     quote: {
       volume: "ปริมาณ",

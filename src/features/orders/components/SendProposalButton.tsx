@@ -2,16 +2,16 @@
 
 /**
  * "ส่ง Proposal ให้ลูกค้า" for a product the IC can offer but not book — a
- * mutual fund or a stock.
+ * mutual fund. (Stocks are trading products and take no Proposal at all.)
  *
  * The other desks' pages carry `ProductDocumentActions` (send, plus a caret for
  * two downloads) beside a จองซื้อ. Neither applies here: a client buys a fund
- * or a stock through their own channel, so there is no booking, and there are
+ * through their own channel, so there is no booking, and there are
  * no Presentation PDF / package downloads to put behind a caret. What is left
  * is the send itself and the tally under it, the same as on the other pages.
  *
- * Self-contained — the dialog and its toasts come with it — because neither
- * host page has a toast stack of its own to share.
+ * Self-contained — the dialog and its toasts come with it — because the
+ * host page (the fund page) has no toast stack of its own to share.
  */
 
 import { PaperPlaneTiltIcon } from "@phosphor-icons/react";

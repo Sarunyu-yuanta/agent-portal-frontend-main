@@ -25,7 +25,6 @@ import { getCallLogs } from "./call-log-data";
 import { OTHER_DESK_CLIENT_NAMES } from "./client-profiles";
 import { MOCK_CURRENT_IC } from "@/mocks/session";
 import { offeredProductId } from "@/features/orders/lib/offered-products";
-import { STOCK_TOP_PICK } from "@/features/catalog/stock/lib/stock-data";
 import { getTopPerformers } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import type {
   Booking,
@@ -261,9 +260,9 @@ export const seedProposals: ProposalLog[] = orderBooksRaw.books.flatMap((book) =
 );
 
 /**
- * A few Proposals on stocks and funds — products offered but never booked —
- * so Order Management's Stock and Mutual Fund tabs have a "ส่ง Proposal แล้ว"
- * to show before the IC sends one. Symbols are the catalogue's own, the same
+ * A few Proposals on funds — products offered but never booked — so Order
+ * Management's Mutual Fund tab has a "ส่ง Proposal แล้ว" to show before the IC
+ * sends one. (Stocks are trading products and take no Proposal.) Symbols are the catalogue's own, the same
  * lists the transaction seeds draw from.
  */
 const OFFERED_SEEDS: {
@@ -273,27 +272,6 @@ const OFFERED_SEEDS: {
   daysAgo: number;
   channels: ProposalLog["channels"];
 }[] = [
-  {
-    id: "prp-stk-01",
-    productId: offeredProductId("stock", STOCK_TOP_PICK[0].symbol),
-    clientIndex: 0,
-    daysAgo: 0,
-    channels: ["app", "line"],
-  },
-  {
-    id: "prp-stk-02",
-    productId: offeredProductId("stock", STOCK_TOP_PICK[1].symbol),
-    clientIndex: 2,
-    daysAgo: 1,
-    channels: ["app", "email"],
-  },
-  {
-    id: "prp-stk-03",
-    productId: offeredProductId("stock", STOCK_TOP_PICK[0].symbol),
-    clientIndex: 4,
-    daysAgo: 3,
-    channels: ["app", "voice-ai"],
-  },
   {
     id: "prp-mf-01",
     productId: offeredProductId("mutual-fund", getTopPerformers("global-equity")[0].symbol),

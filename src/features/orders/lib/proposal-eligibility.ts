@@ -22,9 +22,8 @@ export function proposalMinTier(
   subject: Pick<ProposalSubject, "id" | "minTier">,
 ): MembershipTier | undefined {
   if (subject.minTier) return subject.minTier;
-  // Funds and stocks are offered but never booked, so they have no desk.
-  // `deskForId` would read them as Global Structured.
-  if (offeredSymbol("stock", subject.id) !== null) return undefined;
+  // Funds are offered but never booked, so they have no desk. `deskForId`
+  // would read them as Global Structured.
   if (offeredSymbol("mutual-fund", subject.id) !== null) return undefined;
   return MIN_TIER_BY_DESK[deskForId(subject.id)];
 }

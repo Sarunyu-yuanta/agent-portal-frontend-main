@@ -187,7 +187,7 @@ export function buildAllRows(input: {
 
   for (const p of proposals) {
     if (p.sentBy !== icName) continue;
-    for (const asset of ["stock", "mutual-fund"] as const) {
+    for (const asset of ["mutual-fund"] as const) {
       const symbol = offeredSymbol(asset, p.productId);
       if (!symbol) continue;
       const channels = p.channels.map((c) => PROPOSAL_CHANNEL_META[c].label);

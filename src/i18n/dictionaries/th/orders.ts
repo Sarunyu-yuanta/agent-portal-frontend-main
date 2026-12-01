@@ -282,7 +282,6 @@ const orders = {
     sentToOne: (underlying: string, name: string) => `ส่ง Proposal ${underlying} ให้ ${name} แล้ว`,
     sentToMany: (underlying: string, n: number) => `ส่ง Proposal ${underlying} ให้ลูกค้า ${n} คนแล้ว`,
     defaultDocuments: "Presentation PDF และชุดเอกสาร",
-    stockDocuments: "บทวิเคราะห์หุ้น",
     clientList: "รายชื่อลูกค้า",
     clearPicked: "ล้างที่เลือก",
     pickAll: "เลือกทั้งหมด",

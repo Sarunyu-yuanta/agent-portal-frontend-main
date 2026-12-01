@@ -8,8 +8,8 @@
  * IC tracking a client's orders sees the listed side next to the booked one.
  * Every filter lives in the URL (`replace`), like the booking tabs' steps.
  *
- * Stock and Mutual Fund also list the Proposals the IC has sent on them
- * (`offered-products`) — an offer is the step before a client's own trade, so
+ * Mutual Fund also lists the Proposals the IC has sent on it
+ * (`offered-products`; stocks are trading products and take none) — an offer is the step before a client's own trade, so
  * it sits in the same list under its own status, "ส่ง Proposal แล้ว". The chip
  * row is status; ประเภท and ช่องทาง live in the filter dialog.
  */
@@ -43,7 +43,8 @@ import { setQueryState, withQuery } from "@/lib/query-state";
 import { TRANSACTION_CHANNELS } from "@/features/orders/lib/transaction-channels";
 import { PAGE_SIZE_OPTIONS } from "@/lib/constants";
 import { formatLogTime } from "@/features/orders/lib/order-book";
-import { offeredSymbol } from "@/features/orders/lib/offered-products";
+import { isOfferedAsset, offeredSymbol } from "@/features/orders/lib/offered-products";
+import { CreateOrderButton } from "./CreateOrderButton";
 import { PROPOSAL_CHANNEL_META } from "./proposal-channels";
 import { PROPOSAL_VARIANT } from "./ProposalChip";
 import { FilterGroup } from "./FilterGroup";
@@ -146,7 +147,7 @@ export function TransactionsPanel({
     channel: null,
   });
 
-  const offered = asset !== "tfex";
+  const offered = isOfferedAsset(asset);
   const sides: TransactionSide[] =
     asset === "mutual-fund" ? ["buy", "sell", "switch"] : ["buy", "sell"];
   // A fund order fills whole or not at all — no จับคู่บางส่วน to filter on.
@@ -290,6 +291,11 @@ export function TransactionsPanel({
               className="w-full"
             />
           </div>
+          {/* A fund is offered, never booked: its tab can send a Proposal and
+              nothing else. Stock and TFEX take neither — see `CreateOrderButton`. */}
+          {asset === "mutual-fund" && (
+            <CreateOrderButton offered="Mutual Fund" clientId={clientId} />
+          )}
         </div>
       </div>
 

@@ -14,23 +14,21 @@
  * **Two jobs, one button.** A toggle on the first step switches the flow from
  * placing an order to sending a Proposal (the same steps the product pages'
  * send dialog has — clients, then channels). Order is the default, so the
- * common path gains no step. A Proposal can also go out for a stock or a fund,
- * which are offered but never booked, so those two assets appear only then.
+ * common path gains no step. A Proposal can also go out for a fund, which is
+ * offered but never booked, so that asset appears only then.
  *
- * Stock, TFEX and Mutual Fund tabs have no button: they are not booked through
- * the portal (see `bookable-products`).
+ * Stock and TFEX tabs have no button: they are not booked through the portal
+ * (see `bookable-products`) and take no Proposal. The Mutual Fund tab isn't
+ * booked either, but a fund can be offered, so its tab gets the Proposal half
+ * alone — `offered`: a "Send Proposal" button, no Order/Proposal toggle, the
+ * fund list as the first step.
  */
 
 import { useMemo, useState } from "react";
 import { Button, SearchInput, useIsMobile } from "@sarunyu/system-one";
-import { CaretRightIcon, PlusIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, PaperPlaneTiltIcon, PlusIcon } from "@phosphor-icons/react";
 import { ORDER_BOOKING_ENABLED } from "@/config/feature-flags";
 import { MUTUAL_FUND_CATALOG } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
-import {
-  STOCK_TOP_GAIN,
-  STOCK_TOP_LOSS,
-  STOCK_TOP_PICK,
-} from "@/features/catalog/stock/lib/stock-data";
 import {
   bookableProductsForDesk,
   type BookableProduct,
@@ -51,8 +49,9 @@ type Mode = "order" | "proposal";
 /** Labels are `t.orders.create.mode[id]`. */
 const MODES: Mode[] = ["order", "proposal"];
 
-/** Offered but never booked — listed only when sending a Proposal. */
-type OfferedAsset = "Stock" | "Mutual Fund";
+/** Offered but never booked — listed only when sending a Proposal. Stocks are
+ *  trading products and take no Proposal, so they are not offered here. */
+export type OfferedAsset = "Mutual Fund";
 type Asset = Desk | OfferedAsset;
 
 /** The bookable desks, in Order Management's tab order — the asset step. */
@@ -64,7 +63,6 @@ const DESKS: { asset: Desk; label: string }[] = [
 ];
 
 const OFFERED: { asset: OfferedAsset; label: string }[] = [
-  { asset: "Stock", label: "Stock" },
   { asset: "Mutual Fund", label: "Mutual Fund" },
 ];
 
@@ -89,20 +87,6 @@ function uniqueBy<T>(items: T[], key: (item: T) => string): T[] {
     return true;
   });
 }
-
-/** The stocks the catalogue shows, once each. Subject as `StockProductDetail` sends it. */
-const STOCK_ITEMS: PickItem[] = uniqueBy(
-  [...STOCK_TOP_PICK, ...STOCK_TOP_GAIN, ...STOCK_TOP_LOSS],
-  (s) => s.symbol,
-).map((s) => ({
-  key: `stock-${s.symbol}`,
-  title: s.symbol,
-  meta: s.name,
-  subject: {
-    id: offeredProductId("stock", s.symbol),
-    underlying: s.symbol,
-  },
-}));
 
 /** Every fund in the catalogue, once each. Subject as `MutualFundDetail` sends it. */
 const FUND_ITEMS: PickItem[] = uniqueBy(
@@ -139,18 +123,32 @@ function bookableItem(p: BookableProduct, t: Dictionary): PickItem {
  * @param desk The desk this tab is — the picker opens on its products. Left
  *   out on "ทั้งหมด", where there is no desk yet: the dialog asks for the asset
  *   first, and the product list gets a back arrow to it.
+ * @param offered An offered-only asset's tab (Mutual Fund): the button only
+ *   sends a Proposal, and the picker opens on that asset's products.
  * @param clientId Book for this client only — from the client's profile. The
  *   booking modal skips its client list; a Proposal starts with them ticked.
  */
-export function CreateOrderButton({ desk, clientId }: { desk?: Desk; clientId?: string }) {
+export function CreateOrderButton({
+  desk,
+  offered,
+  clientId,
+}: {
+  desk?: Desk;
+  offered?: OfferedAsset;
+  clientId?: string;
+}) {
   const t = useT();
   const booking = useQuotaBooking();
   const [picking, setPicking] = useState(false);
-  const [mode, setMode] = useState<Mode>("order");
+  const proposalOnly = offered !== undefined;
+  const startMode: Mode = proposalOnly ? "proposal" : "order";
+  /** The asset the tab fixes, if it fixes one — the picker starts on its products. */
+  const fixedAsset: Asset | undefined = desk ?? offered;
+  const [mode, setMode] = useState<Mode>(startMode);
   const [search, setSearch] = useState("");
   /** The asset chosen in the dialog, when the tab did not fix one. */
   const [chosenAsset, setChosenAsset] = useState<Asset | null>(null);
-  const activeAsset: Asset | null = desk ?? chosenAsset;
+  const activeAsset: Asset | null = fixedAsset ?? chosenAsset;
   /**
    * The asset the product pane is about, which lags `chosenAsset` on the way
    * back: both panes stay mounted to slide, and clearing it with the selection
@@ -158,7 +156,7 @@ export function CreateOrderButton({ desk, clientId }: { desk?: Desk; clientId?: 
    * with `chosenAsset` going forward; never cleared on Back.
    */
   const [shownAsset, setShownAsset] = useState<Asset | null>(null);
-  const listAsset: Asset | null = desk ?? shownAsset;
+  const listAsset: Asset | null = fixedAsset ?? shownAsset;
   /** The product chosen to book — which moves the flow on to the client list. */
   const [product, setProduct] = useState<BookableProduct | null>(null);
   /** The product the client panes are about; lags `product` on Back the same
@@ -181,17 +179,11 @@ export function CreateOrderButton({ desk, clientId }: { desk?: Desk; clientId?: 
     [books],
   );
   const itemsFor = (a: Asset): PickItem[] =>
-    a === "Stock"
-      ? STOCK_ITEMS.map((item) => ({
-          ...item,
-          // The documents line is UI copy, so it is filled in per locale here.
-          subject: { ...item.subject, documents: t.orders.proposal.stockDocuments },
-        }))
-      : a === "Mutual Fund"
-        ? FUND_ITEMS
-        : bookableProductsForDesk(a)
-            .filter((p) => !closed.has(p.id))
-            .map((p) => bookableItem(p, t));
+    a === "Mutual Fund"
+      ? FUND_ITEMS
+      : bookableProductsForDesk(a)
+          .filter((p) => !closed.has(p.id))
+          .map((p) => bookableItem(p, t));
   const items = listAsset ? itemsFor(listAsset) : [];
 
   const query = search.trim().toLowerCase();
@@ -207,7 +199,7 @@ export function CreateOrderButton({ desk, clientId }: { desk?: Desk; clientId?: 
 
   const close = () => {
     setPicking(false);
-    setMode("order");
+    setMode(startMode);
     setSearch("");
     setChosenAsset(null);
     setShownAsset(null);
@@ -310,7 +302,7 @@ export function CreateOrderButton({ desk, clientId }: { desk?: Desk; clientId?: 
         {/* On a desk tab this is the first step, so the toggle is here. */}
         {desk && modeToggle}
         {/* A phone's sheet has no arrow in its title row. */}
-        {isMobile && !desk && (
+        {isMobile && !fixedAsset && (
           <div>
             <BackButton label={t.orders.back} onClick={backToAssets} />
           </div>
@@ -369,10 +361,16 @@ export function CreateOrderButton({ desk, clientId }: { desk?: Desk; clientId?: 
         // fixed height is unlayered and beats a class, and the button has to
         // stand as tall as the search beside it.
         style={{ height: "auto" }}
-        leftIcon={<PlusIcon size={16} weight="bold" />}
+        leftIcon={
+          proposalOnly ? (
+            <PaperPlaneTiltIcon size={16} weight="fill" />
+          ) : (
+            <PlusIcon size={16} weight="bold" />
+          )
+        }
         onClick={() => setPicking(true)}
       >
-        {t.orders.create.button}
+        {proposalOnly ? t.orders.proposal.send : t.orders.create.button}
       </Button>
 
       {/* One modal for the whole flow — asset, product, then either the
@@ -384,11 +382,11 @@ export function CreateOrderButton({ desk, clientId }: { desk?: Desk; clientId?: 
         product={shownProduct}
         subject={shownSubject}
         lead={{
-          panes: desk ? [productPane] : [assetPane, productPane],
-          index: picked ? null : desk ? 0 : chosenAsset ? 1 : 0,
+          panes: fixedAsset ? [productPane] : [assetPane, productPane],
+          index: picked ? null : fixedAsset ? 0 : chosenAsset ? 1 : 0,
           title: activeAsset ? `${baseTitle} · ${assetLabel(activeAsset)}` : baseTitle,
           // Back to the asset step — only where this flow asked for one.
-          onBack: !desk && chosenAsset ? backToAssets : undefined,
+          onBack: !fixedAsset && chosenAsset ? backToAssets : undefined,
         }}
         fixedClientId={clientId}
         // From the client list (or a fixed client's form) back to the products.

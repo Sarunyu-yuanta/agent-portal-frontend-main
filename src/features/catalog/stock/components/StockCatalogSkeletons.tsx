@@ -303,12 +303,3 @@ export function StockTabBodySkeleton() {
     </div>
   );
 }
-
-/** `SendProposalButton`. */
-export function StockProposalButtonSkeleton() {
-  return (
-    <div className="flex w-full flex-col items-center">
-      <Skeleton className="h-12 w-full max-w-[343px] rounded-xl" />
-    </div>
-  );
-}

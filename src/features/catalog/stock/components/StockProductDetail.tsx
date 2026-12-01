@@ -3,8 +3,6 @@
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAppPathname } from "@/i18n/navigation";
-import { SendProposalButton } from "@/features/orders/components/SendProposalButton";
-import { offeredProductId } from "@/features/orders/lib/offered-products";
 import {
   relatedProductKinds,
   STOCK_DETAIL_TABS,
@@ -20,7 +18,6 @@ import { StockRelatedProductTab } from "./StockRelatedProductTab";
 import {
   StockDetailHeaderSkeleton,
   StockMarketInfoBodySkeleton,
-  StockProposalButtonSkeleton,
   StockQuoteBlockSkeleton,
   StockTabBodySkeleton,
 } from "./StockCatalogSkeletons";
@@ -183,19 +180,6 @@ export function StockProductDetail({
             <StockTechnicalTab symbol={detail.symbol} />
           ) : (
             <StockNewsTab symbol={detail.symbol} />
-          )}
-
-          {/* Offered, never booked — see `SendProposalButton`. */}
-          {detail ? (
-            <SendProposalButton
-              subject={{
-                id: offeredProductId("stock", detail.symbol),
-                underlying: detail.symbol,
-                documents: t.stock.detail.proposalDocuments,
-              }}
-            />
-          ) : (
-            <StockProposalButtonSkeleton />
           )}
         </div>
       </div>
