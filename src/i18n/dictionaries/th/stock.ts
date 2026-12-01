@@ -157,6 +157,13 @@ const stock = {
       Technical: "ปัจจัยทางเทคนิค",
       News: "ข่าว",
     } as Record<string, string>,
+    research: {
+      title: (symbol: string) => `บทวิเคราะห์ ${symbol}`,
+      read: "อ่านบทวิเคราะห์",
+      viewAll: "ดูบทวิเคราะห์ทั้งหมด",
+      emptyTitle: (symbol: string) => `ยังไม่มีบทวิเคราะห์ของ ${symbol}`,
+      emptyBody: "บทวิเคราะห์จาก Insights ที่พูดถึงหุ้นตัวนี้จะแสดงที่นี่",
+    },
     tabNotice: (tab: string) => `ข้อมูล${tab}จะพร้อมให้บริการเร็ว ๆ นี้`,
     noTabData: "ยังไม่มีข้อมูลในส่วนนี้",
     noRelated: "ยังไม่มีสินค้าที่เกี่ยวข้องกับหุ้นตัวนี้",

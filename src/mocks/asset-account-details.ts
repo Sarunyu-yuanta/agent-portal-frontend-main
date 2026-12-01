@@ -1,11 +1,20 @@
 import { formatThbDecimal, parseAmount } from "@/lib/client-utils";
 import type {
   AssetAccountDetail,
+  AssetClassKey,
   AssetAccountItem,
   HoldingItem,
   HoldingSection,
   PositionSummary,
 } from "@/types/portfolio";
+
+/** Yesterday, or Friday from a weekend — the NAV a fund last published. */
+function lastBusinessDay(): string {
+  const d = new Date();
+  do d.setDate(d.getDate() - 1);
+  while (d.getDay() === 0 || d.getDay() === 6);
+  return d.toISOString().slice(0, 10);
+}
 
 export const DEFAULT_ASSET_ACCOUNTS: AssetAccountItem[] = [
   {
@@ -73,6 +82,7 @@ export const DEFAULT_ASSET_ACCOUNTS: AssetAccountItem[] = [
 
 const THAI_STOCK_SECTION: HoldingSection = {
   title: "หุ้นไทย",
+  assetClass: "thai-equity",
   items: [
     {
       id: "ae-1",
@@ -120,6 +130,7 @@ const THAI_STOCK_SECTION: HoldingSection = {
 
 const MUTUAL_FUND_SECTION: HoldingSection = {
   title: "กองทุนรวม",
+  assetClass: "mutual-fund",
   items: [
     {
       id: "kflt-1",
@@ -130,6 +141,7 @@ const MUTUAL_FUND_SECTION: HoldingSection = {
       changePercent: "0.05",
       changePositive: false,
       quantity: 20000,
+      fund: { navDate: lastBusinessDay() },
     },
     {
       id: "kflt-2",
@@ -140,6 +152,7 @@ const MUTUAL_FUND_SECTION: HoldingSection = {
       changePercent: "0.05",
       changePositive: true,
       quantity: 20000,
+      fund: { navDate: lastBusinessDay() },
     },
   ],
 };
@@ -150,6 +163,7 @@ export const ASSET_ACCOUNT_DETAILS: Record<string, AssetAccountDetail> = {
     sections: [
       {
         title: "เงินสด",
+        assetClass: "cash",
         items: [
           {
             id: "cash-1",
@@ -178,6 +192,7 @@ export const ASSET_ACCOUNT_DETAILS: Record<string, AssetAccountDetail> = {
     sections: [
       {
         title: "หุ้นต่างประเทศ",
+        assetClass: "global-equity",
         items: [
           {
             id: "aapl",
@@ -187,7 +202,8 @@ export const ASSET_ACCOUNT_DETAILS: Record<string, AssetAccountDetail> = {
             changeAmount: "+4,200.00",
             changePercent: "0.12",
             changePositive: true,
-            quantity: 657,
+            quantity: 14,
+            global: { currency: "USD", fxRate: 36.5 },
           },
           {
             id: "msft",
@@ -197,7 +213,8 @@ export const ASSET_ACCOUNT_DETAILS: Record<string, AssetAccountDetail> = {
             changeAmount: "-6,300.00",
             changePercent: "0.08",
             changePositive: false,
-            quantity: 250,
+            quantity: 5,
+            global: { currency: "USD", fxRate: 36.5 },
           },
         ],
       },
@@ -208,6 +225,7 @@ export const ASSET_ACCOUNT_DETAILS: Record<string, AssetAccountDetail> = {
     sections: [
       {
         title: "เงินสด",
+        assetClass: "cash",
         items: [
           {
             id: "cash-ac-1",
@@ -231,6 +249,7 @@ export const ASSET_ACCOUNT_DETAILS: Record<string, AssetAccountDetail> = {
     sections: [
       {
         title: "อนุพันธ์",
+        assetClass: "derivatives",
         items: [
           {
             id: "der-1",
@@ -240,7 +259,8 @@ export const ASSET_ACCOUNT_DETAILS: Record<string, AssetAccountDetail> = {
             changeAmount: "-320.00",
             changePercent: "0.04",
             changePositive: false,
-            quantity: 300,
+            quantity: 3,
+            derivative: { side: "long", multiplier: 200, settlementPrice: 852.4 },
           },
           {
             id: "der-2",
@@ -250,7 +270,8 @@ export const ASSET_ACCOUNT_DETAILS: Record<string, AssetAccountDetail> = {
             changeAmount: "-180.00",
             changePercent: "0.03",
             changePositive: false,
-            quantity: 200,
+            quantity: 2,
+            derivative: { side: "short", multiplier: 1000, settlementPrice: 36.52 },
           },
         ],
       },
@@ -261,6 +282,7 @@ export const ASSET_ACCOUNT_DETAILS: Record<string, AssetAccountDetail> = {
     sections: [
       {
         title: "ตราสารหนี้",
+        assetClass: "fixed-income",
         items: [
           {
             id: "bond-1",
@@ -270,17 +292,31 @@ export const ASSET_ACCOUNT_DETAILS: Record<string, AssetAccountDetail> = {
             changeAmount: "+1,200.00",
             changePercent: "0.02",
             changePositive: true,
-            quantity: 1500,
+            quantity: 150,
+            bond: {
+              parPerUnit: 1000,
+              couponRate: 3.65,
+              maturityDate: "2030-06-17",
+              ytm: 2.41,
+              accruedInterest: 1_245.21,
+            },
           },
           {
             id: "bond-2",
-            symbol: "IGCB",
-            fullName: "IG Corporate Bond Fund",
+            symbol: "CPALL28DA",
+            fullName: "CP ALL Public Company Limited Debenture 2028",
             value: "130,000.00",
             changeAmount: "+980.00",
             changePercent: "0.03",
             changePositive: true,
-            quantity: 1300,
+            quantity: 130,
+            bond: {
+              parPerUnit: 1000,
+              couponRate: 3.3,
+              maturityDate: "2028-03-15",
+              ytm: 2.98,
+              accruedInterest: 902.47,
+            },
           },
         ],
       },
@@ -291,6 +327,7 @@ export const ASSET_ACCOUNT_DETAILS: Record<string, AssetAccountDetail> = {
     sections: [
       {
         title: "อนุพันธ์",
+        assetClass: "derivatives",
         items: [
           {
             id: "der-t-1",
@@ -300,7 +337,8 @@ export const ASSET_ACCOUNT_DETAILS: Record<string, AssetAccountDetail> = {
             changeAmount: "+120.00",
             changePercent: "0.05",
             changePositive: true,
-            quantity: 300,
+            quantity: 1,
+            derivative: { side: "long", multiplier: 200, settlementPrice: 855.1 },
           },
         ],
       },
@@ -314,6 +352,7 @@ const ASSET_PRODUCT_DETAILS: Record<string, AssetAccountDetail> = {
     sections: [
       {
         title: "เงินสด",
+        assetClass: "cash",
         items: [
           {
             id: "cash-p-1",
@@ -337,6 +376,7 @@ const ASSET_PRODUCT_DETAILS: Record<string, AssetAccountDetail> = {
     sections: [
       {
         title: "หุ้นต่างประเทศ",
+        assetClass: "global-equity",
         items: [
           {
             id: "global-p-1",
@@ -346,7 +386,8 @@ const ASSET_PRODUCT_DETAILS: Record<string, AssetAccountDetail> = {
             changeAmount: "+3,200.00",
             changePercent: "0.05",
             changePositive: true,
-            quantity: 657,
+            quantity: 14,
+            global: { currency: "USD", fxRate: 36.5 },
           },
           {
             id: "global-p-2",
@@ -356,7 +397,8 @@ const ASSET_PRODUCT_DETAILS: Record<string, AssetAccountDetail> = {
             changeAmount: "-1,500.00",
             changePercent: "0.05",
             changePositive: false,
-            quantity: 250,
+            quantity: 5,
+            global: { currency: "USD", fxRate: 36.5 },
           },
         ],
       },
@@ -371,6 +413,7 @@ const ASSET_PRODUCT_DETAILS: Record<string, AssetAccountDetail> = {
     sections: [
       {
         title: "ตราสารหนี้",
+        assetClass: "fixed-income",
         items: [
           {
             id: "bond-p-1",
@@ -380,7 +423,14 @@ const ASSET_PRODUCT_DETAILS: Record<string, AssetAccountDetail> = {
             changeAmount: "+890.00",
             changePercent: "0.05",
             changePositive: true,
-            quantity: 1800,
+            quantity: 180,
+            bond: {
+              parPerUnit: 1000,
+              couponRate: 2.85,
+              maturityDate: "2027-04-24",
+              ytm: 2.12,
+              accruedInterest: 520.68,
+            },
           },
         ],
       },
@@ -391,6 +441,7 @@ const ASSET_PRODUCT_DETAILS: Record<string, AssetAccountDetail> = {
     sections: [
       {
         title: "อนุพันธ์",
+        assetClass: "derivatives",
         items: [
           {
             id: "der-p-1",
@@ -400,7 +451,8 @@ const ASSET_PRODUCT_DETAILS: Record<string, AssetAccountDetail> = {
             changeAmount: "+120.00",
             changePercent: "0.05",
             changePositive: true,
-            quantity: 300,
+            quantity: 1,
+            derivative: { side: "long", multiplier: 200, settlementPrice: 855.1 },
           },
         ],
       },
@@ -430,22 +482,100 @@ export function getAssetProductDetail(productName: string): AssetAccountDetail {
   return enrichDetailWithPositions(detail);
 }
 
-function computePosition(item: HoldingItem): PositionSummary | undefined {
-  if (item.quantity == null) return undefined;
+/**
+ * The summary a holding's card unfolds to, in the terms its asset class is
+ * read in. Every class derives cost from the same two inputs — `value` (market
+ * value, THB) less `changeAmount` (unrealized P/L, THB) — and then states it
+ * the way that market quotes it: a bond per 100 of face value, a US stock in
+ * dollars, a fund per unit against its NAV, a future in index points.
+ */
+function computePosition(
+  item: HoldingItem,
+  assetClass: AssetClassKey,
+): PositionSummary | undefined {
+  if (item.quantity == null || item.quantity === 0) return undefined;
 
+  const qty = item.quantity;
   const marketValue = parseAmount(item.value);
-  const changeAmount = parseAmount(item.changeAmount);
-  const currentPrice = marketValue / item.quantity;
-  const costAmount = marketValue - changeAmount;
-  const avgCost = costAmount / item.quantity;
+  const pl = parseAmount(item.changeAmount);
+  const costAmount = marketValue - pl;
+  const num = (n: number) => formatThbDecimal(n);
+  const count = qty.toLocaleString("en-US");
+  const pct = (n: number) => `${n.toFixed(2)}%`;
 
+  switch (assetClass) {
+    case "fixed-income": {
+      const bond = item.bond;
+      if (!bond) break;
+      const faceValue = qty * bond.parPerUnit;
+      return {
+        fields: [
+          { id: "faceValue", value: num(faceValue) },
+          { id: "units", value: count },
+          { id: "couponRate", value: pct(bond.couponRate) },
+          { id: "maturityDate", date: bond.maturityDate },
+          { id: "ytm", value: pct(bond.ytm) },
+          { id: "accruedInterest", value: num(bond.accruedInterest) },
+          { id: "avgCostPer100", value: num((costAmount / faceValue) * 100) },
+          { id: "marketPricePer100", value: num((marketValue / faceValue) * 100) },
+        ],
+      };
+    }
+    case "global-equity": {
+      const fx = item.global?.fxRate;
+      if (!fx) break;
+      return {
+        fields: [
+          { id: "avgCostUsd", value: num(costAmount / fx / qty) },
+          { id: "marketPriceUsd", value: num(marketValue / fx / qty) },
+          { id: "quantity", value: count },
+          { id: "fxRate", value: num(fx) },
+          { id: "marketValueUsd", value: num(marketValue / fx) },
+          { id: "marketValue", value: num(marketValue) },
+        ],
+      };
+    }
+    case "mutual-fund":
+      return {
+        fields: [
+          { id: "avgCostPerUnit", value: num(costAmount / qty) },
+          { id: "nav", value: num(marketValue / qty) },
+          ...(item.fund ? [{ id: "navDate" as const, date: item.fund.navDate }] : []),
+          { id: "units", value: count },
+          { id: "costAmount", value: num(costAmount) },
+          { id: "marketValue", value: num(marketValue) },
+        ],
+      };
+    case "derivatives": {
+      const der = item.derivative;
+      if (!der) break;
+      // P/L = (settle − avg) × multiplier × contracts, sign flipped for a short.
+      const perPoint = der.multiplier * qty * (der.side === "long" ? 1 : -1);
+      return {
+        fields: [
+          { id: "side", side: der.side },
+          { id: "contracts", value: count },
+          { id: "avgPrice", value: num(der.settlementPrice - pl / perPoint) },
+          { id: "settlementPrice", value: num(der.settlementPrice) },
+          { id: "multiplier", value: der.multiplier.toLocaleString("en-US") },
+          { id: "unrealizedPl", value: item.changeAmount },
+        ],
+      };
+    }
+    case "cash":
+      return undefined;
+    default:
+      break;
+  }
+
+  // Thai equity, and any holding missing the terms its class needs.
   return {
     fields: [
-      { id: "avgCost", value: formatThbDecimal(avgCost) },
-      { id: "currentPrice", value: formatThbDecimal(currentPrice) },
-      { id: "costAmount", value: formatThbDecimal(costAmount) },
-      { id: "marketValue", value: formatThbDecimal(marketValue) },
-      { id: "quantity", value: item.quantity.toLocaleString("en-US") },
+      { id: "avgCost", value: num(costAmount / qty) },
+      { id: "currentPrice", value: num(marketValue / qty) },
+      { id: "costAmount", value: num(costAmount) },
+      { id: "marketValue", value: num(marketValue) },
+      { id: "quantity", value: count },
     ],
   };
 }
@@ -457,7 +587,7 @@ function enrichDetailWithPositions(detail: AssetAccountDetail): AssetAccountDeta
       ...section,
       items: section.items.map((item) => ({
         ...item,
-        position: item.position ?? computePosition(item),
+        position: item.position ?? computePosition(item, section.assetClass),
       })),
     })),
   };

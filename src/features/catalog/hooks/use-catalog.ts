@@ -279,10 +279,6 @@ export function useStockCompanyInfo(symbol: string | null): Resource<StockCompan
   return useBySymbol(resource, symbol);
 }
 
-export function useStockResearch(symbol: string | null): Resource<StockTabNotice | null> {
-  return useStockTabNotice(symbol, "Research");
-}
-
 export function useStockTechnical(symbol: string | null): Resource<StockTabNotice | null> {
   return useStockTabNotice(symbol, "Technical");
 }

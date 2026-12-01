@@ -24,7 +24,7 @@ import { BentoCard, BentoGrid } from "@/components/ui/bento-grid";
 import { FadeIn } from "@/components/ui/fade-in";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { Analyst } from "@/types/research";
-import type { ResearchItem } from "@/features/insights/lib/research-data";
+import { RESEARCH_PDF_URL, type ResearchItem } from "@/features/insights/lib/research-data";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/i18n/I18nProvider";
 import type { Dictionary } from "@/i18n/dictionaries/th";
@@ -64,7 +64,6 @@ const RESEARCH_CATS = [
   "Power Investing",
 ] as const;
 
-const MOCK_PDF_URL = "/mock-reports/sample-report.pdf";
 const RESEARCH_HOME_OPTION = "__home__";
 
 /** Title and subtitle: `t.research.research.tiles[id]`. */
@@ -158,7 +157,7 @@ function ResearchLandingGrid() {
             key={tile.id}
             name={r.tiles[tile.id].title}
             description={r.tiles[tile.id].subtitle}
-            href={MOCK_PDF_URL}
+            href={RESEARCH_PDF_URL}
             cta={r.openDocument}
             Icon={tintIcon(tile.icon, tile.color)}
             className={tile.span ?? "col-span-1 row-span-1"}
@@ -427,7 +426,7 @@ export function Research() {
                       filtered.map((item) => (
                         <a
                           key={item.id}
-                          href={MOCK_PDF_URL}
+                          href={RESEARCH_PDF_URL}
                           target="_blank"
                           rel="noreferrer"
                           className="group flex flex-col gap-0.5 px-5 py-3.5 transition-colors hover:bg-muted/30 md:grid md:gap-4"

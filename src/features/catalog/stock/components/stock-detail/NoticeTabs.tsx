@@ -2,11 +2,7 @@
 
 import type { StockTabNotice } from "@/features/catalog/stock/lib/stock-product-detail-data";
 import { StockTabBodySkeleton } from "@/features/catalog/stock/components/StockCatalogSkeletons";
-import {
-  useStockNews,
-  useStockResearch,
-  useStockTechnical,
-} from "@/features/catalog/hooks/use-catalog";
+import { useStockNews, useStockTechnical } from "@/features/catalog/hooks/use-catalog";
 import { useT } from "@/i18n/I18nProvider";
 
 function NoticeTabBody({
@@ -34,13 +30,9 @@ function NoticeTabBody({
   );
 }
 
-/* Research / Technical / News: one component per tab so each calls only its
- * own resource, and only once that tab is open. */
-export function StockResearchTab({ symbol }: { symbol: string }) {
-  const { data, isLoading } = useStockResearch(symbol);
-  return <NoticeTabBody notice={data} isLoading={isLoading} />;
-}
-
+/* Technical / News: one component per tab so each calls only its own
+ * resource, and only once that tab is open. Research has its feed —
+ * `ResearchTab.tsx`. */
 export function StockTechnicalTab({ symbol }: { symbol: string }) {
   const { data, isLoading } = useStockTechnical(symbol);
   return <NoticeTabBody notice={data} isLoading={isLoading} />;

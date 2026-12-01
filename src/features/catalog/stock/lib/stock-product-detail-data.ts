@@ -46,10 +46,10 @@ export const STOCK_DETAIL_TABS = [
 export type StockDetailTab = (typeof STOCK_DETAIL_TABS)[number];
 
 /** The tabs that have no feed yet and show a single line of copy instead. */
-export type StockNoticeTab = Extract<StockDetailTab, "Research" | "Technical" | "News">;
+export type StockNoticeTab = Extract<StockDetailTab, "Technical" | "News">;
 
 /**
- * What a not-yet-built tab (Research / Technical / News) shows today. It is
+ * What a not-yet-built tab (Technical / News) shows today. It is
  * only copy, but it is served per ticker like the real feed will be, so the
  * tab already has its own resource — and its own loading state — to replace.
  */

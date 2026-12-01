@@ -16,19 +16,12 @@ import {
   EnvelopeSimpleIcon,
   ChatCircleIcon,
   MapPinIcon,
-  FilesIcon,
-  CheckCircleIcon,
-  ClockIcon,
-  WarningIcon,
   AlarmIcon,
 } from "@phosphor-icons/react";
 import type { ClientProfile } from "@/types/client";
-import {
-  IMPORTANT_FORMS,
-  formatKycDate,
-  kycExpiry,
-} from "@/features/client-profile/lib/client-detail-data";
+import { formatKycDate, kycExpiry } from "@/features/client-profile/lib/client-detail-data";
 import { useT } from "@/i18n/I18nProvider";
+import { ImportantForms } from "./ImportantForms";
 import { useLocale } from "@/i18n/I18nProvider";
 import type { Client } from "@/types/client";
 
@@ -292,65 +285,7 @@ export function KycTab({
           </div>
         </div>
 
-        {/* ── Important Forms ── */}
-        <div className="pb-2">
-          <div className="overflow-hidden rounded-[6px] border border-border bg-card shadow-sm md:rounded-[8px]">
-            <div className="border-b border-border px-4 py-3 md:px-6 md:py-4">
-              <p className="type-subtitle-2 font-bold text-foreground">{k.importantForms}</p>
-            </div>
-            <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 md:p-4">
-              {IMPORTANT_FORMS.map(({ id, updatedAt, status }) => (
-                <div
-                  key={id}
-                  className="flex items-start gap-3 rounded-xl border border-border bg-background px-4 py-3"
-                >
-                  <FilesIcon size={20} className="mt-0.5 shrink-0 text-muted-foreground" />
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="type-body-2 line-clamp-2 leading-snug font-bold text-foreground">
-                        {k.forms[id].title}
-                      </p>
-                      {status === "done" && (
-                        <CheckCircleIcon
-                          size={18}
-                          weight="fill"
-                          className="mt-0.5 shrink-0 text-green-500"
-                        />
-                      )}
-                      {status === "pending" && (
-                        <ClockIcon
-                          size={18}
-                          weight="regular"
-                          className="mt-0.5 shrink-0 text-muted-foreground"
-                        />
-                      )}
-                      {status === "not-done" && (
-                        <WarningIcon
-                          size={18}
-                          weight="fill"
-                          className="mt-0.5 shrink-0 text-orange-500"
-                        />
-                      )}
-                      {status === "oncoming" && (
-                        <AlarmIcon
-                          size={18}
-                          weight="fill"
-                          className="mt-0.5 shrink-0 text-blue-500"
-                        />
-                      )}
-                    </div>
-                    <p className="type-caption line-clamp-2 leading-snug text-muted-foreground">
-                      {k.forms[id].description}
-                    </p>
-                    <p className="type-caption text-muted-foreground/60">
-                      {k.formUpdated(updatedAt)}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        <ImportantForms />
       </div>
       {/* end grid */}
     </div>

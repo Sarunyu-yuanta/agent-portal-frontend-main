@@ -6,7 +6,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Tag, useIsMobile } from "@sarunyu/system-one";
 import { ProfitLossBadge, DashedDivider, StatCardRow } from "@/components/ui/finance-ui";
 import { displayAssetLabel, formatThbDecimal, parseAmount } from "@/lib/client-utils";
-import { useT } from "@/i18n/I18nProvider";
+import { useLocale, useT } from "@/i18n/I18nProvider";
+import { headlineAvgCost, positionFieldText } from "@/features/portfolio/lib/position-fields";
 import type {
   AssetAccountDetail,
   HoldingItem,
@@ -54,6 +55,7 @@ function HoldingSummary({ sections }: { sections: HoldingSection[] }) {
 
 function PositionSummaryPanel({ position }: { position: PositionSummary }) {
   const t = useT();
+  const locale = useLocale();
   return (
     <div className="flex w-full flex-col gap-2 px-1 pb-1">
       <p className="type-caption leading-4 font-semibold text-[var(--text-default-secondary)]">
@@ -61,12 +63,15 @@ function PositionSummaryPanel({ position }: { position: PositionSummary }) {
       </p>
       <div className="flex w-full flex-wrap gap-2">
         {position.fields.map((field) => (
-          <div key={field.id} className="flex h-9 w-[calc(50%-4px)] shrink-0 flex-col items-start">
-            <p className="type-caption h-4 w-full truncate leading-4 text-[var(--text-default-placeholder)]">
+          // No fixed heights or `leading-*`: the app's type scale (`typography.css`)
+          // sets these lines at 20px and 24px, and an `h-4` / `h-9` cut the label's
+          // lower half off and pulled the value up over it.
+          <div key={field.id} className="flex w-[calc(50%-4px)] shrink-0 flex-col items-start">
+            <p className="type-caption w-full truncate text-[var(--text-default-placeholder)]">
               {t.client.assets.position[field.id]}
             </p>
-            <p className="type-body-2 w-full leading-5 text-[var(--text-default-primary)]">
-              {field.value}
+            <p className="type-body-2 w-full text-[var(--text-default-primary)]">
+              {positionFieldText(field, t, locale)}
             </p>
           </div>
         ))}
@@ -85,7 +90,7 @@ function HoldingCard({
   onToggle: () => void;
 }) {
   const t = useT();
-  const avgCost = item.position?.fields.find((f) => f.id === "avgCost")?.value;
+  const avgCost = headlineAvgCost(item.position);
 
   const header = (
     <>

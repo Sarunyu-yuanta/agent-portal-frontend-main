@@ -68,6 +68,19 @@ const client = {
     address: "Address",
     importantForms: "Important Forms",
     formUpdated: (date: string) => `Last updated: ${date}`,
+    openForm: (title: string) => `Open ${title}`,
+    formStatus: {
+      done: "Completed",
+      pending: "Pending",
+      "not-done": "Not completed",
+      oncoming: "Due soon",
+    },
+    formAction: {
+      complete: "Send to client to complete",
+      update: "Send to client to update",
+    },
+    formActionToast: (action: string, title: string) =>
+      `${action} · ${title} — not available yet. Nothing was sent or opened.`,
     forms: {
       wealthDeclaration: {
         title: "Wealth Declaration",
@@ -79,7 +92,7 @@ const client = {
         description: "Declaration of US person status and tax residency in other countries",
       },
       w8ben: {
-        title: "W-8Ben",
+        title: "W-8BEN",
         description: "US Internal Revenue Service tax form",
       },
       knowledgeAssessment: {
@@ -260,7 +273,29 @@ const client = {
       costAmount: "Cost Amount (THB)",
       marketValue: "Market Value (THB)",
       quantity: "Quantity",
+      avgCostUsd: "Average Cost (USD)",
+      marketPriceUsd: "Market Price (USD)",
+      fxRate: "FX Rate (THB/USD)",
+      marketValueUsd: "Market Value (USD)",
+      avgCostPerUnit: "Avg. Cost / Unit (THB)",
+      nav: "NAV / Unit (THB)",
+      navDate: "NAV Date",
+      units: "Units",
+      faceValue: "Face Value (THB)",
+      couponRate: "Coupon Rate",
+      maturityDate: "Maturity Date",
+      ytm: "Yield to Maturity",
+      accruedInterest: "Accrued Interest (THB)",
+      avgCostPer100: "Avg. Cost (per 100)",
+      marketPricePer100: "Market Price (per 100)",
+      side: "Position",
+      contracts: "Contracts",
+      avgPrice: "Average Price",
+      settlementPrice: "Settlement Price",
+      multiplier: "Multiplier (THB/point)",
+      unrealizedPl: "Unrealized P/L (THB)",
     },
+    positionSide: { long: "Long", short: "Short" },
   },
 
   liabilities: {

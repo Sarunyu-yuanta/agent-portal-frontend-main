@@ -66,6 +66,22 @@ const client = {
     address: "ที่อยู่",
     importantForms: "แบบฟอร์มสำคัญ",
     formUpdated: (date: string) => `อัปเดตล่าสุด: ${date}`,
+    /** A form card's accessible name — it opens the form's detail. */
+    openForm: (title: string) => `เปิดแบบฟอร์ม ${title}`,
+    /** Keyed by `FormStatus`. */
+    formStatus: {
+      done: "ดำเนินการแล้ว",
+      pending: "รอดำเนินการ",
+      "not-done": "ยังไม่ได้ดำเนินการ",
+      oncoming: "ใกล้ครบกำหนด",
+    },
+    /** The next step a form's detail offers — a placeholder that only toasts. */
+    formAction: {
+      complete: "ส่งให้ลูกค้าดำเนินการ",
+      update: "ส่งให้ลูกค้าอัปเดต",
+    },
+    formActionToast: (action: string, title: string) =>
+      `${action} · ${title} — ยังไม่เปิดใช้งาน ยังไม่มีการส่งหรือเปิดเอกสารใด ๆ`,
     /** Keyed by `IMPORTANT_FORMS[].id`. */
     forms: {
       wealthDeclaration: {
@@ -77,7 +93,7 @@ const client = {
         description: "แบบแจ้งความเป็นบุคคลอเมริกัน และผู้มีถิ่นที่อยู่ทางภาษีในประเทศอื่น",
       },
       w8ben: {
-        title: "W-8Ben",
+        title: "W-8BEN",
         description: "แบบฟอร์มภาษีของกรมสรรพากรแห่งสหรัฐอเมริกา",
       },
       knowledgeAssessment: {
@@ -268,7 +284,30 @@ const client = {
       costAmount: "มูลค่าต้นทุน (THB)",
       marketValue: "มูลค่าตลาด (THB)",
       quantity: "จำนวนหน่วย",
+      avgCostUsd: "ราคาทุนเฉลี่ย (USD)",
+      marketPriceUsd: "ราคาตลาด (USD)",
+      fxRate: "อัตราแลกเปลี่ยน (THB/USD)",
+      marketValueUsd: "มูลค่าตลาด (USD)",
+      avgCostPerUnit: "ต้นทุนเฉลี่ยต่อหน่วย (THB)",
+      nav: "NAV ต่อหน่วย (THB)",
+      navDate: "วันที่ NAV",
+      units: "จำนวนหน่วย",
+      faceValue: "มูลค่าที่ตราไว้ (THB)",
+      couponRate: "อัตราดอกเบี้ยหน้าตั๋ว",
+      maturityDate: "วันครบกำหนดไถ่ถอน",
+      ytm: "ผลตอบแทนถึงวันครบกำหนด (YTM)",
+      accruedInterest: "ดอกเบี้ยค้างรับ (THB)",
+      avgCostPer100: "ราคาทุนเฉลี่ย (ต่อ 100)",
+      marketPricePer100: "ราคาตลาด (ต่อ 100)",
+      side: "สถานะ",
+      contracts: "จำนวนสัญญา",
+      avgPrice: "ราคาเฉลี่ย",
+      settlementPrice: "ราคาที่ใช้ชำระราคา",
+      multiplier: "ตัวคูณ (บาท/จุด)",
+      unrealizedPl: "กำไร/ขาดทุนที่ยังไม่รับรู้ (THB)",
     },
+    /** A futures position's direction, for the `side` field. */
+    positionSide: { long: "Long", short: "Short" },
   },
 
   liabilities: {

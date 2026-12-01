@@ -160,7 +160,7 @@ export const IMPORTANT_FORMS: {
 }[] = [
   { id: "wealthDeclaration", updatedAt: "24 Jul 2024", status: "done" },
   { id: "fatcaCrs", updatedAt: "24 Jul 2024", status: "pending" },
-  { id: "w8ben", updatedAt: "24 Jul 2024", status: null },
+  { id: "w8ben", updatedAt: "24 Jul 2024", status: "done" },
   { id: "knowledgeAssessment", updatedAt: "24 Jul 2024", status: "not-done" },
   { id: "bondKnowledgeTest", updatedAt: "24 Jul 2024", status: "not-done" },
   { id: "suitabilityTest", updatedAt: "24 Jul 2024", status: "oncoming" },

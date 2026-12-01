@@ -148,6 +148,13 @@ const stock = {
       Technical: "Technical",
       News: "News",
     },
+    research: {
+      title: (symbol: string) => `Research on ${symbol}`,
+      read: "Read report",
+      viewAll: "View all research",
+      emptyTitle: (symbol: string) => `No research on ${symbol} yet`,
+      emptyBody: "Reports from Insights that cover this stock will appear here.",
+    },
     tabNotice: (tab: string) => `${tab} details will be available soon.`,
     noTabData: "No data in this section yet",
     noRelated: "No related products for this stock yet",

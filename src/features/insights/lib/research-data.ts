@@ -6,9 +6,26 @@ import type { Analyst } from "@/types/research";
  * Read through `useResearch` (`@/hooks/use-catalog`), not imported by screens.
  */
 
-export type ResearchItem = { id: string; date: string; category: string; title: string };
+export type ResearchItem = {
+  id: string;
+  date: string;
+  category: string;
+  title: string;
+  /** The tickers the report covers — how a stock's own Research tab finds it. */
+  symbols?: string[];
+};
+
+/** Every report opens the same sample PDF until there is a document store. */
+export const RESEARCH_PDF_URL = "/mock-reports/sample-report.pdf";
 
 const MOCK_RESEARCH: ResearchItem[] = [
+  {
+    id: "r24",
+    date: "03/08/2569",
+    category: "บทวิเคราะห์หุ้นรายตัว",
+    title: "BDMS - Maintain BUY, TP 185 บาท: Medical Tourism Recovery Supports 2H26 Growth",
+    symbols: ["BDMS"],
+  },
   { id: "r01", date: "03/08/2569", category: "Derivative", title: "DERIVATIVES - AFTERNOON" },
   {
     id: "r02",
@@ -21,18 +38,21 @@ const MOCK_RESEARCH: ResearchItem[] = [
     date: "03/08/2569",
     category: "Chart Perspective Afternoon",
     title: "TECHNICAL - BDMS, LH, M",
+    symbols: ["BDMS", "LH", "M"],
   },
   {
     id: "r04",
     date: "03/08/2569",
     category: "จับข่าวมาเล่าหุ้น",
     title: "จับข่าวมาเล่าหุ้น - ENERGY, BANPU, TLI, TASCO",
+    symbols: ["BANPU", "TLI", "TASCO"],
   },
   {
     id: "r05",
     date: "03/08/2569",
     category: "Wealth Designs Daily",
     title: "Sentiment การลงทุนยังดีในช่วงสั้น แนะนำสะสม CBG, SJWD, TASCO, JMART",
+    symbols: ["CBG", "SJWD", "TASCO", "JMART"],
   },
   {
     id: "r06",
@@ -53,24 +73,34 @@ const MOCK_RESEARCH: ResearchItem[] = [
     date: "03/08/2569",
     category: "Chart Perspective Morning",
     title: "TECHNICAL - STA, HMPRO, JMART, SISB, SAMART, CKP",
+    symbols: ["STA", "HMPRO", "JMART", "SISB", "SAMART", "CKP"],
   },
   {
     id: "r09",
     date: "03/08/2569",
     category: "Power Investing",
     title: "POWER INVESTING - CBG, SJWD, TASCO",
+    symbols: ["CBG", "SJWD", "TASCO"],
   },
   {
     id: "r10",
     date: "03/08/2569",
     category: "Top 5 DCA",
     title: "TOP 5 DCA - GULF, SJWD, TASCO, ITC, MTC",
+    symbols: ["GULF", "SJWD", "TASCO", "ITC", "MTC"],
   },
   {
     id: "r11",
     date: "02/08/2569",
     category: "Wealth Designs Daily",
     title: "Market Wrap - SET ปรับตัวขึ้น นำโดยกลุ่มพลังงานและธนาคาร",
+  },
+  {
+    id: "r25",
+    date: "02/08/2569",
+    category: "บทวิเคราะห์อุตสาหกรรม",
+    title: "Sector Report: Thai Healthcare - Defensive Growth with Fly-in Patient Upside",
+    symbols: ["BDMS", "BH", "BCH", "CHG"],
   },
   {
     id: "r12",
@@ -101,12 +131,14 @@ const MOCK_RESEARCH: ResearchItem[] = [
     date: "01/08/2569",
     category: "ELN Pick",
     title: "ELN PICK - DELTA, AOT, PTT: Attractive Entry for Structured Products",
+    symbols: ["DELTA", "AOT", "PTT"],
   },
   {
     id: "r17",
     date: "01/08/2569",
     category: "SBL IDEA",
     title: "SBL IDEA - Short Selling Opportunity: GULF, INTUCH",
+    symbols: ["GULF", "INTUCH"],
   },
   {
     id: "r18",
@@ -125,18 +157,21 @@ const MOCK_RESEARCH: ResearchItem[] = [
     date: "31/07/2569",
     category: "บทวิเคราะห์หุ้นรายตัว",
     title: "PTTEP - Maintain BUY, TP 155 บาท: Strong Cash Flow Despite Oil Weakness",
+    symbols: ["PTTEP"],
   },
   {
     id: "r21",
     date: "31/07/2569",
     category: "บทวิเคราะห์อุตสาหกรรม",
     title: "Sector Report: Thai Banking Sector - Asset Quality Improvement Ahead",
+    symbols: ["BBL", "KTB", "KBANK", "SCB"],
   },
   {
     id: "r22",
     date: "31/07/2569",
     category: "Technical Trading Portfolio",
     title: "TECHNICAL TRADING - Buy Signals: ADVANC, CPALL, GULF",
+    symbols: ["ADVANC", "CPALL", "GULF"],
   },
   {
     id: "r23",
@@ -150,3 +185,8 @@ export type ResearchFeed = { reports: ResearchItem[]; analysts: Analyst[] };
 
 /** One object, built once, so the resource hands back a stable reference. */
 export const RESEARCH_FEED: ResearchFeed = { reports: MOCK_RESEARCH, analysts: mockAnalysts };
+
+/** The reports that cover one ticker, newest first as the feed already is. */
+export function reportsForSymbol(reports: ResearchItem[], symbol: string): ResearchItem[] {
+  return reports.filter((r) => r.symbols?.includes(symbol));
+}

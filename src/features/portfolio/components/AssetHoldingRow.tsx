@@ -4,7 +4,8 @@ import { useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { ProfitLossBadge } from "@/components/ui/finance-ui";
 import { displayAssetLabel } from "@/lib/client-utils";
-import { useT } from "@/i18n/I18nProvider";
+import { useLocale, useT } from "@/i18n/I18nProvider";
+import { headlineAvgCost, positionFieldText } from "@/features/portfolio/lib/position-fields";
 import type { AssetAccountDetail, HoldingItem } from "@/types/portfolio";
 
 function HoldingItemRow({
@@ -17,8 +18,9 @@ function HoldingItemRow({
   onToggle: () => void;
 }) {
   const t = useT();
+  const locale = useLocale();
   const hasPosition = item.position && item.position.fields.length > 0;
-  const avgCost = item.position?.fields.find((f) => f.id === "avgCost")?.value;
+  const avgCost = headlineAvgCost(item.position);
 
   return (
     <div
@@ -67,7 +69,7 @@ function HoldingItemRow({
                 {t.client.assets.position[field.id]}
               </p>
               <p className="type-caption shrink-0 leading-4 font-semibold text-[var(--text-default-primary)]">
-                {field.value}
+                {positionFieldText(field, t, locale)}
               </p>
             </div>
           ))}

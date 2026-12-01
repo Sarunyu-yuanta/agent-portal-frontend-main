@@ -25,7 +25,8 @@ import {
   StockTabBodySkeleton,
 } from "./StockCatalogSkeletons";
 import { MarketInfoBody } from "./stock-detail/MarketInfoBody";
-import { StockNewsTab, StockResearchTab, StockTechnicalTab } from "./stock-detail/NoticeTabs";
+import { StockNewsTab, StockTechnicalTab } from "./stock-detail/NoticeTabs";
+import { StockResearchTab } from "./stock-detail/ResearchTab";
 import { QuoteBlock } from "./stock-detail/QuoteBlock";
 import { StockDetailHeader } from "./stock-detail/StockDetailHeader";
 import { setQueryState, withQuery } from "@/lib/query-state";
@@ -125,8 +126,10 @@ export function StockProductDetail({
           {!detail ? (
             <TabsSkeleton count={tabs.length} className="-mt-6 w-full border-b border-black/10" />
           ) : (
+            // One 1px baseline, drawn as an inset shadow: the active tab's
+            // underline paints over it rather than stacking a second line.
             <div
-              className="sticky top-0 z-20 -mt-6 flex w-full overflow-x-auto border-b border-black/10 bg-white"
+              className="sticky top-0 z-20 -mt-6 flex w-full overflow-x-auto bg-white shadow-[inset_0_-1px_0_rgb(0_0_0/0.1)]"
               style={{ scrollbarWidth: "none" }}
             >
               {tabs.map((tab) => {
@@ -142,7 +145,7 @@ export function StockProductDetail({
                     className={`flex shrink-0 cursor-pointer items-center justify-center border-b-[1.5px] px-3 py-2.5 text-sm leading-[24px] font-bold whitespace-nowrap transition-colors lg:min-w-[80px] lg:flex-1 ${
                       active
                         ? "border-brand-600 text-brand-600"
-                        : "border-black/10 text-black/60 hover:bg-black/[0.03]! hover:text-neutral-900!"
+                        : "border-transparent text-black/60 hover:bg-black/[0.03]! hover:text-neutral-900!"
                     }`}
                   >
                     {t.stock.detail.tabs[tab] ?? tab}
