@@ -57,7 +57,6 @@ export function RiskAlertsPanel({
   onCategoryChange,
   severity,
   onSeverityChange,
-  onClearFilters,
 }: {
   /** Pre-ranked by `buildRiskAlertRows`: worst first, which is the order the
    *  scrolling list below reads in. */
@@ -72,9 +71,6 @@ export function RiskAlertsPanel({
    *  remounts, so a narrowed card survives a trip to a client and back. */
   severity: RiskSeverity | null;
   onSeverityChange: (next: RiskSeverity | null) => void;
-  /** Resets family and level in one go — two separate query writes would race
-   *  each other on the same stale search params. */
-  onClearFilters?: () => void;
 }) {
   /** The finding whose panel is open. A row opens the alert, not the client —
    *  the row is clipped to a line, and what you wanted when you clicked was the
@@ -165,7 +161,8 @@ export function RiskAlertsPanel({
       {visible.length === 0 ? (
         /* Reachable by picking a family with nothing open in it, or by
            acknowledging every finding at one severity — either way a result
-           worth stating rather than showing an empty box. */
+           worth stating rather than showing an empty box. No "clear filters"
+           button: the body already points at "ทั้งหมด", one chip away. */
         <EmptyState
           icon={
             <ShieldCheckIcon
@@ -176,9 +173,6 @@ export function RiskAlertsPanel({
           }
           title={severity ? t.commandCenter.risk.emptySeverity : t.commandCenter.risk.emptyCategory}
           body={t.commandCenter.risk.emptyFilteredBody}
-          action={
-            onClearFilters ? { label: t.states.clearFilters, onClick: onClearFilters } : undefined
-          }
         />
       ) : (
         /* One surface with rules inside it, matching the Call Log and KYC

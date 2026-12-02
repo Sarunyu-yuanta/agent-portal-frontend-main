@@ -35,7 +35,7 @@
       "bonds": [
         {
           "id": "a1",
-          "name": "Apple Inc 1.37% 2026",
+          "name": "AAPL 1 3/8 05/05/26",
           "logo": "/bond-logos/gb-apple.jpg",
           "isin": "US037833CF61",
           "currency": "USD",
@@ -50,7 +50,7 @@
         },
         {
           "id": "a2",
-          "name": "Apple Inc 1.65% 2027",
+          "name": "AAPL 1.65 08/15/27",
           "logo": "/bond-logos/gb-apple.jpg",
           "isin": "US037833DG77",
           "currency": "USD",
@@ -64,7 +64,7 @@
         },
         {
           "id": "a3",
-          "name": "Apple Inc 3.05% 2032",
+          "name": "AAPL 3.05 06/05/32",
           "logo": "/bond-logos/gb-apple.jpg",
           "isin": "US037833DU16",
           "currency": "USD",
@@ -79,7 +79,7 @@
         },
         {
           "id": "a4",
-          "name": "Apple Inc 4.45% 2035",
+          "name": "AAPL 4.45 02/01/35",
           "logo": "/bond-logos/gb-apple.jpg",
           "isin": "US037833DV98",
           "currency": "USD",
@@ -93,7 +93,7 @@
         },
         {
           "id": "a5",
-          "name": "Apple Inc 4.65% 2041",
+          "name": "AAPL 4.65 12/15/41",
           "logo": "/bond-logos/gb-apple.jpg",
           "isin": "US037833DW70",
           "currency": "USD",
@@ -126,7 +126,7 @@
       "bonds": [
         {
           "id": "m1",
-          "name": "Microsoft Corp 2.1% 2026",
+          "name": "MSFT 2.1 06/01/26",
           "logo": "/bond-logos/gb-microsoft.jpg",
           "isin": "US594918CB67",
           "currency": "USD",
@@ -141,7 +141,7 @@
         },
         {
           "id": "m2",
-          "name": "Microsoft Corp 3.5% 2030",
+          "name": "MSFT 3 1/2 03/15/30",
           "logo": "/bond-logos/gb-microsoft.jpg",
           "isin": "US594918CC50",
           "currency": "USD",
@@ -155,7 +155,7 @@
         },
         {
           "id": "m3",
-          "name": "Microsoft Corp 4.2% 2035",
+          "name": "MSFT 4.2 11/10/35",
           "logo": "/bond-logos/gb-microsoft.jpg",
           "isin": "US594918CD34",
           "currency": "USD",
@@ -188,7 +188,7 @@
       "bonds": [
         {
           "id": "me1",
-          "name": "Meta Platforms 2.2% 2027",
+          "name": "META 2.2 08/15/27",
           "logo": "/bond-logos/gb-meta.jpg",
           "isin": "US30303M1027",
           "currency": "USD",
@@ -203,7 +203,7 @@
         },
         {
           "id": "me2",
-          "name": "Meta Platforms 3.8% 2032",
+          "name": "META 3.8 04/01/32",
           "logo": "/bond-logos/gb-meta.jpg",
           "isin": "US30303M1035",
           "currency": "USD",
@@ -236,7 +236,7 @@
       "bonds": [
         {
           "id": "am1",
-          "name": "Amazon.com 3.5% 2028",
+          "name": "AMZN 3 1/2 05/20/28",
           "logo": "/bond-logos/gb-amazon.jpg",
           "isin": "US0231351067",
           "currency": "USD",
@@ -251,7 +251,7 @@
         },
         {
           "id": "am2",
-          "name": "Amazon.com 4.8% 2033",
+          "name": "AMZN 4.8 12/10/33",
           "logo": "/bond-logos/gb-amazon.jpg",
           "isin": "US0231351075",
           "currency": "USD",
@@ -284,7 +284,7 @@
       "bonds": [
         {
           "id": "c1",
-          "name": "COCA-COLA CO/THE 5.18% 2045",
+          "name": "KO 5.18 11/01/45",
           "logo": "/bond-logos/gb-coke.jpg",
           "isin": "US1912161007",
           "currency": "USD",
@@ -318,7 +318,7 @@
       "bonds": [
         {
           "id": "ax1",
-          "name": "AMERICAN EXPRESS 1.37% 2026",
+          "name": "AXP 1.37 08/15/26",
           "logo": "/bond-logos/gb-amex.jpg",
           "isin": "US0258161092",
           "currency": "USD",
@@ -352,7 +352,7 @@
       "bonds": [
         {
           "id": "n1",
-          "name": "NVIDIA CORP 4.75% 2060",
+          "name": "NVDA 4 3/4 06/05/32",
           "logo": "/bond-logos/gb-nvidia.jpg",
           "isin": "US67066G1040",
           "currency": "USD",
@@ -386,7 +386,7 @@
       "bonds": [
         {
           "id": "w1",
-          "name": "WALMART INC 2.9% 2030",
+          "name": "WMT 2.9 04/15/30",
           "logo": "/bond-logos/gb-walmart.jpg",
           "isin": "US9311421039",
           "currency": "USD",
@@ -405,7 +405,7 @@
   "topPickRows": [
     {
       "id": "tp1",
-      "name": "Apple Inc 4.45% 2035",
+      "name": "AAPL 4.45 02/01/35",
       "logo": "/bond-logos/gb-apple.jpg",
       "isin": "US037833CF61",
       "currency": "USD",
@@ -420,7 +420,7 @@
     },
     {
       "id": "tp2",
-      "name": "COCA-COLA CO/THE 5.18% 2045",
+      "name": "KO 5.18 11/01/45",
       "logo": "/bond-logos/gb-coke.jpg",
       "isin": "US037833DG77",
       "currency": "USD",
@@ -434,7 +434,7 @@
     },
     {
       "id": "tp3",
-      "name": "NVIDIA CORP 4.75% 2060",
+      "name": "NVDA 4 3/4 06/05/32",
       "logo": "/bond-logos/gb-nvidia.jpg",
       "isin": "US037833DU16",
       "currency": "USD",
@@ -449,7 +449,7 @@
     },
     {
       "id": "tp4",
-      "name": "Apple Inc 4.45% 2035",
+      "name": "AAPL 4.45 02/01/35",
       "logo": "/bond-logos/gb-apple.jpg",
       "isin": "US037833DV98",
       "currency": "USD",
@@ -463,7 +463,7 @@
     },
     {
       "id": "tp5",
-      "name": "AMERICAN EXPRESS 1.37% 2026",
+      "name": "AXP 1.37 08/15/26",
       "logo": "/bond-logos/gb-amex.jpg",
       "isin": "US037833DW70",
       "currency": "USD",
@@ -517,7 +517,7 @@
   ],
   "allOverseasBondsSeed": [
     {
-      "name": "Microsoft Corp 3.05% 2032",
+      "name": "MSFT 3.05 06/05/32",
       "logo": "/bond-logos/gb-microsoft.jpg",
       "ticker": "MSFT",
       "isin": "US037833CF61",
@@ -533,7 +533,7 @@
       "topPick": true
     },
     {
-      "name": "Meta Platforms Inc 1.37% 2026",
+      "name": "META 1.37 05/05/26",
       "logo": "/bond-logos/gb-meta.jpg",
       "ticker": "META",
       "isin": "US037833CF61",
@@ -548,7 +548,7 @@
       "durationYears": 1.7
     },
     {
-      "name": "Apple Inc 1.37% 2026",
+      "name": "AAPL 1 3/8 05/05/26",
       "logo": "/bond-logos/gb-apple.jpg",
       "ticker": "AAPL",
       "isin": "US037833CF61",
@@ -563,7 +563,7 @@
       "durationYears": 1.7
     },
     {
-      "name": "Apple Inc 4.45% 2035",
+      "name": "AAPL 4.45 02/01/35",
       "logo": "/bond-logos/gb-apple.jpg",
       "ticker": "AAPL",
       "isin": "US037833CF61",
@@ -579,7 +579,7 @@
       "topPick": true
     },
     {
-      "name": "Microsoft Corp 1.37% 2026",
+      "name": "MSFT 1.37 06/01/26",
       "logo": "/bond-logos/gb-microsoft.jpg",
       "ticker": "MSFT",
       "isin": "US037833CF61",
@@ -594,7 +594,7 @@
       "durationYears": 1.2
     },
     {
-      "name": "Meta Platforms Inc 3.05% 2032",
+      "name": "META 3.05 04/01/32",
       "logo": "/bond-logos/gb-meta.jpg",
       "ticker": "META",
       "isin": "US037833CF61",
@@ -609,7 +609,7 @@
       "durationYears": 6.0
     },
     {
-      "name": "Apple Inc 3.05% 2032",
+      "name": "AAPL 3.05 06/05/32",
       "logo": "/bond-logos/gb-apple.jpg",
       "ticker": "AAPL",
       "isin": "US037833CF61",
@@ -624,7 +624,7 @@
       "durationYears": 6.1
     },
     {
-      "name": "Apple Inc 1.65% 2027",
+      "name": "AAPL 1.65 08/15/27",
       "logo": "/bond-logos/gb-apple.jpg",
       "ticker": "AAPL",
       "isin": "US037833CF61",
@@ -639,7 +639,7 @@
       "durationYears": 2.6
     },
     {
-      "name": "Microsoft Corp 1.65% 2027",
+      "name": "MSFT 1.65 03/15/30",
       "logo": "/bond-logos/gb-microsoft.jpg",
       "ticker": "MSFT",
       "isin": "US037833CF61",
@@ -654,7 +654,7 @@
       "durationYears": 4.5
     },
     {
-      "name": "Apple Inc 4.65% 2041",
+      "name": "AAPL 4.65 12/15/41",
       "logo": "/bond-logos/gb-apple.jpg",
       "ticker": "AAPL",
       "isin": "US037833CF61",
@@ -669,7 +669,7 @@
       "durationYears": 12.5
     },
     {
-      "name": "Amazon.com Inc 3.05% 2032",
+      "name": "AMZN 3.05 05/20/28",
       "logo": "/bond-logos/gb-amazon.jpg",
       "ticker": "AMZN",
       "isin": "US037833CF61",
@@ -684,7 +684,7 @@
       "durationYears": 3.2
     },
     {
-      "name": "Amazon.com Inc 1.37% 2026",
+      "name": "AMZN 1.37 12/10/33",
       "logo": "/bond-logos/gb-amazon.jpg",
       "ticker": "AMZN",
       "isin": "US037833CF61",
@@ -700,7 +700,7 @@
       "topPick": true
     },
     {
-      "name": "Meta Platforms Inc 1.65% 2027",
+      "name": "META 1.65 08/15/27",
       "logo": "/bond-logos/gb-meta.jpg",
       "ticker": "META",
       "isin": "US037833CF61",
@@ -715,7 +715,7 @@
       "durationYears": 2.1
     },
     {
-      "name": "Amazon.com Inc 1.65% 2027",
+      "name": "AMZN 1.65 05/20/28",
       "logo": "/bond-logos/gb-amazon.jpg",
       "ticker": "AMZN",
       "isin": "US037833CF61",
@@ -730,7 +730,7 @@
       "durationYears": 3.2
     },
     {
-      "name": "Meta Platforms Inc 4.45% 2035",
+      "name": "META 4.45 04/01/32",
       "logo": "/bond-logos/gb-meta.jpg",
       "ticker": "META",
       "isin": "US037833CF61",

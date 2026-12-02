@@ -252,7 +252,7 @@ function group<T>(
  *
  * Not `ALL_OVERSEAS_BONDS`, which this used to read. That list is seed-expanded
  * and mixes issuer names with coupons and maturities from elsewhere, so most of
- * its rows name a bond that exists nowhere else: "Microsoft Corp 3.05% 2032"
+ * its rows name a bond that exists nowhere else: "MSFT 3.05 06/05/32"
  * has no issuer row, no quota and no book. That was survivable while a trending
  * row only had to link at an issuer page, and stopped being so when the rows
  * started carrying their book's fill — three of the five showed no bar, because

@@ -293,7 +293,6 @@ function DashboardPageInner() {
                     }
                     severity={riskSeverity}
                     onSeverityChange={(next) => updateQuery({ risk: next })}
-                    onClearFilters={() => updateQuery({ riskCat: null, risk: null })}
                   />
                 )}
               </Card>
