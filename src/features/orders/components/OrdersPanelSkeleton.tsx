@@ -1,4 +1,5 @@
 import { ChipsSkeleton, Skeleton, TableSkeleton } from "@/components/ui/skeleton";
+import { ORDER_SEARCH_BOX } from "@/features/orders/components/orders-toolbar";
 
 /**
  * Stands in for a whole Order Management panel while its records load —
@@ -13,7 +14,7 @@ export function OrdersPanelSkeleton({ withCreate = false }: { withCreate?: boole
         <ChipsSkeleton count={4} />
         <div className="flex items-stretch gap-2.5 lg:shrink-0">
           <Skeleton className="h-10 w-24 shrink-0 rounded-lg" />
-          <Skeleton className="h-10 min-w-0 flex-1 rounded-lg lg:w-[220px] lg:flex-none" />
+          <Skeleton className={`h-10 rounded-lg ${ORDER_SEARCH_BOX}`} />
           {withCreate && <Skeleton className="h-10 w-32 shrink-0 rounded-lg" />}
         </div>
       </div>

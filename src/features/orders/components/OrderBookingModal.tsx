@@ -167,7 +167,6 @@ export function OrderBookingModal({
           onStepChange={setProposalStep}
           lead={lead}
           onListBack={onBack}
-          initialPicked={fixedClientId ? [fixedClientId] : undefined}
           lockedClientId={fixedClientId}
           initialHeight={trackHeight}
           onHeightChange={setTrackHeight}

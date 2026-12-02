@@ -11,6 +11,7 @@
  * Filters live in the URL (`replace`), like every other tab's.
  */
 
+import { ORDER_SEARCH_BOX } from "@/features/orders/components/orders-toolbar";
 import { OrdersPanelSkeleton } from "./OrdersPanelSkeleton";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -219,7 +220,7 @@ export function AllOrdersPanel({ clientId }: { clientId?: string } = {}) {
               </span>
             )}
           </Button>
-          <div className="min-w-0 flex-1 lg:w-[320px] lg:flex-none">
+          <div className={ORDER_SEARCH_BOX}>
             <SearchInput
               value={search}
               onChange={(v) => {

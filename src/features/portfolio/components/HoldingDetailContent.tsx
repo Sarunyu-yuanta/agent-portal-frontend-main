@@ -63,9 +63,8 @@ function PositionSummaryPanel({ position }: { position: PositionSummary }) {
       </p>
       <div className="flex w-full flex-wrap gap-2">
         {position.fields.map((field) => (
-          // No fixed heights or `leading-*`: the app's type scale (`typography.css`)
-          // sets these lines at 20px and 24px, and an `h-4` / `h-9` cut the label's
-          // lower half off and pulled the value up over it.
+          // Line heights come from the type scale (`typography.css`); a fixed
+          // height or `leading-*` here clips the Thai labels.
           <div key={field.id} className="flex w-[calc(50%-4px)] shrink-0 flex-col items-start">
             <p className="type-caption w-full truncate text-[var(--text-default-placeholder)]">
               {t.client.assets.position[field.id]}

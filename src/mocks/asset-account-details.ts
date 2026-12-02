@@ -13,7 +13,10 @@ function lastBusinessDay(): string {
   const d = new Date();
   do d.setDate(d.getDate() - 1);
   while (d.getDay() === 0 || d.getDay() === 6);
-  return d.toISOString().slice(0, 10);
+  // Local date parts: `toISOString()` is UTC, which in Bangkok (UTC+7) is
+  // still the day before until 07:00.
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 export const DEFAULT_ASSET_ACCOUNTS: AssetAccountItem[] = [

@@ -104,6 +104,8 @@ const commandCenter = {
   },
 
   risk: {
+    /** A category tab with its open count. */
+    tabWithCount: (title: string, n: number) => `${title} (${n})`,
     title: "Proactive Compliance Alerts",
     loadError: "Couldn't load risk alerts",
     emptyTitle: "No open risk alerts",

@@ -66,7 +66,7 @@ const planner = {
     "SN-MATURITY": { name: "Maturity date", short: "Maturity" },
     "MF-IPO-CLOSE": { name: "IPO closing date", short: "IPO close" },
     "MF-DIVIDEND": { name: "Fund dividend payment", short: "Fund dividend" },
-  } as Record<string, { name: string; short: string; description?: string }>,
+  },
 
   assetClasses: {
     equity: "Equity",

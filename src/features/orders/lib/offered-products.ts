@@ -19,6 +19,9 @@ const PREFIX: Record<OfferedAsset, string> = {
   "mutual-fund": "fund-",
 };
 
+/** Every offered-only asset, for code that has to visit each one. */
+export const OFFERED_ASSETS = Object.keys(PREFIX) as OfferedAsset[];
+
 /** Whether a Proposal can be sent on this asset — and so whether its Order
  *  Management tab lists them, and offers "ส่ง Proposal แล้ว" to filter on. */
 export function isOfferedAsset(asset: TransactionAsset): asset is OfferedAsset {

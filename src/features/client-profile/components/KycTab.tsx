@@ -20,10 +20,9 @@ import {
 } from "@phosphor-icons/react";
 import type { ClientProfile } from "@/types/client";
 import { formatKycDate, kycExpiry } from "@/features/client-profile/lib/client-detail-data";
-import { useT } from "@/i18n/I18nProvider";
-import { ImportantForms } from "./ImportantForms";
-import { useLocale } from "@/i18n/I18nProvider";
+import { useLocale, useT } from "@/i18n/I18nProvider";
 import type { Client } from "@/types/client";
+import { ImportantForms } from "./ImportantForms";
 
 /** How far off the KYC expiry is, in words — the date alone doesn't say. */
 function countdownLabel(daysLeft: number, t: Dictionary): string {

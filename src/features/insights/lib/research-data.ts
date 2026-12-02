@@ -186,6 +186,33 @@ export type ResearchFeed = { reports: ResearchItem[]; analysts: Analyst[] };
 /** One object, built once, so the resource hands back a stable reference. */
 export const RESEARCH_FEED: ResearchFeed = { reports: MOCK_RESEARCH, analysts: mockAnalysts };
 
+/** Years between the Buddhist and Gregorian calendars. Only for reading the
+ *  feed's stored strings — display goes through `@/i18n/format`. */
+const BUDDHIST_ERA_OFFSET = 543;
+
+/** A report's stored `dd/mm/yyyy` (Buddhist Era, as the feed sends it) as day,
+ *  month and Gregorian year. */
+function researchDateParts(item: ResearchItem): { day: number; month: number; year: number } {
+  const [day, month, beYear] = item.date.split("/").map(Number);
+  return { day, month, year: beYear - BUDDHIST_ERA_OFFSET };
+}
+
+/** The report's date, for formatting with `formatDate`. */
+export function researchDate(item: ResearchItem): Date {
+  const { day, month, year } = researchDateParts(item);
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+/** Whether the report is dated on this calendar day (a date picker's value). */
+export function isResearchOn(item: ResearchItem, day: Date): boolean {
+  const parts = researchDateParts(item);
+  return (
+    parts.day === day.getDate() &&
+    parts.month === day.getMonth() + 1 &&
+    parts.year === day.getFullYear()
+  );
+}
+
 /** The reports that cover one ticker, newest first as the feed already is. */
 export function reportsForSymbol(reports: ResearchItem[], symbol: string): ResearchItem[] {
   return reports.filter((r) => r.symbols?.includes(symbol));

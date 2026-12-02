@@ -15,6 +15,7 @@
  * empty.
  */
 
+import { ORDER_SEARCH_BOX } from "@/features/orders/components/orders-toolbar";
 import { OrdersPanelSkeleton } from "./OrdersPanelSkeleton";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -144,7 +145,7 @@ export function BasketBooksPanel({
             main control. Width on the wrapper — the library's own `.w-full`
             outranks a Tailwind width set on the component. */}
         <div className="flex items-stretch gap-2.5 lg:shrink-0">
-          <div className="min-w-0 flex-1 lg:w-[320px] lg:flex-none">
+          <div className={ORDER_SEARCH_BOX}>
             <SearchInput
               value={search}
               onChange={setSearch}
@@ -157,7 +158,7 @@ export function BasketBooksPanel({
             />
           </div>
           {/* Bookable desks only — see `CreateOrderButton`. */}
-          <CreateOrderButton desk={desk} clientId={clientId} />
+          <CreateOrderButton fixed={{ kind: "desk", desk }} clientId={clientId} />
         </div>
       </div>
 

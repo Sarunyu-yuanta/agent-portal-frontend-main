@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { ArrowRightIcon, BookmarkSimpleIcon, FileTextIcon } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StockTabBodySkeleton } from "@/features/catalog/stock/components/StockCatalogSkeletons";
+import { CARD_SHADOW, CARD_SHADOW_HOVER } from "@/features/catalog/stock/components/stock-ui";
 import { useResearch } from "@/features/insights/hooks/use-insights";
 import {
   RESEARCH_PDF_URL,
   reportsForSymbol,
-  type ResearchItem,
+  researchDate,
 } from "@/features/insights/lib/research-data";
 import { formatDate } from "@/i18n/format";
 import { useLocale, useT } from "@/i18n/I18nProvider";
@@ -18,13 +20,6 @@ import { ROUTES } from "@/lib/routes";
 
 /** Every report shares the Figma card's cover until reports carry their own. */
 const REPORT_THUMBNAIL = "/products/stock/research/report-thumbnail.png";
-
-/** The feed stores Thai-calendar `dd/mm/yyyy` (2569); the card prints it in
- *  the reader's language, so it goes back to a real date first. */
-function reportDate(item: ResearchItem): Date {
-  const [d, m, y] = item.date.split("/").map(Number);
-  return new Date(Date.UTC(y - 543, m - 1, d));
-}
 
 /**
  * The stock's Research tab: the Insights research feed, narrowed to the
@@ -81,7 +76,7 @@ export function StockResearchTab({ symbol }: { symbol: string }) {
               // the bookmark sits above that overlay as its own button.
               <article
                 key={item.id}
-                className="group relative flex flex-col gap-2 rounded-lg bg-white px-4 py-3 shadow-[0_0_2px_0_rgba(102,102,102,0.16),0_4px_8px_0_rgba(102,102,102,0.12)] transition-shadow focus-within:ring-2 focus-within:ring-brand-600 hover:shadow-[0_0_2px_0_rgba(102,102,102,0.2),0_6px_14px_0_rgba(102,102,102,0.18)]"
+                className={`group relative flex flex-col gap-2 rounded-lg bg-white px-4 py-3 transition-shadow focus-within:ring-2 focus-within:ring-brand-600 ${CARD_SHADOW} ${CARD_SHADOW_HOVER}`}
               >
                 <div className="flex items-start gap-3">
                   <a
@@ -92,10 +87,11 @@ export function StockResearchTab({ symbol }: { symbol: string }) {
                   >
                     {item.title}
                   </a>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- a fixed 72px cover */}
-                  <img
+                  <Image
                     src={REPORT_THUMBNAIL}
                     alt=""
+                    width={72}
+                    height={72}
                     className="size-[72px] shrink-0 rounded-lg object-cover"
                   />
                 </div>
@@ -103,7 +99,7 @@ export function StockResearchTab({ symbol }: { symbol: string }) {
                   <div className="type-caption flex min-w-0 flex-col gap-0.5">
                     <span className="truncate text-black/85">{item.category}</span>
                     <span className="text-black/40">
-                      {formatDate(locale, reportDate(item), "long")}
+                      {formatDate(locale, researchDate(item), "long")}
                     </span>
                   </div>
                   <button

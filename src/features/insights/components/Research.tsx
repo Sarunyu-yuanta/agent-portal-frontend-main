@@ -24,7 +24,11 @@ import { BentoCard, BentoGrid } from "@/components/ui/bento-grid";
 import { FadeIn } from "@/components/ui/fade-in";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { Analyst } from "@/types/research";
-import { RESEARCH_PDF_URL, type ResearchItem } from "@/features/insights/lib/research-data";
+import {
+  RESEARCH_PDF_URL,
+  isResearchOn,
+  type ResearchItem,
+} from "@/features/insights/lib/research-data";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/i18n/I18nProvider";
 import type { Dictionary } from "@/i18n/dictionaries/th";
@@ -121,13 +125,6 @@ function tintIcon(IconComp: PhosphorIcon, color: string) {
   return TintedIcon;
 }
 
-function formatBuddhistDate(d: Date): string {
-  const day = d.getDate().toString().padStart(2, "0");
-  const month = (d.getMonth() + 1).toString().padStart(2, "0");
-  const year = (d.getFullYear() + 543).toString();
-  return `${day}/${month}/${year}`;
-}
-
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 function AnalystCard({ analyst }: { analyst: Analyst }) {
@@ -214,7 +211,7 @@ export function Research() {
       activeCategory === null ||
       activeCategory === ALL_RESEARCH ||
       item.category === activeCategory;
-    const dateOk = !searchDate || item.date === formatBuddhistDate(searchDate);
+    const dateOk = !searchDate || isResearchOn(item, searchDate);
     const searchOk =
       !isSearching || item.title.toLowerCase().includes(searchQuery.trim().toLowerCase());
     return catOk && dateOk && searchOk;

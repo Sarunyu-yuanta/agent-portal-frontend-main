@@ -58,12 +58,11 @@ function ramp(hue: string): MarketPalette {
  * anything. A code missing from here still draws — it sorts after these,
  * alphabetically, and takes a hue from {@link FALLBACK_HUES}.
  *
- * Hues are assigned by hand rather than by position. Three of these codes have
- * a fill the product already shipped (see {@link ACTION_PALETTE_OVERRIDES}), and
- * handing the rest out by index put a ramp cyan next to XW's shipped cyan — two
- * codes a reader has to tell apart inside a 14px pill, in the same colour. The
- * equity hues follow SET's own legend: XR lime, XM blue, XE violet, XN purple,
- * XB pink.
+ * Hues are assigned by hand rather than by position, so no two entries a
+ * reader compares side by side — one legend group — share a colour. Three codes
+ * keep a fill the product already shipped ({@link ACTION_PALETTE_OVERRIDES}).
+ * The equity hues follow SET's own legend: XR lime, XM blue, XE violet, XN
+ * purple, XB pink.
  */
 export const ACTION_KINDS: {
   kind: string;
@@ -222,9 +221,9 @@ export function actionKindDescription(kind: string, t: Dictionary): string | nul
  *
  * Not a second column in {@link ACTION_KINDS}: the word is genuinely part of
  * each name, and dropping it is a presentation decision belonging to the one
- * surface that shows all eleven at once. That surface is a dropdown, and eleven
- * repetitions of the same word is what was pushing it past the width where
- * "Excluding Transferable Subscription Right" still fit on its line.
+ * surface that lists every code at once — a dropdown, where the same word on
+ * every row would push it past the width at which "Excluding Transferable
+ * Subscription Right" still fits on its line.
  *
  * Returns `null` where there is nothing to add — an unnamed code, whose "name"
  * is the code itself and would print twice.
@@ -256,14 +255,13 @@ export type EventCategoryMeta = MarketPalette & {
  * next quarter still renders — titled from its own slug, coloured from
  * {@link FALLBACK_HUES} — and giving it a face of its own is one entry here.
  *
- * These hues overlap the equity codes' (seminar shares violet with XE,
- * promotion pink with XB) and that is allowed, but none repeats a product
- * event's. The design system has
- * twenty-odd usable hues and the two taxonomies together want more than that,
- * so something had to repeat; what must not repeat is a colour *inside* one
- * taxonomy, since that is the comparison a reader actually makes. An event pill
- * carries a glyph and a sentence, an action pill a two-letter code and an accent
- * bar — they are never mistaken for each other on shape alone.
+ * These hues may repeat an equity code's (seminar shares violet with XE,
+ * promotion pink with XB) but never a product event's. The design system has
+ * twenty-odd usable hues and the taxonomies together want more than that, so
+ * the rule is no repeats *inside one legend group* — the comparison a reader
+ * actually makes. Across groups the shapes tell them apart: an event pill
+ * carries a glyph and a sentence, an action pill a two-letter code and an
+ * accent bar.
  */
 const EVENT_CATEGORIES: Record<string, Omit<EventCategoryMeta, "label">> = {
   seminar: {
@@ -313,11 +311,9 @@ export function eventCategory(category: string, t: Dictionary): EventCategoryMet
  * a problem to fix, and a day cell wearing the same colour as an expired KYC
  * would read as one.
  *
- * It shares the hue with XR, under the same reasoning as the event categories
- * above: the shapes are what tell them apart. A closure is a strip with an
- * island glyph and the day's own date turned rose; an XR is a pill printing two
- * letters behind an accent bar. Nothing else in the design system's usable
- * hues was left.
+ * Rose is used by no corporate action or event category. A closure is also a
+ * different shape from either — a strip with an island glyph and the day's own
+ * date turned rose.
  */
 export const HOLIDAY_PALETTE: MarketPalette = ramp("rose");
 

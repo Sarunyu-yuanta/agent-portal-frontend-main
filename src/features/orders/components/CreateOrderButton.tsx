@@ -1,27 +1,25 @@
 "use client";
 
 /**
- * "สร้าง Order" on Order Management's bookable tabs — Fixed Income, Thai and
- * Global Structured, Global Bond — and on "ทั้งหมด".
+ * Order Management's "Create" — start an order, or send a Proposal, without
+ * leaving the page.
  *
- * Until now an order could only start from a product's own page. From Order
- * Management the IC already knows what they want to place, so this opens the
- * same booking modal a product page opens (`OrderBookingModal`) with the
- * desk's products as its first step — lead panes on the modal's own track, so
- * asset → product → client → form all slide inside one modal. Toasts still go
- * through `useQuotaBooking`. Product first, then client — the modal's order.
+ * Opens the same booking modal a product page opens (`OrderBookingModal`) with
+ * the asset and product pickers as lead panes on its track, so asset → product
+ * → client → form all slide inside one modal. Toasts go through
+ * `useQuotaBooking`.
  *
- * **Two jobs, one button.** A toggle on the first step switches the flow from
- * placing an order to sending a Proposal (the same steps the product pages'
- * send dialog has — clients, then channels). Order is the default, so the
- * common path gains no step. A Proposal can also go out for a fund, which is
- * offered but never booked, so that asset appears only then.
+ * **Two jobs, one button.** A toggle on the first step switches between
+ * placing an order and sending a Proposal (clients, then channels — the steps
+ * the product pages' send dialog has). Order is the default. Offered-only
+ * assets (`offered-products`) are listed only in Proposal mode.
  *
- * Stock and TFEX tabs have no button: they are not booked through the portal
- * (see `bookable-products`) and take no Proposal. The Mutual Fund tab isn't
- * booked either, but a fund can be offered, so its tab gets the Proposal half
- * alone — `offered`: a "Send Proposal" button, no Order/Proposal toggle, the
- * fund list as the first step.
+ * Where it appears:
+ * - "ทั้งหมด" and each bookable desk's tab: the full button.
+ * - An offered-only asset's tab (Mutual Fund): `fixed.kind === "offered"` — a
+ *   "Send Proposal" button with no Order/Proposal toggle.
+ * - Stock and TFEX: none. They are neither booked through the portal nor
+ *   proposed.
  */
 
 import { useMemo, useState } from "react";
@@ -34,7 +32,7 @@ import {
   type BookableProduct,
   type Desk,
 } from "@/features/orders/lib/bookable-products";
-import { offeredProductId } from "@/features/orders/lib/offered-products";
+import { offeredProductId, type OfferedAsset } from "@/features/orders/lib/offered-products";
 import { isBookingOpen } from "@/features/orders/lib/order-book";
 import { useOrderBooks } from "@/features/orders/hooks/use-order-books";
 import { BackButton } from "./BackButton";
@@ -49,10 +47,12 @@ type Mode = "order" | "proposal";
 /** Labels are `t.orders.create.mode[id]`. */
 const MODES: Mode[] = ["order", "proposal"];
 
-/** Offered but never booked — listed only when sending a Proposal. Stocks are
- *  trading products and take no Proposal, so they are not offered here. */
-export type OfferedAsset = "Mutual Fund";
-type Asset = Desk | OfferedAsset;
+/** An offered-only asset as the picker names it (its slug is `OfferedAsset`). */
+type OfferedDesk = "Mutual Fund";
+type Asset = Desk | OfferedDesk;
+
+/** The asset a tab fixes the button to, if any. */
+export type CreateFor = { kind: "desk"; desk: Desk } | { kind: "offered"; asset: OfferedAsset };
 
 /** The bookable desks, in Order Management's tab order — the asset step. */
 const DESKS: { asset: Desk; label: string }[] = [
@@ -62,8 +62,8 @@ const DESKS: { asset: Desk; label: string }[] = [
   { asset: "Global Bond", label: "Global Bond" },
 ];
 
-const OFFERED: { asset: OfferedAsset; label: string }[] = [
-  { asset: "Mutual Fund", label: "Mutual Fund" },
+const OFFERED: { asset: OfferedDesk; slug: OfferedAsset; label: string }[] = [
+  { asset: "Mutual Fund", slug: "mutual-fund", label: "Mutual Fund" },
 ];
 
 /** One row of the product step, whatever the asset. */
@@ -120,30 +120,22 @@ function bookableItem(p: BookableProduct, t: Dictionary): PickItem {
 }
 
 /**
- * @param desk The desk this tab is — the picker opens on its products. Left
- *   out on "ทั้งหมด", where there is no desk yet: the dialog asks for the asset
- *   first, and the product list gets a back arrow to it.
- * @param offered An offered-only asset's tab (Mutual Fund): the button only
- *   sends a Proposal, and the picker opens on that asset's products.
+ * @param fixed The asset this tab is — the picker opens on its products. Left
+ *   out on "ทั้งหมด": the dialog asks for the asset first, and the product
+ *   list gets a back arrow to it.
  * @param clientId Book for this client only — from the client's profile. The
- *   booking modal skips its client list; a Proposal starts with them ticked.
+ *   booking modal skips its client list; a Proposal goes to them alone.
  */
-export function CreateOrderButton({
-  desk,
-  offered,
-  clientId,
-}: {
-  desk?: Desk;
-  offered?: OfferedAsset;
-  clientId?: string;
-}) {
+export function CreateOrderButton({ fixed, clientId }: { fixed?: CreateFor; clientId?: string }) {
   const t = useT();
   const booking = useQuotaBooking();
   const [picking, setPicking] = useState(false);
-  const proposalOnly = offered !== undefined;
+  const desk = fixed?.kind === "desk" ? fixed.desk : undefined;
+  const proposalOnly = fixed?.kind === "offered";
   const startMode: Mode = proposalOnly ? "proposal" : "order";
   /** The asset the tab fixes, if it fixes one — the picker starts on its products. */
-  const fixedAsset: Asset | undefined = desk ?? offered;
+  const fixedAsset: Asset | undefined =
+    fixed?.kind === "offered" ? OFFERED.find((o) => o.slug === fixed.asset)?.asset : desk;
   const [mode, setMode] = useState<Mode>(startMode);
   const [search, setSearch] = useState("");
   /** The asset chosen in the dialog, when the tab did not fix one. */

@@ -18,7 +18,7 @@ import { bookingModeForDesk, deskForId, type Desk } from "./bookable-products";
 import { dealStatus } from "./booking-status";
 import { bookingPhase, bookingPhaseSteps, ownBookings, type BookingPhase } from "./order-book";
 import { openOffersFor } from "./order-proposals";
-import { offeredSymbol } from "./offered-products";
+import { OFFERED_ASSETS, isOfferedAsset, offeredSymbol } from "./offered-products";
 import { PROPOSAL_CHANNEL_META } from "@/features/orders/components/proposal-channels";
 import { STATUS_TAG, formatQuantity } from "./transaction-display";
 import type { Dictionary } from "@/i18n/dictionaries/th";
@@ -187,7 +187,7 @@ export function buildAllRows(input: {
 
   for (const p of proposals) {
     if (p.sentBy !== icName) continue;
-    for (const asset of ["mutual-fund"] as const) {
+    for (const asset of OFFERED_ASSETS) {
       const symbol = offeredSymbol(asset, p.productId);
       if (!symbol) continue;
       const channels = p.channels.map((c) => PROPOSAL_CHANNEL_META[c].label);
@@ -231,8 +231,9 @@ export function statusChipsFor(
         ? ["pending", "matched", "cancelled"]
         : ["pending", "partial", "matched", "cancelled"];
     return [
-      // TFEX is never offered — see `offered-products`.
-      ...(asset === "tfex" ? [] : [{ id: "offered", label: dict.orders.statusBucket.proposed }]),
+      ...(isOfferedAsset(asset)
+        ? [{ id: "offered", label: dict.orders.statusBucket.proposed }]
+        : []),
       ...statuses.map((s) => ({ id: s, label: dict.orders.tradeStatus[s] })),
     ];
   }

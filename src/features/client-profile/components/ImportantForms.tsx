@@ -26,7 +26,7 @@ const FORM_PARAM = "form";
  * where the icon stands alone, and the dialog, where it sits beside its label.
  */
 const FORM_STATUS_META: Record<
-  NonNullable<FormStatus>,
+  KnownStatus,
   { Icon: ElementType; weight: "fill" | "regular"; className: string }
 > = {
   done: { Icon: CheckCircleIcon, weight: "fill", className: "text-green-500" },
@@ -35,17 +35,17 @@ const FORM_STATUS_META: Record<
   oncoming: { Icon: AlarmIcon, weight: "fill", className: "text-blue-500" },
 };
 
+type KnownStatus = NonNullable<FormStatus>;
+
 /**
- * What the IC can do with a form, by where it stands. Only the statuses with a
- * move to make: a completed form needs nothing, one under review (`pending`) is
- * waiting on the back office, and one with no status has nothing on file to
- * act on.
+ * What the IC can do with a form, by where it stands — the key of its label in
+ * `t.client.kyc.formAction`. Only the statuses with a move to make: a completed
+ * form needs nothing, one under review (`pending`) is waiting on the back
+ * office, and one with no status has nothing on file to act on.
  */
-const FORM_ACTION: Partial<
-  Record<NonNullable<FormStatus>, { key: "complete" | "update"; variant: "primary" }>
-> = {
-  "not-done": { key: "complete", variant: "primary" },
-  oncoming: { key: "update", variant: "primary" },
+const FORM_ACTION: Partial<Record<KnownStatus, "complete" | "update">> = {
+  "not-done": "complete",
+  oncoming: "update",
 };
 
 /**
@@ -81,7 +81,9 @@ export function ImportantForms() {
         </div>
         <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 md:p-4">
           {IMPORTANT_FORMS.map(({ id, updatedAt, status }) => {
-            const meta = status ? FORM_STATUS_META[status] : null;
+            const meta = status
+              ? { ...FORM_STATUS_META[status], label: k.formStatus[status] }
+              : null;
             return (
               <button
                 key={id}
@@ -97,19 +99,19 @@ export function ImportantForms() {
                     column of their own narrowing the text beside them. */}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="type-body-2 line-clamp-2 leading-snug font-bold text-foreground">
+                    <p className="type-body-2 line-clamp-2 font-bold text-foreground">
                       {k.forms[id].title}
                     </p>
                     {meta && (
                       <meta.Icon
                         size={18}
                         weight={meta.weight}
-                        aria-label={k.formStatus[status!]}
+                        aria-label={meta.label}
                         className={`mt-0.5 shrink-0 ${meta.className}`}
                       />
                     )}
                   </div>
-                  <p className="type-caption line-clamp-2 leading-snug text-muted-foreground">
+                  <p className="type-caption line-clamp-2 text-muted-foreground">
                     {k.forms[id].description}
                   </p>
                   <div className="flex items-center justify-between gap-2">
@@ -165,14 +167,14 @@ function FormDetail({
 }) {
   const t = useT();
   const k = t.client.kyc;
-  const meta = form.status ? FORM_STATUS_META[form.status] : null;
+  const meta = form.status
+    ? { ...FORM_STATUS_META[form.status], label: k.formStatus[form.status] }
+    : null;
   const action = form.status ? FORM_ACTION[form.status] : undefined;
   return (
     <div className="flex flex-col gap-4 pt-1">
       <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/30 px-4 py-3">
-        <p className="type-caption leading-snug text-muted-foreground">
-          {k.forms[form.id].description}
-        </p>
+        <p className="type-caption text-muted-foreground">{k.forms[form.id].description}</p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="type-caption text-muted-foreground">
             {k.formUpdated(form.updatedAt)}
@@ -180,19 +182,19 @@ function FormDetail({
           {meta && (
             <span className="type-caption flex items-center gap-1 font-semibold text-foreground">
               <meta.Icon size={16} weight={meta.weight} className={`shrink-0 ${meta.className}`} />
-              {k.formStatus[form.status!]}
+              {meta.label}
             </span>
           )}
         </div>
       </div>
       {action && (
         <Button
-          variant={action.variant}
+          variant="primary"
           size="lg"
           className="w-full"
-          onClick={() => onAction(k.formAction[action.key])}
+          onClick={() => onAction(k.formAction[action])}
         >
-          {k.formAction[action.key]}
+          {k.formAction[action]}
         </Button>
       )}
     </div>

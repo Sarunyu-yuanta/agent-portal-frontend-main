@@ -30,45 +30,33 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Alert,
-  Avatar,
   Button,
-  Checkbox,
   Chip,
   Popover,
   SearchInput,
-  Tag,
   Tooltip,
   useIsMobile,
 } from "@sarunyu/system-one";
 import {
-  CaretDownIcon,
   DevicesIcon,
   InfoIcon,
   MagnifyingGlassIcon,
   PaperPlaneTiltIcon,
   UsersIcon,
-  XIcon,
 } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { SlideSteps } from "@/components/ui/slide-steps";
-import { TierBadge, meetsTier, tierLabel, type MembershipTier } from "@/components/ui/tier-badge";
+import { meetsTier, tierLabel, type MembershipTier } from "@/components/ui/tier-badge";
 import { usePrivacy } from "@/features/shell/store/privacy-context";
 import { useOrders } from "@/features/orders/store/orders-context";
-import { getInitials } from "@/lib/client-utils";
 import { maskName } from "@/lib/mask-name";
-import {
-  AVAILABLE_PROPOSAL_CHANNELS,
-  PROPOSAL_CHANNEL_META,
-  PROPOSAL_CHANNEL_ORDER,
-} from "./proposal-channels";
+import { PROPOSAL_CHANNEL_ORDER } from "./proposal-channels";
 import { BackButton } from "./BackButton";
-import { ProposalChip } from "./ProposalChip";
-import {
-  PROPOSAL_OUTCOME_VARIANT,
-  latestProposalFor,
-  proposalOutcome,
-} from "@/features/orders/lib/order-proposals";
+import { ProposalChannelPicker } from "@/features/orders/components/proposal/ProposalChannelPicker";
+import { ProposalClientRow } from "@/features/orders/components/proposal/ProposalClientRow";
+import { ProposalRecipients } from "@/features/orders/components/proposal/ProposalRecipients";
+import { latestProposalFor, proposalOutcome } from "@/features/orders/lib/order-proposals";
 import { useT } from "@/i18n/I18nProvider";
 import type { OrderBook, ProposalChannel } from "@/types/order";
 import { useClients } from "@/features/clients/hooks/use-clients";
@@ -76,13 +64,13 @@ import { proposalMinTier } from "@/features/orders/lib/proposal-eligibility";
 
 /**
  * What a Proposal can be about — any product the IC can put in front of a
- * client. A `BookableProduct` is one as it stands; a mutual fund or a stock,
- * which are offered but never booked through the portal, passes the same three
- * fields plus what its documents are called.
+ * client. A `BookableProduct` is one as it stands; a mutual fund, which is
+ * offered but never booked through the portal, passes the same three fields
+ * plus what its documents are called.
  */
 export type ProposalSubject = {
-  /** Namespaced for products with no book (`fund-…`, `stock-…`), so a proposal
-   *  on one can never be read as one on a structured product's id. */
+  /** Namespaced for products with no book (`fund-…`, see `offered-products`),
+   *  so a proposal on one can never be read as one on a structured product's id. */
   id: string;
   /** How it names itself — an underlying, a fund code, a ticker. */
   underlying: string;
@@ -177,7 +165,6 @@ export function ProposalSteps({
   onStepChange: setStep,
   lead,
   onListBack,
-  initialPicked,
   lockedClientId,
   initialHeight,
   onHeightChange,
@@ -193,8 +180,6 @@ export function ProposalSteps({
   lead?: { panes: ReactNode[]; index: number | null };
   /** Back from the client list on a phone, where the sheet has no arrow. */
   onListBack?: () => void;
-  /** Ticked from the start — the client whose profile it was opened from. */
-  initialPicked?: string[];
   /**
    * Send to this client and no other — opened from their own profile, where a
    * roster with one right answer is a step that only costs a click. The client
@@ -216,9 +201,9 @@ export function ProposalSteps({
   const minTier = product ? proposalMinTier(product) : undefined;
   // Only clients who can be offered this product can be ticked, including
   // the one a client profile opened the dialog on.
-  const eligibleOnly = (ids: string[] | undefined) =>
+  const eligibleOnly = (ids: string[]) =>
     new Set(
-      (ids ?? []).filter((id) => {
+      ids.filter((id) => {
         const client = clients.find((c) => c.id === id);
         // Unknown while the roster loads: kept rather than silently dropped.
         return client === undefined || meetsTier(client.membershipTier, minTier);
@@ -227,11 +212,11 @@ export function ProposalSteps({
   const locked = lockedClientId !== undefined;
   /** The step on screen. A locked client has no list to be on. */
   const shownStep: ProposalStep = locked ? "channels" : step;
-  const pickedFrom = (ids: string[] | undefined) => eligibleOnly(locked ? [lockedClientId] : ids);
-  const [picked, setPicked] = useState<Set<string>>(() => pickedFrom(initialPicked));
+  /** The starting ticks: the locked client (if their tier allows), else none. */
+  const initialPicks = () => eligibleOnly(locked ? [lockedClientId] : []);
+  const [picked, setPicked] = useState<Set<string>>(initialPicks);
   const [search, setSearch] = useState("");
   const [scope, setScope] = useState<ClientScope>("all");
-  const [showRecipients, setShowRecipients] = useState(false);
   // While the send is in flight: the button can't be pressed twice.
   const [sending, setSending] = useState(false);
   const [channels, setChannels] = useState<Set<ProposalChannel>>(() => new Set());
@@ -241,10 +226,9 @@ export function ProposalSteps({
   const [productId, setProductId] = useState(product?.id);
   if (product?.id !== productId) {
     setProductId(product?.id);
-    setPicked(pickedFrom(initialPicked));
+    setPicked(initialPicks());
     setSearch("");
     setScope("all");
-    setShowRecipients(false);
     setChannels(new Set());
   }
 
@@ -313,7 +297,6 @@ export function ProposalSteps({
       n: searched.length - eligibleCount,
     },
   ];
-  const allChannels = AVAILABLE_PROPOSAL_CHANNELS.every((c) => channels.has(c));
   /** Who it is going to, for step two — in the roster's order. */
   const recipients = rows
     .filter((r) => picked.has(r.client.id))
@@ -324,15 +307,6 @@ export function ProposalSteps({
     toggle(id, false);
     if (picked.size === 1 && picked.has(id)) setStep("clients");
   };
-
-  const toggleChannel = (c: ProposalChannel, next: boolean) =>
-    setChannels((prev) => {
-      if (PROPOSAL_CHANNEL_META[c].comingSoon) return prev;
-      const copy = new Set(prev);
-      if (next) copy.add(c);
-      else copy.delete(c);
-      return copy;
-    });
 
   const toggle = (id: string, next: boolean) =>
     setPicked((prev) => {
@@ -477,56 +451,20 @@ export function ProposalSteps({
             action={{ label: t.states.clearFilters, onClick: clearFilters }}
           />
         )}
-        {visibleRows.map(({ client, sent, outcome, eligible }) => {
-          const name = maskName(client.name, isPrivate);
-          const checked = picked.has(client.id);
-          return (
-            <label
-              key={client.id}
-              className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors ${
-                !eligible
-                  ? "cursor-not-allowed border-border/60 opacity-60"
-                  : checked
-                    ? "border-primary-action/40 bg-primary-action-light cursor-pointer"
-                    : "cursor-pointer border-border/60 hover:border-border hover:bg-muted/40"
-              }`}
-            >
-              <Checkbox
-                checked={checked}
-                disabled={!eligible}
-                onChange={(next) => toggle(client.id, next)}
-              />
-              <Avatar type="text" initials={getInitials(name)} size="s" />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-body-sm font-semibold text-foreground">{name}</span>
-                {/* Why it can't be ticked, said on the row itself. The full
-                    rule is behind the info icon beside the chips. */}
-                {!eligible && minTier && (
-                  <span className="truncate text-meta text-muted-foreground">
-                    {t.orders.proposal.tierRequired(tierLabel(minTier))}
-                  </span>
-                )}
-              </span>
-              {/* Where they already stand. Nothing for a client never offered
-                  this — an empty row reads as "ยังไม่ส่ง" without a tag saying
-                  so, and a tag on every row would make the two that matter hard
-                  to pick out. No book to read an outcome off — a fund or a
-                  stock — so only that it went. */}
-              {sent && !book ? (
-                <ProposalChip />
-              ) : outcome === "open" ? (
-                <ProposalChip label={t.orders.proposalOutcome.open} />
-              ) : outcome ? (
-                <Tag
-                  text={t.orders.proposalOutcome[outcome]}
-                  variant={PROPOSAL_OUTCOME_VARIANT[outcome]}
-                  size="small"
-                />
-              ) : null}
-              <TierBadge tier={client.membershipTier} className="shrink-0" />
-            </label>
-          );
-        })}
+        {visibleRows.map(({ client, sent, outcome, eligible }) => (
+          <ProposalClientRow
+            key={client.id}
+            client={client}
+            name={maskName(client.name, isPrivate)}
+            checked={picked.has(client.id)}
+            eligible={eligible}
+            minTier={minTier}
+            sent={sent !== undefined}
+            outcome={outcome}
+            hasBook={book !== null}
+            onToggle={(next) => toggle(client.id, next)}
+          />
+        ))}
       </div>
     </div>
   );
@@ -541,138 +479,15 @@ export function ProposalSteps({
       {lockedIneligible && (
         <Alert status="warning" message={t.orders.proposal.tierRequired(tierLabel(minTier))} />
       )}
-      {/* Who it is going to, named — step one's choice carried into step two
-          so the IC confirms people, not a count. Folded to one line by default
-          ("ส่งถึง N คน"); unfolded it is every name, in a box that scrolls past
-          three rows so a long list never pushes the channels off screen. */}
-      {/* One locked client: their name, said outright. A fold that opens on
-          a single name is a click that tells you nothing new. */}
-      {locked && recipients.length > 0 && (
-        <div className="flex items-center gap-2 rounded-xl border border-border/60 px-3 py-2">
-          <span className="min-w-0 flex-1 truncate text-label text-muted-foreground">
-            {t.orders.proposal.sendingTo}{" "}
-            <span className="font-semibold text-foreground">{recipients[0].name}</span>
-          </span>
-        </div>
-      )}
-      {!locked && recipients.length > 0 && (
-        <div className="flex flex-col overflow-hidden rounded-xl border border-border/60">
-          {/* The whole row is the toggle. Only the row, not the box: the
-              unfolded chips carry their own ✕ buttons, and a button cannot sit
-              inside another. */}
-          <button
-            type="button"
-            onClick={() => setShowRecipients((v) => !v)}
-            aria-expanded={showRecipients}
-            aria-label={
-              showRecipients
-                ? t.orders.proposal.hideRecipients
-                : t.orders.proposal.showRecipients(recipients.length)
-            }
-            className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/40"
-          >
-            <span className="min-w-0 flex-1 text-label text-muted-foreground">
-              {t.orders.proposal.sendingTo}{" "}
-              <span className="font-semibold text-foreground">
-                {t.orders.proposal.people(recipients.length)}
-              </span>
-            </span>
-            <CaretDownIcon
-              size={14}
-              weight="bold"
-              className={`shrink-0 text-muted-foreground transition-transform ${showRecipients ? "rotate-180" : ""}`}
-            />
-          </button>
-          {showRecipients && (
-            <div className="mx-3 mb-2 flex max-h-[88px] flex-wrap gap-1.5 overflow-y-auto border-t border-border/60 pt-2">
-              {recipients.map(({ id, name }) => (
-                <span
-                  key={id}
-                  className="inline-flex items-center gap-1 rounded-full bg-muted/50 py-0.5 pr-1 pl-2 text-meta font-medium text-foreground"
-                >
-                  {name}
-                  <button
-                    type="button"
-                    onClick={() => removeRecipient(id)}
-                    aria-label={t.orders.proposal.removeRecipient(name)}
-                    className="flex size-4 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-black/10 hover:text-foreground"
-                  >
-                    <XIcon size={10} weight="bold" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      {/* Keyed by product: a different product starts folded again. */}
+      <ProposalRecipients
+        key={product?.id}
+        recipients={recipients}
+        locked={locked}
+        onRemove={removeRecipient}
+      />
 
-      <div className="flex flex-col gap-2">
-        <div className="-mb-1 flex items-center justify-between gap-2 pl-1">
-          <span className="flex min-w-0 items-baseline gap-2">
-            <span className="text-label font-semibold text-muted-foreground">
-              {t.orders.proposal.channels}
-            </span>
-            {/* Nothing is ticked to start with, so say what the disabled
-                send button is waiting for. */}
-            {channels.size === 0 && (
-              <span className="truncate text-meta text-muted-foreground">
-                {t.orders.proposal.channelsMin}
-              </span>
-            )}
-          </span>
-          <Button
-            variant="plain"
-            size="sm"
-            onClick={() => setChannels(new Set(allChannels ? [] : AVAILABLE_PROPOSAL_CHANNELS))}
-          >
-            {allChannels ? t.orders.proposal.clearPicked : t.orders.proposal.pickAll}
-          </Button>
-        </div>
-        {PROPOSAL_CHANNEL_ORDER.map((c) => {
-          const { label, Icon, color, comingSoon } = PROPOSAL_CHANNEL_META[c];
-          const hint = t.orders.proposalChannelHint[c];
-          const checked = channels.has(c);
-          return (
-            <label
-              key={c}
-              className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors ${
-                comingSoon
-                  ? "cursor-not-allowed border-border/60 bg-muted/20"
-                  : checked
-                    ? "border-primary-action/40 bg-primary-action-light cursor-pointer"
-                    : "cursor-pointer border-border/60 hover:border-border hover:bg-muted/40"
-              }`}
-            >
-              <Checkbox
-                checked={checked}
-                disabled={comingSoon}
-                onChange={(next) => toggleChannel(c, next)}
-              />
-              {/* Dimmed as a group, not the whole row: the Coming Soon pill
-                  stays at full strength, since it is the row's answer. */}
-              <span
-                className={`flex min-w-0 flex-1 items-center gap-3 ${comingSoon ? "opacity-50" : ""}`}
-              >
-                <span
-                  className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white"
-                  style={{ color }}
-                >
-                  <Icon size={18} weight="fill" />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-body-sm font-semibold text-foreground">{label}</span>
-                  <span className="truncate text-meta text-muted-foreground">{hint}</span>
-                </span>
-              </span>
-              {comingSoon && (
-                <span className="text-primary-action border-primary-action/30 shrink-0 rounded-full border bg-[var(--bg-brand-light)] px-2 py-0.5 text-meta font-semibold whitespace-nowrap">
-                  {t.orders.proposal.comingSoon}
-                </span>
-              )}
-            </label>
-          );
-        })}
-      </div>
+      <ProposalChannelPicker value={channels} onChange={setChannels} />
     </div>
   );
 
@@ -742,11 +557,11 @@ export function ProposalSteps({
   }
 
   const leadCount = lead?.panes.length ?? 0;
-  // Past the lead: clients then channels, or — with no client list on the
-  // track — channels straight after the lead.
-  const index = atLead
-    ? (lead?.index ?? 0)
-    : leadCount + (!locked && shownStep === "channels" ? 1 : 0);
+  // Past the lead: clients then channels, or — locked, with no client list on
+  // the track — channels straight after the lead.
+  const index = atLead ? (lead?.index ?? 0) : leadCount + (!locked && step === "channels" ? 1 : 0);
+  /** Back from the channels pane: to the list, or — locked — to the lead. */
+  const channelsBack = locked ? onListBack : () => setStep("clients");
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -775,15 +590,10 @@ export function ProposalSteps({
             <div key="channels" className="flex flex-col gap-4 px-4 pt-3 pb-4 md:px-6">
               {product && (
                 <>
-                  {/* A phone's sheet has no arrow in its title row. Locked,
-                      this pane is the first after the lead, so back is the
-                      list's back. */}
-                  {isMobile && (!locked || onListBack) && (
+                  {/* A phone's sheet has no arrow in its title row. */}
+                  {isMobile && channelsBack && (
                     <div>
-                      <BackButton
-                        label={t.orders.back}
-                        onClick={locked && onListBack ? onListBack : () => setStep("clients")}
-                      />
+                      <BackButton label={t.orders.back} onClick={channelsBack} />
                     </div>
                   )}
                   {productBox}

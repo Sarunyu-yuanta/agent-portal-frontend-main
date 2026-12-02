@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeftIcon, BellIcon, TrashIcon, UserIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, BellIcon, TrashIcon, UserIcon } from "@phosphor-icons/react";
 import { Tooltip } from "@sarunyu/system-one";
 import type { TagVariant } from "@sarunyu/system-one";
 import { ClientAvatarStack } from "@/components/ui/client-avatar-stack";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useClientNames } from "@/features/client-hub/hooks/use-client-names";
-import { ClientField, ReminderField } from "./NoteAttributeFields";
+import { NoteAttributesPanel } from "./NoteAttributeFields";
 import { NoteAttributesControl } from "./NoteAttributesControl";
 import { NoteEditorFields } from "./NoteEditorFields";
 import { formatDateTime, reminderTag, TAG_CHIP_TONE } from "@/features/notes/lib/note-format";
@@ -50,6 +50,9 @@ function SummaryChip({
  * gets the work committed.
  */
 const SAVE_DEBOUNCE_MS = 800;
+
+/** Below Tailwind's `xl` — where the side layout stacks into one column. */
+const BELOW_XL = "(max-width: 1279px)";
 
 /** How many clients still get a named chip before the row switches to a stack. */
 const CLIENT_CHIP_LIMIT = 3;
@@ -106,14 +109,15 @@ export function NoteDetailPane({
   /**
    * Where the client/reminder fields and the delete button sit.
    *
-   * - `side` (default) — fields in a card beside the editor, delete at the top
-   *   right. The Notes hub, which is full-width and has room for both, and where
-   *   a delete button along the bottom edge would land under the floating New
-   *   Note button. Below `xl` there is no room for a column beside the editor,
-   *   so the card gives way to the same pill the footer layout uses, above the
-   *   editor rather than below it — see the block down there for why.
+   * - `side` (default) — fields in a docked column at the pane's right edge,
+   *   delete at the top right. The Notes hub, which is full-width and has room
+   *   for both, and where a delete button along the bottom edge would land
+   *   under the floating New Note button. Below `xl` there is no room for a
+   *   column beside the editor, so the column gives way to the same pill the
+   *   footer layout uses, above the editor rather than below it — see the
+   *   block down there for why.
    * - `footer` — fields behind a pill and delete on one row under the editor.
-   *   The drawer on a client's page: ~30vw wide, where a 256px side card would
+   *   The drawer on a client's page: ~30vw wide, where a side column would
    *   take a third of the writing area.
    */
   layout?: "side" | "footer";
@@ -139,12 +143,16 @@ export function NoteDetailPane({
   // Held here rather than inside the control so the pill can show an active
   // state while its popover is up.
   const [attributesOpen, setAttributesOpen] = useState(false);
-  // Bumped by the side card's Clear — the pill's panel keeps its own copy.
-  const [attributesReset, setAttributesReset] = useState(0);
-  // Matches the `xl` breakpoint the side layout stacks at — the card and the
-  // pill have to swap at exactly the point the row becomes a column, or the
-  // card ends up alone in a full-width strip above the editor.
-  const isNarrow = useMediaQuery("(max-width: 1279px)");
+  // The docked column and the pill swap at exactly the point the side layout
+  // stacks, so neither is ever shown in a strip of its own.
+  const isNarrow = useMediaQuery(BELOW_XL);
+
+  /** Saves for the client / reminder fields — shared by every layout's control. */
+  const attributeHandlers = {
+    onClientIdsChange: (clientIds: string[]) => onSave({ clientIds }),
+    onReminderChange: (reminderAt: string | null) => onSave({ reminderAt, reminderDone: false }),
+    onClear: () => onSave({ clientIds: [], reminderAt: null, reminderDone: false }),
+  };
 
   // The pane is keyed by note id by its callers, so mounting *is* "a note just
   // opened" — no need to diff anything. `preventScroll` because focusing the
@@ -349,7 +357,7 @@ export function NoteDetailPane({
             layout === "side" ? "gap-4" : ""
           }`}
         >
-          <div className="order-2 flex min-w-0 flex-1 flex-col gap-2 xl:order-1">
+          <div className="order-2 flex min-w-0 flex-1 flex-col gap-2">
             {/* What's been picked, restated above the title — read-only. The
               control is where you change it; this is the note saying what it is,
               in full names and with the reminder's urgency colour, which the
@@ -435,9 +443,7 @@ export function NoteDetailPane({
                     setAttributesOpen(open);
                     onAttributesOpenChange?.(open);
                   }}
-                  onClientIdsChange={(clientIds) => onSave({ clientIds })}
-                  onReminderChange={(reminderAt) => onSave({ reminderAt, reminderDone: false })}
-                  onClear={() => onSave({ clientIds: [], reminderAt: null, reminderDone: false })}
+                  {...attributeHandlers}
                 />
               </div>
             </div>
@@ -460,9 +466,7 @@ export function NoteDetailPane({
                 setAttributesOpen(open);
                 onAttributesOpenChange?.(open);
               }}
-              onClientIdsChange={(clientIds) => onSave({ clientIds })}
-              onReminderChange={(reminderAt) => onSave({ reminderAt, reminderDone: false })}
-              onClear={() => onSave({ clientIds: [], reminderAt: null, reminderDone: false })}
+              {...attributeHandlers}
             />
             <Tooltip content={t.planner.notes.deleteNote} side="top">
               <button
@@ -478,48 +482,16 @@ export function NoteDetailPane({
         )}
       </div>
 
-      {/* Docked on desktop: a column of its own, full pane height, against the
-          right edge. A divider and a tinted fill rather than a floating card —
-          the shadowed card read as a popover that ought to have a close
-          button, and nothing showed where the note itself ended. */}
+      {/* Desktop side layout: the fields in a column of their own at the
+          pane's right edge; its `border-l` is where the note visibly ends. */}
       {docked && (
-        <aside
-          aria-label={t.planner.notes.fields.attributes}
-          className="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-border bg-[var(--bg-default-secondary)] p-4"
-        >
-          {/* The same Clear the pill's panel carries, in the same
-                top-right spot. This card is the desktop face of that panel
-                and had been missed when Clear was added — leaving the one
-                place with the most room the only one you couldn't reset
-                from. `resetToken` because the fields own their on/off state;
-                see `useResetToggle`. */}
-          {(note.clientIds.length > 0 || note.reminderAt) && (
-            <button
-              type="button"
-              onClick={() => {
-                onSave({ clientIds: [], reminderAt: null, reminderDone: false });
-                setAttributesReset((k) => k + 1);
-              }}
-              className="type-caption -mb-1 flex cursor-pointer items-center gap-1.5 self-end rounded-lg px-2 py-1 text-muted-foreground transition-colors hover:bg-card! hover:text-foreground"
-            >
-              <XIcon size={12} weight="bold" className="shrink-0" />
-              {t.planner.notes.fields.clear}
-            </button>
-          )}
-          <ClientField
-            resetToken={attributesReset}
-            clientIds={note.clientIds}
-            clients={clients}
-            pinnedClientId={pinnedClientId}
-            onChange={(clientIds) => onSave({ clientIds })}
-          />
-          <span className="h-px bg-border" />
-          <ReminderField
-            resetToken={attributesReset}
-            reminderAt={note.reminderAt}
-            onChange={(reminderAt) => onSave({ reminderAt, reminderDone: false })}
-          />
-        </aside>
+        <NoteAttributesPanel
+          clientIds={note.clientIds}
+          reminderAt={note.reminderAt}
+          clients={clients}
+          pinnedClientId={pinnedClientId}
+          {...attributeHandlers}
+        />
       )}
     </div>
   );

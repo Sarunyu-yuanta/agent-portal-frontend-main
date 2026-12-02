@@ -262,8 +262,8 @@ export const seedProposals: ProposalLog[] = orderBooksRaw.books.flatMap((book) =
 /**
  * A few Proposals on funds — products offered but never booked — so Order
  * Management's Mutual Fund tab has a "ส่ง Proposal แล้ว" to show before the IC
- * sends one. (Stocks are trading products and take no Proposal.) Symbols are the catalogue's own, the same
- * lists the transaction seeds draw from.
+ * sends one. Symbols are the catalogue's own, the same lists the transaction
+ * seeds draw from.
  */
 const OFFERED_SEEDS: {
   id: string;

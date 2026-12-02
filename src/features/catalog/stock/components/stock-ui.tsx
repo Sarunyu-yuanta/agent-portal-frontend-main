@@ -23,6 +23,9 @@ import type { Trend } from "@/features/catalog/stock/lib/stock-data";
  *  `LIST_CARD_CLASS`), just the slightly heavier variant Figma uses here. */
 export const CARD_SHADOW =
   "shadow-[0px_0px_2px_0px_rgba(102,102,102,0.16),0px_4px_8px_0px_rgba(102,102,102,0.12)]";
+/** `CARD_SHADOW` lifted, for a card that is itself a link. */
+export const CARD_SHADOW_HOVER =
+  "hover:shadow-[0px_0px_2px_0px_rgba(102,102,102,0.2),0px_6px_14px_0px_rgba(102,102,102,0.18)]";
 
 /** Note: `SetIndustrySectorDetail.tsx` deliberately keeps its own copy with a
  *  lighter `flat` (#6a7282) — Figma's hero band uses a different neutral, so

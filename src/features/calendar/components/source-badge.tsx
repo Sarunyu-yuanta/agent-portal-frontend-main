@@ -56,7 +56,7 @@ const NOTE_TONE = "bg-[var(--fill-p1-100)] text-[var(--fill-p1-600)]";
  *
  * A corporate action wears its own code rather than a glyph. Two letters is
  * both the shortest and the most specific thing that circle could hold — a coin
- * says "money happened", "XD" says which of eleven things did — and it is the
+ * says "money happened", "XD" says which of the exchange's codes did — and it is the
  * same mark the Company Events grid on a stock puts in the same place.
  */
 export function itemBadge(

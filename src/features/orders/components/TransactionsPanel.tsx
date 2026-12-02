@@ -4,16 +4,18 @@
  * Stock, TFEX or Mutual Fund — the clients' own trades in that asset, as they
  * came through each platform.
  *
- * Read-only. Nothing on these tabs is booked by the IC; they are here so an
- * IC tracking a client's orders sees the listed side next to the booked one.
- * Every filter lives in the URL (`replace`), like the booking tabs' steps.
+ * Nothing on these tabs is booked by the IC; they are here so an IC tracking a
+ * client's orders sees the listed side next to the booked one. Every filter
+ * lives in the URL (`replace`), like the booking tabs' steps.
  *
- * Mutual Fund also lists the Proposals the IC has sent on it
- * (`offered-products`; stocks are trading products and take none) — an offer is the step before a client's own trade, so
- * it sits in the same list under its own status, "ส่ง Proposal แล้ว". The chip
- * row is status; ประเภท and ช่องทาง live in the filter dialog.
+ * An offered-only asset's tab (`offered-products`) also lists the Proposals
+ * the IC has sent on it — an offer is the step before a client's own trade, so
+ * it sits in the same list under its own status, "ส่ง Proposal แล้ว" — and has
+ * a "Send Proposal" button. The chip row is status; ประเภท and ช่องทาง live in
+ * the filter dialog.
  */
 
+import { ORDER_SEARCH_BOX } from "@/features/orders/components/orders-toolbar";
 import { OrdersPanelSkeleton } from "./OrdersPanelSkeleton";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -279,7 +281,7 @@ export function TransactionsPanel({
               </span>
             )}
           </Button>
-          <div className="min-w-0 flex-1 lg:w-[320px] lg:flex-none">
+          <div className={ORDER_SEARCH_BOX}>
             <SearchInput
               value={search}
               onChange={(v) => {
@@ -291,10 +293,9 @@ export function TransactionsPanel({
               className="w-full"
             />
           </div>
-          {/* A fund is offered, never booked: its tab can send a Proposal and
-              nothing else. Stock and TFEX take neither — see `CreateOrderButton`. */}
-          {asset === "mutual-fund" && (
-            <CreateOrderButton offered="Mutual Fund" clientId={clientId} />
+          {/* Offered-only assets can be proposed but not booked from here. */}
+          {isOfferedAsset(asset) && (
+            <CreateOrderButton fixed={{ kind: "offered", asset }} clientId={clientId} />
           )}
         </div>
       </div>

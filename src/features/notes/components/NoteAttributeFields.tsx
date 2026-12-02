@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { BellIcon, UserIcon } from "@phosphor-icons/react";
+import { BellIcon, UserIcon, XIcon } from "@phosphor-icons/react";
 import { Alert, DateInput, DropdownMultiple, Toggle } from "@sarunyu/system-one";
 import { defaultReminderDate, reminderAtFromDate } from "@/features/notes/lib/note-format";
 import { useT } from "@/i18n/I18nProvider";
@@ -191,5 +191,61 @@ export function ReminderField({
         />
       )}
     </div>
+  );
+}
+
+/**
+ * Both fields in a column of their own, with a Clear that resets them — the
+ * Notes hub's desktop face of the pill's panel (`NoteAttributesControl`).
+ * Holds the reset token, since only the fields here own an on/off switch that
+ * Clear has to turn back off (see `useResetToggle`).
+ */
+export function NoteAttributesPanel({
+  clientIds,
+  reminderAt,
+  clients,
+  pinnedClientId,
+  onClientIdsChange,
+  onReminderChange,
+  onClear,
+}: {
+  clientIds: string[];
+  reminderAt: string | null;
+  clients: { id: string; name: string }[];
+  pinnedClientId?: string | null;
+  onClientIdsChange: (next: string[]) => void;
+  onReminderChange: (next: string | null) => void;
+  onClear: () => void;
+}) {
+  const t = useT();
+  const [resetToken, setResetToken] = useState(0);
+  return (
+    <aside
+      aria-label={t.planner.notes.fields.attributes}
+      className="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-border bg-[var(--bg-default-secondary)] p-4"
+    >
+      {(clientIds.length > 0 || reminderAt) && (
+        <button
+          type="button"
+          onClick={() => {
+            onClear();
+            setResetToken((k) => k + 1);
+          }}
+          className="type-caption -mb-1 flex cursor-pointer items-center gap-1.5 self-end rounded-lg px-2 py-1 text-muted-foreground transition-colors hover:bg-card! hover:text-foreground"
+        >
+          <XIcon size={12} weight="bold" className="shrink-0" />
+          {t.planner.notes.fields.clear}
+        </button>
+      )}
+      <ClientField
+        resetToken={resetToken}
+        clientIds={clientIds}
+        clients={clients}
+        pinnedClientId={pinnedClientId}
+        onChange={onClientIdsChange}
+      />
+      <span className="h-px bg-border" />
+      <ReminderField resetToken={resetToken} reminderAt={reminderAt} onChange={onReminderChange} />
+    </aside>
   );
 }

@@ -30,10 +30,10 @@ import {
  * ## Only what is on screen
  *
  * Built from the rows the grid actually drew, after the filter, rather than
- * from the taxonomy's full list of eleven codes and four categories. A legend
- * is read against the thing it explains: a row for `XP` in a month with no XP
- * is a colour the reader will hunt for and not find, and eleven of those bury
- * the six that are really up there. It changes as you page months, which is
+ * from the taxonomy's full list of codes and categories. A legend is read
+ * against the thing it explains: a row for `XP` in a month with no XP is a
+ * colour the reader will hunt for and not find, and a list of those buries the
+ * few that are really up there. It changes as you page months, which is
  * correct — so does the grid.
  *
  * ## Grouped by what the item is about, and folded by default
@@ -45,7 +45,7 @@ import {
  *
  * Folded, it is one line: each group's name, its colours as dots and how many
  * kinds it holds — enough to say what the month is made of without taking the
- * grid's height. Unfolded, each group is a card listing its entries. Whether it
+ * grid's height. Unfolded, each group is a column listing its entries. Whether it
  * is open is a lasting preference (`useStoredIds`), like a column choice: a
  * reader who wants the key wants it every visit.
  *
@@ -123,7 +123,7 @@ export function CalendarLegend({
           },
           dot: palette.accent,
           swatch: <span className="flex items-center [&>svg]:size-3">{actionKindTag(kind)}</span>,
-          // The short name: the card is already headed "หุ้น" / "Equity", so
+          // The short name: the column is already headed "หุ้น" / "Equity", so
           // "Excluding " on every entry is noise. The full name, and SET's
           // one-line explanation of it, are the tooltip.
           label: actionKindShortName(kind, t) ?? actionKindName(kind, t),
@@ -207,6 +207,9 @@ const isOpenFlag = (id: string) => id === "open";
 /** Entries a group holds in one column before it splits into two. */
 const WIDE_AFTER = 5;
 
+/** Colour dots a group shows in the folded bar; its count says the rest. */
+const MAX_FOLDED_DOTS = 6;
+
 /** Lines a group stands: its header, then its entries one or two abreast. */
 function groupLines(group: LegendGroup): number {
   const entries = group.entries.length;
@@ -216,9 +219,9 @@ function groupLines(group: LegendGroup): number {
 /**
  * The groups dealt into columns. A group goes under an earlier column when the
  * two together are no taller than the tallest group — "Other" with one holiday
- * sits under the two fund dates rather than spending a whole column of the
- * row, which is what pushed it onto a line of its own at 1440px. First fit, in
- * order, so the groups still read left to right in the taxonomy's order.
+ * sits under the two fund dates rather than spending a column of its own, so
+ * the row stays on one line at desktop widths. First fit, in order, so the
+ * groups still read left to right in the taxonomy's order.
  */
 function packColumns(groups: LegendGroup[]): LegendGroup[][] {
   const tallest = Math.max(0, ...groups.map(groupLines));
@@ -236,7 +239,7 @@ function packColumns(groups: LegendGroup[]): LegendGroup[][] {
   return columns.map((column) => column.groups);
 }
 
-/** The folded bar and, when open, the cards under it. */
+/** The folded bar and, when open, the columns under it. */
 function LegendPanel({ groups }: { groups: LegendGroup[] }) {
   const t = useT();
   const { legend } = t.planner.calendar;
@@ -265,7 +268,7 @@ function LegendPanel({ groups }: { groups: LegendGroup[] }) {
           {groups.map((group) => (
             <span key={group.key} className="flex items-center gap-1.5">
               <span aria-hidden className="flex items-center -space-x-0.5">
-                {group.entries.slice(0, 6).map((entry) => (
+                {group.entries.slice(0, MAX_FOLDED_DOTS).map((entry) => (
                   <span
                     key={entry.key}
                     className="size-2 rounded-full ring-2 ring-card"
@@ -292,10 +295,9 @@ function LegendPanel({ groups }: { groups: LegendGroup[] }) {
       </button>
 
       {/* One row of plain columns, split by a rule, each as wide as its own
-          names. Cards made a short group a big empty box and stacked the
-          panel two rows deep; columns keep it to the tallest group's height
-          (a header and four lines) and leave nothing framed and empty. A
-          narrow screen wraps the columns onto a second line. */}
+          names, so the panel is only as tall as its tallest group and a short
+          group leaves no framed empty space. A narrow screen wraps the
+          columns onto a second line. */}
       {open && (
         <div id={panelId} className="flex flex-wrap items-start gap-y-3 px-3 pb-3">
           {packColumns(groups).map((column) => (
@@ -306,7 +308,7 @@ function LegendPanel({ groups }: { groups: LegendGroup[] }) {
               className="ml-3 flex max-w-full min-w-0 flex-col gap-3 border-l border-border pl-3 first:ml-0! first:border-l-0! first:pl-0!"
             >
               {column.map((group) => (
-                <GroupCard key={group.key} group={group} />
+                <LegendGroupColumn key={group.key} group={group} />
               ))}
             </div>
           ))}
@@ -320,7 +322,7 @@ function LegendPanel({ groups }: { groups: LegendGroup[] }) {
  * One group: its name and count, then its entries one per line, so every
  * swatch sits in the same column and the names read straight down.
  */
-function GroupCard({ group }: { group: LegendGroup }) {
+function LegendGroupColumn({ group }: { group: LegendGroup }) {
   const t = useT();
   // A group past this many entries (the shares' X-codes) splits its list into
   // two sub-columns, so it ends at the height of its neighbours instead of

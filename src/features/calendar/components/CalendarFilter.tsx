@@ -270,7 +270,7 @@ export function CalendarFilterMenu({
                   // Indeterminate is the honest state for a layer that is on
                   // with some of its codes off — a plain tick would claim the
                   // grid is showing every company event when it is showing
-                  // eight of eleven.
+                  // only some.
                   checked={layerShown ? (hiddenHere > 0 ? "indeterminate" : true) : false}
                   onChange={(next) => setLayer(key, next)}
                   label={
@@ -319,7 +319,7 @@ export function CalendarFilterMenu({
             {/* Dimmed when the parent is off — still readable, because they are
                 also the legend, but plainly not in force.
                 `pointer-events-none` rather than `disabled` on each box: the
-                parent is the control that matters here, and eleven greyed
+                parent is the control that matters here, and a column of greyed
                 inputs is a lot of markup to say one thing. */}
             {child && isOpen && child.all.length > 0 && (
               <div

@@ -268,7 +268,7 @@ export function RiskCategoryTabs({
           const Icon = tab.id === "all" ? null : categoryMeta(tab.id, t).Icon;
           return {
             id: tab.id,
-            title: n > 0 ? `${tab.title} (${n})` : tab.title,
+            title: n > 0 ? t.commandCenter.risk.tabWithCount(tab.title, n) : tab.title,
             icon: Icon ? <Icon size={16} /> : undefined,
           };
         })}

@@ -19,7 +19,8 @@ function HoldingItemRow({
 }) {
   const t = useT();
   const locale = useLocale();
-  const hasPosition = item.position && item.position.fields.length > 0;
+  const positionFields = item.position?.fields ?? [];
+  const hasPosition = positionFields.length > 0;
   const avgCost = headlineAvgCost(item.position);
 
   return (
@@ -63,7 +64,7 @@ function HoldingItemRow({
 
       {open && hasPosition && (
         <div className="flex flex-col gap-1 px-2 pb-2">
-          {item.position!.fields.map((field) => (
+          {positionFields.map((field) => (
             <div key={field.id} className="flex items-center justify-between gap-2">
               <p className="type-caption leading-4 text-[var(--text-default-tertiary)]">
                 {t.client.assets.position[field.id]}
