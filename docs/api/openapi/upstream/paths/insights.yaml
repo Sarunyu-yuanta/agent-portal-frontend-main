@@ -1,0 +1,260 @@
+# Upstream paths — Insights (read-only). Not in scope: /ai-insights (orphaned route, static data).
+
+houseViewEditions:
+  get:
+    tags:
+      - Insights
+    operationId: listHouseViewEditions
+    summary: House View editions with their strategy cards
+    description: |
+      `/insights` House View tab. Groups (weekly / monthly), newest first, each with one PDF.
+      Category chips filter in the browser today; `category` lets the server do it.
+      Replaces `useInsightStrategies` (`house-view-strategies`). Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: period
+        in: query
+        schema:
+          $ref: ../components/insights.yaml#/EditionPeriod
+      - name: category
+        in: query
+        schema:
+          $ref: ../components/insights.yaml#/StrategyCategory
+      - name: limit
+        in: query
+        description: Most recent editions to return.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 52
+          default: 12
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/insights.yaml#/HouseViewEditionList
+            examples:
+              default:
+                $ref: ../examples/insights.yaml#/houseViewEditions
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+houseViewEdition:
+  get:
+    tags:
+      - Insights
+    operationId: getHouseViewEdition
+    summary: One edition (other analyses in the same period)
+    description: Used by the BFF for the article page's "other analyses in the same period". Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: editionId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: hv-2026-07
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/insights.yaml#/HouseViewEdition
+            examples:
+              default:
+                summary: Edition hv-2026-07
+                value:
+                  id: hv-2026-07
+                  period: MONTHLY
+                  periodStart: "2026-07-01"
+                  periodEnd: "2026-07-31"
+                  pdf:
+                    {
+                      documentId: doc-hv-2026-07,
+                      kind: HOUSE_VIEW,
+                      fileName: House-View-Monthly-2026-07.pdf,
+                      mediaType: application/pdf,
+                      sizeBytes: 2411724,
+                    }
+                  strategies:
+                    - id: s1
+                      name: "AI Capex Cycle: Semiconductor Equipment และ Memory Upcycle ยังไม่จบ — Supply Tight ลากยาวถึงปี 2028"
+                      category: HOT_ISSUE
+                      rationale: Micron เซ็น SCA ครบ 16 ฉบับ ขณะที่ supply ยังตึงถึงปี 2028
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+strategy:
+  get:
+    tags:
+      - Insights
+    operationId: getStrategy
+    summary: House View article
+    description: |
+      `/insights/{id}`. Related products and analysts are explicit ids (today the portal
+      picks products by asset class and shows the first 3 analysts of the directory).
+      Replaces `useInsightStrategy` + `INSIGHT_DETAIL`. Tier **On open**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: strategyId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: s1
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/insights.yaml#/StrategyDetail
+            examples:
+              default:
+                $ref: ../examples/insights.yaml#/strategyDetail
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+researchCategories:
+  get:
+    tags:
+      - Insights
+    operationId: listResearchCategories
+    summary: Research categories (Research tab list)
+    description: Replaces the hard-coded `RESEARCH_CATS` (20 names; reports in "Wealth Signal" are missing from it). Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/insights.yaml#/ResearchCategoryList
+            examples:
+              default:
+                $ref: ../examples/insights.yaml#/researchCategories
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+researchReports:
+  get:
+    tags:
+      - Insights
+    operationId: listResearchReports
+    summary: Research reports (Research tab, stock Research tab)
+    description: |
+      Filters run in the browser over the whole feed today; they move to the server here.
+      `symbol` serves the stock detail page's Research tab. Replaces `useResearch` (`research-feed`). Tier **Poll 5 min** (reports publish through the day).
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: categoryId
+        in: query
+        schema:
+          type: string
+      - name: q
+        in: query
+        description: Title contains (case-insensitive).
+        schema:
+          type: string
+          minLength: 2
+      - name: date
+        in: query
+        description: Published on this day.
+        schema:
+          type: string
+          format: date
+      - name: symbol
+        in: query
+        schema:
+          type: string
+        example: BDMS
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/insights.yaml#/ResearchReportPage
+            examples:
+              default:
+                $ref: ../examples/insights.yaml#/researchReports
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+analysts:
+  get:
+    tags:
+      - Insights
+    operationId: listAnalysts
+    summary: Analyst directory (Analyst Contact)
+    description: Replaces `useAnalysts` (`analysts`). Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/insights.yaml#/AnalystList
+            examples:
+              default:
+                $ref: ../examples/insights.yaml#/analysts
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+fundInsights:
+  get:
+    tags:
+      - Insights
+    operationId: listFundInsights
+    summary: Mutual-fund insights (MF tab carousel, insights page)
+    description: |
+      The page has numbered pages (8 per page), so this list uses `offset` + `limit`
+      and must return `page.total`. Replaces `useMutualFundInsights(page)`. Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 8
+      - $ref: ../../common/parameters.yaml#/Offset
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/insights.yaml#/FundInsightPage
+            examples:
+              default:
+                $ref: ../examples/insights.yaml#/fundInsights
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError

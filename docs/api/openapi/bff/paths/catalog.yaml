@@ -1,0 +1,1267 @@
+# BFF paths — Product Catalog. Reads pass upstream shapes through; aggregates are marked.
+
+productSearch:
+  get:
+    tags:
+      - Catalog
+    operationId: searchProducts
+    summary: Search bookable products across desks
+    description: "Upstream: `GET /v1/product-search` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: q
+        in: query
+        description: |
+          Name, ticker, symbol or underlying. Omit (the overlay sends nothing under 2 characters)
+          to browse: the first 20 open products of `category`, by name.
+        schema:
+          type: string
+          minLength: 2
+      - name: category
+        in: query
+        schema:
+          $ref: ../../upstream/components/catalog.yaml#/SearchCategory
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/SearchResultList
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/searchResults
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+productRankings:
+  get:
+    tags:
+      - Catalog
+    operationId: listProductRankings
+    summary: Best sellers per category (Recommended tab, product-trending page)
+    description: "Upstream: `/v1/product-rankings` + `/v1/order-books` (FILL groups). Aggregate — failing side calls listed in `unavailable`."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: category
+        in: query
+        description: Omit for every group.
+        schema:
+          $ref: ../../upstream/components/catalog.yaml#/RankingCategory
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/RankingGroupViewList
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/rankingGroupViews
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+structuredProducts:
+  get:
+    tags:
+      - Structured products
+    operationId: listStructuredProducts
+    summary: FCN list (Global / Thai)
+    description: "Numbered pages (`offset`, `page.total` always set). Upstream: `GET /v1/structured-products` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: desk
+        in: query
+        schema:
+          type: string
+          enum:
+            - GLOBAL_STRUCTURED
+            - THAI_STRUCTURED
+      - name: couponMin
+        in: query
+        description: Percent, inclusive.
+        schema:
+          type: number
+      - name: couponMax
+        in: query
+        description: Percent, exclusive.
+        schema:
+          type: number
+      - name: ids
+        in: query
+        description: Fetch these product ids (max 50).
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+            - OPEN
+            - UPCOMING
+            - ALL
+          default: OPEN
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Offset
+      - name: topPick
+        in: query
+        schema:
+          type: boolean
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/StructuredProductPage
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/structuredProductPage
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+structuredProduct:
+  get:
+    tags:
+      - Structured products
+    operationId: getStructuredProduct
+    summary: One FCN (term sheet)
+    description: "Upstream: `GET /v1/structured-products/{productId}` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/StructuredProduct
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/structuredProduct
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+topIdeas:
+  get:
+    tags:
+      - Structured products
+    operationId: listTopIdeas
+    summary: Top Idea themes
+    description: "Upstream: `GET /v1/top-ideas` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/TopIdeaList
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/topIdeas
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+topIdea:
+  get:
+    tags:
+      - Structured products
+    operationId: getTopIdea
+    summary: One Top Idea with its product ids
+    description: "Upstream: `/v1/top-ideas/{id}` + `/v1/structured-products?ids=`. Aggregate — failing side calls listed in `unavailable`."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: ideaId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/TopIdeaView
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/topIdeaView
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+investmentSolutions:
+  get:
+    tags:
+      - Structured products
+    operationId: listInvestmentSolutions
+    summary: Investment Solution packages
+    description: "Upstream: `GET /v1/investment-solutions` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/InvestmentSolutionList
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/investmentSolutions
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+investmentSolution:
+  get:
+    tags:
+      - Structured products
+    operationId: getInvestmentSolution
+    summary: One Investment Solution with its product ids
+    description: "Upstream: `/v1/investment-solutions/{id}` + `/v1/structured-products?ids=`. Aggregate — failing side calls listed in `unavailable`."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: solutionId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/InvestmentSolutionView
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/investmentSolutionView
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+fixedIncomeBonds:
+  get:
+    tags:
+      - Bonds
+    operationId: listFixedIncomeBonds
+    summary: Thai bonds (catalog tab, company page)
+    description: "Numbered pages (`offset`, `page.total` always set). Upstream: `GET /v1/fixed-income-bonds` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: market
+        in: query
+        schema:
+          type: string
+          enum:
+            - PRIMARY
+            - SECONDARY
+      - name: issuerId
+        in: query
+        description: Any of (the company filter is multi-select).
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: status
+        in: query
+        description: "Default: OPEN and UPCOMING."
+        schema:
+          type: string
+          enum:
+            - OPEN
+            - UPCOMING
+            - ALL
+          default: ALL
+      - name: offerType
+        in: query
+        description: Any of.
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: riskLevel
+        in: query
+        description: Any of (1–8).
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: couponBand
+        in: query
+        description: |
+          Any of: LT_2 (< 2 %), FROM_2_TO_4 (2–4 %), FROM_5_TO_7 (5–7 %), GT_7 (> 7 %), bounds inclusive.
+        schema:
+          type: array
+          items:
+            type: string
+            enum: [LT_2, FROM_2_TO_4, FROM_5_TO_7, GT_7]
+        style: form
+        explode: false
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Offset
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/FixedIncomeBondPage
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/fixedIncomeBondPage
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+fixedIncomeBond:
+  get:
+    tags:
+      - Bonds
+    operationId: getFixedIncomeBond
+    summary: One Thai bond
+    description: "Upstream: `GET /v1/fixed-income-bonds/{bondId}` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: bondId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/FixedIncomeBond
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/fixedIncomeBond
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+fixedIncomeIssuers:
+  get:
+    tags:
+      - Bonds
+    operationId: listFixedIncomeIssuers
+    summary: Bond issuers (Fixed Income filter → company options)
+    description: "Upstream: `GET /v1/fixed-income-issuers` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/FixedIncomeIssuerList
+            example:
+              data:
+                - issuerId: mqdc
+                  shortName: MQDC
+                  fullName: Magnolia Quality Development Corporation Limited
+                  logoUrl: /bond-logos/fi-1.jpg
+                  description: null
+                  offerTypes: [PO, PO/HNW]
+                  minSubscription: { amount: "100000.00", currency: THB }
+                  subscriptionIncrement: { amount: "100000.00", currency: THB }
+                  updatedAt: "2026-12-14T02:00:00Z"
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+fixedIncomeIssuer:
+  get:
+    tags:
+      - Bonds
+    operationId: getFixedIncomeIssuer
+    summary: Bond issuer (company page)
+    description: "Upstream: `/v1/fixed-income-issuers/{id}` + `/v1/fixed-income-bonds?issuerId=` (both markets). Aggregate — failing side calls listed in `unavailable`."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: issuerId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/FixedIncomeIssuerView
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/fixedIncomeIssuerView
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+globalBonds:
+  get:
+    tags:
+      - Bonds
+    operationId: listGlobalBonds
+    summary: Global bonds (top picks, all bonds, issuer page)
+    description: "Numbered pages (`offset`, `page.total` always set). Upstream: `GET /v1/global-bonds` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: issuerId
+        in: query
+        schema:
+          type: string
+      - name: topPick
+        in: query
+        schema:
+          type: boolean
+      - name: q
+        in: query
+        description: Ticker or name.
+        schema:
+          type: string
+      - name: couponMin
+        in: query
+        schema:
+          type: number
+      - name: couponMax
+        in: query
+        schema:
+          type: number
+      - name: yieldMin
+        in: query
+        schema:
+          type: number
+      - name: yieldMax
+        in: query
+        schema:
+          type: number
+      - name: maturityFrom
+        in: query
+        description: Year.
+        schema:
+          type: integer
+      - name: maturityTo
+        in: query
+        description: Year.
+        schema:
+          type: integer
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Offset
+      - name: durationMin
+        in: query
+        description: Years, inclusive ("long" = durationMin just above 3).
+        schema:
+          type: number
+      - name: durationMax
+        in: query
+        description: Years, inclusive ("short" = durationMax 3).
+        schema:
+          type: number
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/GlobalBondPage
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/globalBondPage
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+globalBondIssuers:
+  get:
+    tags:
+      - Bonds
+    operationId: listGlobalBondIssuers
+    summary: Global bond issuers
+    description: "Upstream: `GET /v1/global-bond-issuers` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: recommended
+        in: query
+        schema:
+          type: boolean
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/GlobalBondIssuerList
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/globalBondIssuers
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+globalBondIssuer:
+  get:
+    tags:
+      - Bonds
+    operationId: getGlobalBondIssuer
+    summary: One global bond issuer
+    description: "Upstream: `/v1/global-bond-issuers/{id}` + `/v1/global-bonds?issuerId=` + `/v1/global-bond-issuers?recommended=true`. Aggregate — failing side calls listed in `unavailable`."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: issuerId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/GlobalBondIssuerView
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/globalBondIssuerView
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+funds:
+  get:
+    tags:
+      - Mutual funds
+    operationId: listFunds
+    summary: Funds (top performers, theme, screener, tax planner)
+    description: "Upstream: `GET /v1/funds` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: q
+        in: query
+        description: Symbol or name.
+        schema:
+          type: string
+      - name: ids
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: category
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: taxSavingType
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: dividendPolicy
+        in: query
+        schema:
+          type: string
+          enum:
+            - PAY
+            - NO_PAY
+      - name: investmentStyle
+        in: query
+        schema:
+          type: string
+          enum:
+            - ACTIVE
+            - PASSIVE
+      - name: amcId
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: riskLevel
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: tag
+        in: query
+        description: PICK, VIEW, HIGHLIGHT — any of.
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+            - "-return1y"
+            - symbol
+          default: symbol
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/FundPage
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/fundPage
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+fund:
+  get:
+    tags:
+      - Mutual funds
+    operationId: getFund
+    summary: One fund (detail page)
+    description: "Upstream: `GET /v1/funds/{fundId}` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: fundId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/FundDetail
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/fundDetail
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+fundNavHistory:
+  get:
+    tags:
+      - Mutual funds
+    operationId: getFundNavHistory
+    summary: NAV history (chart)
+    description: "Upstream: `GET /v1/funds/{fundId}/nav-history` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: fundId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: from
+        in: query
+        description: "Default: inception."
+        schema:
+          type: string
+          format: date
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/NavHistory
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/navHistory
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+fundThemes:
+  get:
+    tags:
+      - Mutual funds
+    operationId: listFundThemes
+    summary: Fund themes (catalog tab carousel)
+    description: "Upstream: `GET /v1/fund-themes` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/FundThemeList
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/fundThemes
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+fundTheme:
+  get:
+    tags:
+      - Mutual funds
+    operationId: getFundTheme
+    summary: One fund theme
+    description: "Upstream: `/v1/fund-themes/{id}` + `/v1/funds?ids=`. Aggregate — failing side calls listed in `unavailable`."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: themeId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/FundThemeView
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/fundThemeView
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+fundFilterOptions:
+  get:
+    tags:
+      - Mutual funds
+    operationId: getFundFilterOptions
+    summary: Screener options (categories, AMCs)
+    description: "Upstream: `GET /v1/fund-filter-options` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/FundFilterOptions
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/fundFilterOptions
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+taxSavingRules:
+  get:
+    tags:
+      - Mutual funds
+    operationId: listTaxSavingRules
+    summary: Deduction caps per tax-saving fund type
+    description: "Upstream: `GET /v1/tax-saving-rules` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: taxYear
+        in: query
+        schema:
+          type: integer
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/TaxSavingRuleList
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/taxSavingRules
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+marketOverview:
+  get:
+    tags:
+      - Market data
+    operationId: getMarketOverview
+    summary: "Stock tab: status, indices, movers, picks, sectors, DR/ETF"
+    description: "Upstream: `GET /v1/markets/{market}/overview` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: market
+        in: path
+        required: true
+        schema:
+          $ref: ../../upstream/components/catalog.yaml#/Market
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/MarketOverview
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/marketOverview
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+indexConstituents:
+  get:
+    tags:
+      - Market data
+    operationId: listIndexConstituents
+    summary: "Index page: index + members"
+    description: "Upstream: `GET /v1/market-indices/{indexId}/constituents` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: indexId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+            - symbol
+            - "-changePct"
+            - changePct
+          default: symbol
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/ConstituentPage
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/indexConstituents
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+sectorConstituents:
+  get:
+    tags:
+      - Market data
+    operationId: listSectorConstituents
+    summary: "Sector page: sector + members"
+    description: "Upstream: `GET /v1/market-sectors/{sectorId}/constituents` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: sectorId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+            - symbol
+            - "-changePct"
+            - changePct
+          default: symbol
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/ConstituentPage
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/sectorConstituents
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+security:
+  get:
+    tags:
+      - Market data
+    operationId: getSecurity
+    summary: "Stock detail: quote and stats"
+    description: "Upstream: `GET /v1/securities/{symbol}` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/SecurityDetail
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/securityDetail
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+securityPriceSeries:
+  get:
+    tags:
+      - Market data
+    operationId: getSecurityPriceSeries
+    summary: Price chart
+    description: "Upstream: `GET /v1/securities/{symbol}/price-series` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: range
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+            - 1D
+            - 5D
+            - 1M
+            - 6M
+            - YTD
+            - 1Y
+            - 5Y
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/PriceSeries
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/priceSeries
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+securityDepth:
+  get:
+    tags:
+      - Market data
+    operationId: getSecurityDepth
+    summary: Order book, time & sales, volume by price
+    description: "Upstream: `GET /v1/securities/{symbol}/depth` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: tradesLimit
+        in: query
+        schema:
+          type: integer
+          maximum: 200
+          default: 50
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/MarketDepth
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/marketDepth
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+securityRelatedProducts:
+  get:
+    tags:
+      - Market data
+    operationId: getSecurityRelatedProducts
+    summary: Products that reference a stock
+    description: "Upstream: `/v1/securities/{symbol}/related-products` + the product lists by `ids`. Aggregate — failing side calls listed in `unavailable`."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/RelatedProductsView
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/relatedProductsView
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+securityCorporateActions:
+  get:
+    tags:
+      - Market data
+    operationId: listSecurityCorporateActions
+    summary: Company events (XD, XW …) for the calendar
+    description: "Upstream: `GET /v1/securities/{symbol}/corporate-actions` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/CorporateActionList
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/corporateActions
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+depositaryReceipts:
+  get:
+    tags:
+      - Market data
+    operationId: listDepositaryReceipts
+    summary: DR list (/stock/dr)
+    description: "Upstream: `GET /v1/depositary-receipts` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: issuer
+        in: query
+        schema:
+          type: string
+      - name: country
+        in: query
+        schema:
+          type: string
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/ListedProductPage
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/listedProductPage
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+etfs:
+  get:
+    tags:
+      - Market data
+    operationId: listEtfs
+    summary: ETF list (/stock/etf)
+    description: "Upstream: `GET /v1/etfs` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: issuer
+        in: query
+        schema:
+          type: string
+      - name: country
+        in: query
+        schema:
+          type: string
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/ListedProductPage
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/listedProductPage
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+advisoryPlans:
+  get:
+    tags:
+      - Advisory
+    operationId: listAdvisoryPlans
+    summary: Robo / Definit plans, with suitability for a client
+    description: "Upstream: `GET /v1/advisory-plans` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: type
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+            - ROBO
+            - DEFINIT
+      - name: clientId
+        in: query
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/catalog.yaml#/AdvisoryPlanList
+            examples:
+              default:
+                $ref: ../../upstream/examples/catalog.yaml#/advisoryPlans
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "403":
+        $ref: ../../common/responses.yaml#/Forbidden
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable

@@ -1,0 +1,52 @@
+# BFF paths — Calendar feed (read-only).
+
+calendarFeed:
+  get:
+    tags:
+      - Calendar
+    operationId: getCalendarFeed
+    summary: Calendar feed for a date range (aggregate)
+    description: |-
+      Aggregate of `GET /v1/calendar/corporate-actions`, `GET /v1/calendar/market-events` and `GET /v1/market-holidays`
+      with the same range, called in parallel. A failed part is listed in `unavailable` (`corporateActions`, `events`, `holidays`).
+      The month grid asks for the visible 6 weeks; `/reminders` asks for previous, current and next month.
+      Note reminders are not included — they come from `GET /notes` (the portal already holds them).
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: from
+        in: query
+        required: true
+        description: First day (inclusive).
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        description: Last day (inclusive). At most 400 days after `from`.
+        schema:
+          type: string
+          format: date
+      - name: clientId
+        in: query
+        description: "Client Reminders tab: only items for this client (holidays are still returned)."
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/calendar.yaml#/CalendarFeedView
+            examples:
+              default:
+                $ref: ../examples/calendar.yaml#/calendarFeed
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "403":
+        $ref: ../../common/responses.yaml#/Forbidden
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable

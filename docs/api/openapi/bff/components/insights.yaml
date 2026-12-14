@@ -1,0 +1,45 @@
+# BFF schemas — Insights. Everything else passes the upstream shapes through.
+
+StrategyView:
+  type: object
+  description: |
+    Article page `/insights/{id}` in one call: the article, its analysts, the related
+    product cards and the other strategies of the same edition.
+  required: [strategy, analysts, relatedProducts, samePeriod, unavailable]
+  properties:
+    strategy:
+      $ref: "../../upstream/components/insights.yaml#/StrategyDetail"
+    analysts:
+      type: array
+      items:
+        $ref: "../../upstream/components/insights.yaml#/Analyst"
+    relatedProducts:
+      type: object
+      description: |
+        `strategy.relatedProducts` resolved to cards, grouped by kind (each kind renders a different card).
+        A ref the catalog no longer has is dropped.
+      required: [structuredProducts, fixedIncomeBonds, globalBondIssuers, funds]
+      properties:
+        structuredProducts:
+          type: array
+          items:
+            $ref: "../../upstream/components/catalog.yaml#/StructuredProduct"
+        fixedIncomeBonds:
+          type: array
+          items:
+            $ref: "../../upstream/components/catalog.yaml#/FixedIncomeBond"
+        globalBondIssuers:
+          type: array
+          items:
+            $ref: "../../upstream/components/catalog.yaml#/GlobalBondIssuer"
+        funds:
+          type: array
+          items:
+            $ref: "../../upstream/components/catalog.yaml#/FundSummary"
+    samePeriod:
+      type: array
+      description: The edition's other strategies (this one excluded).
+      items:
+        $ref: "../../upstream/components/insights.yaml#/StrategySummary"
+    unavailable:
+      $ref: "./schemas.yaml#/Unavailable"

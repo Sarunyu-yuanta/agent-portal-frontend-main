@@ -1,0 +1,178 @@
+# Upstream paths — Notes & reminders.
+
+notes:
+  get:
+    tags:
+      - Notes
+    operationId: listNotes
+    summary: The signed-in IC's notes
+    description: |-
+      Only the caller's own notes. `/notes` loads them all and searches/groups in the browser;
+      the client Notes tab passes `clientId`; the calendar and Command Center pass a reminder range.
+      Replaces `seedNotesEndpoint` / `useNotes`. Tier **On open** (the portal keeps its own copy after writes).
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: clientId
+        in: query
+        description: Notes that mention this client.
+        schema:
+          type: string
+      - name: reminderFrom
+        in: query
+        description: Notes with `reminderDate` ≥ this day.
+        schema:
+          type: string
+          format: date
+      - name: reminderTo
+        in: query
+        description: Notes with `reminderDate` ≤ this day.
+        schema:
+          type: string
+          format: date
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/notes.yaml#/NotePage
+            examples:
+              default:
+                $ref: ../examples/notes.yaml#/notePage
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "403":
+        $ref: ../../common/responses.yaml#/Forbidden
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+  post:
+    tags:
+      - Notes
+    operationId: createNote
+    summary: Create a note (optionally with clients and a reminder day)
+    description: |-
+      Replaces `addNote`. Used by the `/notes` hub (on the first typed character), the client Notes tab,
+      the floating composer and the calendar / mini calendar "new reminder". The author is the IC in the token.
+      Rules: title or body non-blank (422 `NOTE_EMPTY`); every `clientIds` entry in the IC's book (403 `CLIENT_NOT_IN_BOOK`).
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - $ref: ../../common/parameters.yaml#/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/notes.yaml#/CreateNoteRequest
+          examples:
+            calendar:
+              $ref: ../examples/notes.yaml#/createNoteFromCalendar
+            clientTab:
+              $ref: ../examples/notes.yaml#/createNoteFromClientTab
+    responses:
+      "201":
+        description: Created.
+        headers:
+          Location:
+            description: …/notes/{noteId}
+            schema:
+              type: string
+        content:
+          application/json:
+            schema:
+              $ref: ../components/notes.yaml#/Note
+            examples:
+              default:
+                $ref: ../examples/notes.yaml#/note
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "403":
+        $ref: ../../common/responses.yaml#/Forbidden
+      "409":
+        $ref: ../../common/responses.yaml#/Conflict
+      "422":
+        $ref: ../../common/responses.yaml#/UnprocessableEntity
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+note:
+  patch:
+    tags:
+      - Notes
+    operationId: updateNote
+    summary: Update part of a note (auto-save)
+    description: |-
+      Replaces `editNote`. Send only changed fields. Last write wins (one author per note).
+      404 `NOTE_NOT_FOUND` also when the note belongs to another IC.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: nt-8f21c0
+    requestBody:
+      required: true
+      content:
+        application/merge-patch+json:
+          schema:
+            $ref: ../components/notes.yaml#/UpdateNoteRequest
+          examples:
+            text:
+              $ref: ../examples/notes.yaml#/updateNoteText
+            reminder:
+              $ref: ../examples/notes.yaml#/updateNoteReminder
+            clear:
+              $ref: ../examples/notes.yaml#/clearNoteAttributes
+    responses:
+      "200":
+        description: Updated note.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/notes.yaml#/Note
+            examples:
+              default:
+                $ref: ../examples/notes.yaml#/note
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "403":
+        $ref: ../../common/responses.yaml#/Forbidden
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "422":
+        $ref: ../../common/responses.yaml#/UnprocessableEntity
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+  delete:
+    tags:
+      - Notes
+    operationId: deleteNote
+    summary: Delete a note
+    description: >-
+      Replaces `removeNote`. After a confirm dialog, or automatically when a saved note is emptied. Deleting an already-deleted note returns
+      204.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: nt-8f21c0
+    responses:
+      "204":
+        description: Deleted.
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError

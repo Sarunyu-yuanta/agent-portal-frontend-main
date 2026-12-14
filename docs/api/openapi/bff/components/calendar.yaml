@@ -1,0 +1,25 @@
+# BFF schemas — Calendar. Notes pass the upstream shapes through.
+
+CalendarFeedView:
+  type: object
+  description: Everything the calendar shows for a range, except note reminders.
+  required: [from, to, corporateActions, events, holidays, unavailable]
+  properties:
+    from:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    to:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    corporateActions:
+      type: array
+      items:
+        $ref: "../../upstream/components/calendar.yaml#/CorporateActionItem"
+    events:
+      type: array
+      items:
+        $ref: "../../upstream/components/calendar.yaml#/MarketEvent"
+    holidays:
+      type: array
+      items:
+        $ref: "../../upstream/components/calendar.yaml#/MarketHoliday"
+    unavailable:
+      $ref: "./schemas.yaml#/Unavailable"

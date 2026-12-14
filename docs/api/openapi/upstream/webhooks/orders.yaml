@@ -1,0 +1,285 @@
+# Webhooks — Orders (Backend → BFF): request bodies and responses.
+# The operations themselves are inline under `webhooks:` in ../openapi.yaml —
+# Swagger UI does not resolve a path-item $ref under `webhooks` (it does under `paths`).
+# The BACKEND sends these; the BFF receives them at ONE url:
+#   POST https://{portalHost}/api/v1/webhooks/backend
+# Rules (signature, retry, dedupe, ordering): docs/api/conventions.md §12.
+# Every request carries:
+#   Content-Type: application/json
+#   X-Webhook-Id: <eventId>
+#   X-Webhook-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>
+
+requestBodies:
+  bookingCreated:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/orders.yaml#/BookingEvent
+        example:
+          eventId: evt_01JFA2K9Q8
+          type: booking.created
+          occurredAt: "2026-12-14T04:02:11Z"
+          icId: IC-000231
+          resource:
+            type: BOOKING
+            id: bk-1006
+            version: 1
+          data:
+            bookingId: bk-1006
+            productId: fi-mqdc482b-0
+            clientId: "110004"
+            accountNo: "11000455"
+            amount:
+              amount: "500000.00"
+              currency: THB
+            status: BOOKED
+            placedVia: APP
+            createdAt: "2026-12-14T04:02:10Z"
+            createdBy:
+              icId: IC-000231
+              name: Thanakorn Wattana
+            cancelledAt: null
+            evidence: null
+            checks:
+              - key: WEALTH
+                status: PASSED
+                value: null
+                system: Wealth Declare
+                selfService: true
+                detail: null
+              - key: ACKNOWLEDGE
+                status: PASSED
+                value: null
+                system: Wealth Declare
+                selfService: true
+                detail: null
+              - key: KYC
+                status: PASSED
+                value: null
+                system: Yuanta e-KYC
+                selfService: false
+                detail: null
+              - key: RISK_PROFILE
+                status: PASSED
+                value: Moderate
+                system: Risk Consent
+                selfService: true
+                detail: null
+            version: 1
+  bookingCancelled:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/orders.yaml#/BookingEvent
+        example:
+          eventId: evt_01JFA3M1B2
+          type: booking.cancelled
+          occurredAt: "2026-12-14T05:15:00Z"
+          icId: IC-000231
+          resource:
+            type: BOOKING
+            id: bk-1006
+            version: 2
+          data:
+            bookingId: bk-1006
+            productId: fi-mqdc482b-0
+            clientId: "110004"
+            accountNo: "11000455"
+            amount:
+              amount: "500000.00"
+              currency: THB
+            status: CANCELLED
+            placedVia: APP
+            createdAt: "2026-12-14T04:02:10Z"
+            createdBy:
+              icId: IC-000231
+              name: Thanakorn Wattana
+            cancelledAt: "2026-12-14T05:15:00Z"
+            evidence: null
+            checks:
+              - key: WEALTH
+                status: PASSED
+                value: null
+                system: Wealth Declare
+                selfService: true
+                detail: null
+              - key: ACKNOWLEDGE
+                status: PASSED
+                value: null
+                system: Wealth Declare
+                selfService: true
+                detail: null
+              - key: KYC
+                status: PASSED
+                value: null
+                system: Yuanta e-KYC
+                selfService: false
+                detail: null
+              - key: RISK_PROFILE
+                status: PASSED
+                value: Moderate
+                system: Risk Consent
+                selfService: true
+                detail: null
+            version: 2
+  orderStatusChanged:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/orders.yaml#/OrderStatusChangedEvent
+        example:
+          eventId: evt_01JFA4C7D3
+          type: order.status_changed
+          occurredAt: "2026-12-14T06:40:00Z"
+          icId: IC-000231
+          resource:
+            type: ORDER
+            id: sub-1005
+            version: 2
+          data:
+            orderId: sub-1005
+            productId: fi-mqdc482b-0
+            bookingIds:
+              - bk-1005
+            amount:
+              amount: "1000000.00"
+              currency: THB
+            status: PROCESSING
+            backendRef: ORD-2026-001201
+            submittedAt: "2026-12-14T03:12:00Z"
+            submittedBy:
+              icId: IC-000231
+              name: Thanakorn Wattana
+            settledAt: null
+            rejectReason: null
+            version: 2
+  requirementCompleted:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/orders.yaml#/RequirementCompletedEvent
+        example:
+          eventId: evt_01JFA5E8F4
+          type: requirement.completed
+          occurredAt: "2026-12-14T07:05:00Z"
+          icId: IC-000231
+          resource:
+            type: REQUIREMENT_REQUEST
+            id: rq-0102
+            version: 2
+          data:
+            request:
+              requestId: rq-0102
+              clientId: "110002"
+              productId: fi-mqdc482b-0
+              keys:
+                - ACKNOWLEDGE
+              status: COMPLETED
+              sentAt: "2026-12-14T03:20:00Z"
+              sentBy:
+                icId: IC-000231
+                name: Thanakorn Wattana
+              completedAt: "2026-12-14T07:05:00Z"
+            readiness:
+              clientId: "110002"
+              productId: fi-mqdc482b-0
+              status: READY
+              checks:
+                - key: WEALTH
+                  status: PASSED
+                  value: null
+                  system: Wealth Declare
+                  selfService: true
+                  detail: null
+                - key: ACKNOWLEDGE
+                  status: PASSED
+                  value: null
+                  system: Wealth Declare
+                  selfService: true
+                  detail: null
+                - key: KYC
+                  status: PASSED
+                  value: null
+                  system: Yuanta e-KYC
+                  selfService: false
+                  detail: null
+                - key: RISK_PROFILE
+                  status: PASSED
+                  value: Moderate
+                  system: Risk Consent
+                  selfService: true
+                  detail: null
+              asOf: "2026-12-14T07:05:00Z"
+  transactionStatusChanged:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/orders.yaml#/TransactionStatusChangedEvent
+        example:
+          eventId: evt_01JFA6G9H5
+          type: transaction.status_changed
+          occurredAt: "2026-12-14T03:05:02Z"
+          icId: IC-000231
+          resource:
+            type: TRANSACTION
+            id: tx-30411
+            version: 2
+          data:
+            transactionId: tx-30411
+            executedAt: "2026-12-14T03:05:00Z"
+            clientId: "110001"
+            accountNo: "11000122"
+            asset: STOCK
+            symbol: PTT
+            name: PTT PCL
+            side: BUY
+            quantity: "20000"
+            price: "33.2500"
+            amount:
+              amount: "665000.00"
+              currency: THB
+            channel: Streaming
+            status: MATCHED
+            version: 2
+  orderBookUpdated:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/orders.yaml#/OrderBookUpdatedEvent
+        example:
+          eventId: evt_01JFA7J0K6
+          type: order_book.updated
+          occurredAt: "2026-12-14T04:02:12Z"
+          icId: null
+          resource:
+            type: ORDER_BOOK
+            id: fi-mqdc482b-0
+            version: 14
+          data:
+            productId: fi-mqdc482b-0
+            status: OPEN
+            closedReason: null
+            target:
+              amount: "10000000.00"
+              currency: THB
+            quotaUsed:
+              amount: "6500000.00"
+              currency: THB
+            allIcsBooked:
+              amount: "6500000.00"
+              currency: THB
+responses:
+  Accepted:
+    description: Accepted (also for a duplicate `eventId` — retries must stop).
+  BadPayload:
+    description: Payload does not match the schema. Do not retry; alert.
+  BadSignature:
+    description: Signature missing, wrong, or `t` older than 5 minutes (`WEBHOOK_SIGNATURE_INVALID`). Do not retry with the same signature.
+  RetryLater:
+    description: BFF failed — retry with backoff.

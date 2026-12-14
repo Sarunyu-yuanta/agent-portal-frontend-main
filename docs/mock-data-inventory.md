@@ -2,7 +2,7 @@
 
 This app runs entirely on mock data — there is no backend behind any of it. This doc catalogs every distinct piece of mock data in the codebase so whoever builds the real API knows what data models to design endpoints around.
 
-Scope note: this doc is the ground truth of what data exists; the API design is a separate exercise. (There was once an `public/openapi.yaml` sketch, a Swagger page at `/api-docs`, a `/admin` data studio and a mock `/api/mock/*` route. All four have been removed. Nothing in the app calls `fetch` today.)
+Scope note: this doc is the ground truth of what data exists; the API design is a separate exercise. (An early `public/openapi.yaml` sketch, a `/admin` data studio and a mock `/api/mock/*` route were removed. The API contracts now live in [`docs/api/`](api/README.md) as OpenAPI files, with a Swagger UI at `/api-docs` that is only served when `API_DOCS_ENABLED=true`. Nothing in the app calls `fetch` today.)
 
 **How screens read this data**: never directly. Every dataset reaches a screen through a hook that returns `Resource<T> = { data, isLoading }` (see [`handover.md`](handover.md) → "ต่อ API"), or through one of the three writable stores in §5. Each entry's **Used in** line names that hook where one exists.
 

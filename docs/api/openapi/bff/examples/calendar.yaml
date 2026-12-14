@@ -1,0 +1,87 @@
+# Named examples — Calendar BFF aggregate. GENERATED from upstream/examples/calendar.yaml; regenerate instead of editing by hand.
+
+calendarFeed:
+  summary: December 2026 (visible grid 2026-11-30 … 2027-01-10)
+  value:
+    from: "2026-11-30"
+    to: "2027-01-10"
+    corporateActions:
+      - id: ca-20261210-XD-PTT
+        date: "2026-12-10"
+        assetClass: EQUITY
+        kind: XD
+        symbol: PTT
+        name: PTT PUBLIC COMPANY LIMITED
+        detail: THB 2.50 per share
+        product: null
+        record:
+          - - label: X-Date
+              value: 10/12/26
+            - label: Announce Date
+              value: 10/11/26
+          - - label: Dividend (per Share)
+              value: 2.50 THB
+            - label: Adjusted DPS
+              value: 2.50 THB
+          - - label: Payment Date
+              value: 05/01/27
+            - label: Record Date
+              value: 11/12/26
+        clientIds:
+          - "110001"
+          - "110003"
+          - "110006"
+      - id: pe-20261218-FI-COUPON-MQDC482B
+        date: "2026-12-18"
+        assetClass: FIXED_INCOME
+        kind: FI-COUPON
+        symbol: MQDC482B
+        name: Magnolia Quality Development Corporation
+        detail: Coupon 6.75% p.a.
+        product:
+          type: FIXED_INCOME_BOND
+          id: mqdc482b-0
+        record:
+          - - label: Event Date
+              value: 18/12/26
+            - label: Coupon
+              value: 6.75%
+          - - label: Maturity
+              value: 15/12/28
+            - label: Rating
+              value: BBB+
+        clientIds:
+          - "110002"
+    events:
+      - id: ev-20261203-set-outlook
+        date: "2026-12-03"
+        category: SEMINAR
+        title: SET Outlook 2027 — Bangkok
+        detail: 13:30–16:30 · Grand Hyatt Erawan, Ballroom 2
+        facts:
+          - label: Speaker
+            value: Head of Research, Yuanta Securities
+          - label: Seats held
+            value: 12 of 40
+        clientIds:
+          - "110001"
+          - "110002"
+          - "110005"
+    holidays:
+      - date: "2026-12-05"
+        name: วันพ่อแห่งชาติ
+        market: SET
+        substitute: false
+      - date: "2026-12-07"
+        name: ชดเชยวันพ่อแห่งชาติ
+        market: SET
+        substitute: true
+      - date: "2026-12-10"
+        name: วันรัฐธรรมนูญ
+        market: SET
+        substitute: false
+      - date: "2026-12-31"
+        name: วันสิ้นปี
+        market: BANK
+        substitute: false
+    unavailable: []

@@ -1,0 +1,178 @@
+# BFF schemas — Product Catalog. Catalog reads pass the upstream shapes through
+# unchanged (see contracts/product-catalog.md, decision log); this file holds only
+# the screen aggregates the BFF builds.
+
+BookingFill:
+  type: object
+  description: Booking progress of a bookable product, from Orders (`GET /v1/order-books`).
+  required: [booked, target, currency, pct]
+  properties:
+    booked:
+      type: number
+    target:
+      type: number
+    currency:
+      type: string
+    pct:
+      type: number
+      description: booked ÷ target × 100.
+
+RankingGroupView:
+  type: object
+  required: [category, measure, items, asOf]
+  properties:
+    category:
+      $ref: "../../upstream/components/catalog.yaml#/RankingCategory"
+    measure:
+      type: string
+      enum: [SALES, FILL]
+    items:
+      type: array
+      items:
+        allOf:
+          - $ref: "../../upstream/components/catalog.yaml#/RankingItem"
+          - type: object
+            properties:
+              fill:
+                description: |
+                  FILL groups — added by the BFF from Orders (`productId`). The BFF drops items whose
+                  book is closed and re-ranks the rest by fill, highest first (replaces `use-trending-books`).
+                oneOf:
+                  - $ref: "#/BookingFill"
+                  - type: "null"
+    asOf:
+      type: string
+      format: date-time
+
+RankingGroupViewList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/RankingGroupView"
+
+TopIdeaView:
+  type: object
+  description: Top Idea page — the idea and its products in one call.
+  required: [idea, products, unavailable]
+  properties:
+    idea:
+      $ref: "../../upstream/components/catalog.yaml#/TopIdea"
+    products:
+      type: array
+      items:
+        $ref: "../../upstream/components/catalog.yaml#/StructuredProduct"
+    unavailable:
+      $ref: "./schemas.yaml#/Unavailable"
+
+InvestmentSolutionView:
+  type: object
+  required: [solution, products, unavailable]
+  properties:
+    solution:
+      $ref: "../../upstream/components/catalog.yaml#/InvestmentSolution"
+    products:
+      type: array
+      items:
+        $ref: "../../upstream/components/catalog.yaml#/StructuredProduct"
+    unavailable:
+      $ref: "./schemas.yaml#/Unavailable"
+
+FixedIncomeIssuerView:
+  type: object
+  description: Company page — issuer plus its primary- and secondary-market bonds.
+  required: [issuer, primaryBonds, secondaryBonds, unavailable]
+  properties:
+    issuer:
+      $ref: "../../upstream/components/catalog.yaml#/FixedIncomeIssuer"
+    primaryBonds:
+      type: array
+      items:
+        $ref: "../../upstream/components/catalog.yaml#/FixedIncomeBond"
+    secondaryBonds:
+      type: array
+      items:
+        $ref: "../../upstream/components/catalog.yaml#/FixedIncomeBond"
+    unavailable:
+      $ref: "./schemas.yaml#/Unavailable"
+
+GlobalBondIssuerView:
+  type: object
+  description: Issuer page — issuer, its bonds and the other recommended issuers.
+  required: [issuer, bonds, recommendedIssuers, unavailable]
+  properties:
+    issuer:
+      $ref: "../../upstream/components/catalog.yaml#/GlobalBondIssuer"
+    bonds:
+      type: array
+      items:
+        $ref: "../../upstream/components/catalog.yaml#/GlobalBond"
+    recommendedIssuers:
+      type: array
+      items:
+        $ref: "../../upstream/components/catalog.yaml#/GlobalBondIssuer"
+    unavailable:
+      $ref: "./schemas.yaml#/Unavailable"
+
+FundThemeView:
+  type: object
+  required: [theme, funds, unavailable]
+  properties:
+    theme:
+      $ref: "../../upstream/components/catalog.yaml#/FundTheme"
+    funds:
+      type: array
+      items:
+        $ref: "../../upstream/components/catalog.yaml#/FundSummary"
+    unavailable:
+      $ref: "./schemas.yaml#/Unavailable"
+
+RelatedProductsView:
+  type: object
+  description: Stock detail → Related Product, with the product ids resolved into cards.
+  required:
+    [
+      symbol,
+      drs,
+      futures,
+      structuredProducts,
+      fixedIncomeBonds,
+      globalBonds,
+      funds,
+      asOf,
+      unavailable,
+    ]
+  properties:
+    symbol:
+      type: string
+    drs:
+      type: array
+      items:
+        $ref: "../../upstream/components/catalog.yaml#/RelatedDr"
+    futures:
+      type: array
+      items:
+        $ref: "../../upstream/components/catalog.yaml#/Future"
+    structuredProducts:
+      type: array
+      items:
+        $ref: "../../upstream/components/catalog.yaml#/StructuredProduct"
+    fixedIncomeBonds:
+      type: array
+      items:
+        $ref: "../../upstream/components/catalog.yaml#/FixedIncomeBond"
+    globalBonds:
+      type: array
+      items:
+        $ref: "../../upstream/components/catalog.yaml#/GlobalBond"
+    funds:
+      type: array
+      items:
+        $ref: "../../upstream/components/catalog.yaml#/FundSummary"
+    asOf:
+      type: string
+      format: date-time
+    unavailable:
+      $ref: "./schemas.yaml#/Unavailable"

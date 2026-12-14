@@ -1,0 +1,126 @@
+# Upstream schemas — Auth & Me (Backend → BFF)
+
+TokenRequest:
+  type: object
+  required: [employeeId, password]
+  properties:
+    employeeId:
+      type: string
+      description: Employee ID the IC signs in with (the login form's "identifier").
+      example: "100234"
+    password:
+      type: string
+      format: password
+      writeOnly: true
+      example: "********"
+
+TokenResponse:
+  type: object
+  description: Issued tokens. The BFF keeps them server-side / in an HttpOnly cookie — they never reach the browser.
+  required: [accessToken, tokenType, expiresIn, refreshToken, refreshExpiresIn]
+  properties:
+    accessToken:
+      type: string
+      description: Bearer token (JWT or opaque) for subsequent upstream calls.
+      example: eyJhbGciOi...
+    tokenType:
+      type: string
+      enum: [Bearer]
+    expiresIn:
+      type: integer
+      description: Access-token lifetime, seconds.
+      example: 900
+    refreshToken:
+      type: string
+      example: def50200a1b2...
+    refreshExpiresIn:
+      type: integer
+      description: Refresh-token lifetime, seconds.
+      example: 28800
+
+RefreshRequest:
+  type: object
+  required: [refreshToken]
+  properties:
+    refreshToken:
+      type: string
+
+LogoutRequest:
+  type: object
+  required: [refreshToken]
+  properties:
+    refreshToken:
+      type: string
+      description: Revoked together with every access token issued from it.
+
+PasswordResetRequest:
+  type: object
+  required: [email]
+  properties:
+    email:
+      type: string
+      format: email
+      example: ic.user@example.com
+
+PasswordReset:
+  type: object
+  required: [token, newPassword]
+  properties:
+    token:
+      type: string
+      description: One-time token from the reset link.
+    newPassword:
+      type: string
+      format: password
+      writeOnly: true
+      minLength: 8
+
+Ic:
+  type: object
+  description: The signed-in Investment Consultant (IC / RM).
+  required: [icId, employeeId, displayName, role, branch]
+  properties:
+    icId:
+      type: string
+      example: IC-000231
+    employeeId:
+      type: string
+      example: "100234"
+    displayName:
+      type: string
+      description: English display name; what notes, bookings and shares are credited to.
+      example: Thanakorn Wattana
+    displayNameTh:
+      type: [string, "null"]
+      example: ธนากร วัฒนา
+    email:
+      type: string
+      format: email
+      example: ic.user@example.com
+    role:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          example: SENIOR_RM
+        name:
+          type: string
+          example: Senior RM
+    branch:
+      type: object
+      required: [code, name]
+      description: Branch and desk code a booking is placed under.
+      properties:
+        code:
+          type: string
+          example: BGN1A01
+        name:
+          type: string
+          example: Bangna Branch
+    permissions:
+      type: array
+      description: Permission codes the portal uses to show/hide features (to be agreed).
+      items:
+        type: string
+      example: [CLIENT_READ, ORDER_BOOK]

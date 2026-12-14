@@ -1,0 +1,621 @@
+# BFF schemas (BFF → Frontend). Owned by the frontend team; shaped for the screens.
+#
+# Differences from the upstream contract (docs/api/conventions.md#bff):
+#   - THB amounts are plain numbers with a `Thb` suffix (display only, already
+#     converted); the upstream `Money` decimal strings are parsed in the BFF.
+#   - Aggregates (`/overview`, `/assets`) combine several upstream calls and list
+#     the sections that failed in `unavailable`, instead of failing the whole page.
+#   - Names are joined in (clientName) so the screen does not need a second call.
+
+# ── Shared ───────────────────────────────────────────────────────────────────
+
+Thb:
+  type: number
+  description: Amount in THB, already converted. Display only — never used for booking maths.
+  example: 450000000
+
+Unavailable:
+  type: array
+  description: Sections that could not be loaded from upstream; the screen shows an error state for each.
+  items:
+    type: string
+  example: []
+
+AssetClass:
+  type: string
+  enum:
+    [
+      THAI_EQUITY,
+      GLOBAL_EQUITY,
+      MUTUAL_FUND,
+      FIXED_INCOME,
+      GLOBAL_BOND,
+      STRUCTURED_PRODUCT,
+      DERIVATIVES,
+      CASH,
+      OTHER,
+    ]
+
+RiskProfile:
+  type: string
+  description: The 3 buckets the portal shows; mapped by the BFF from the upstream suitability level.
+  enum: [CONSERVATIVE, MODERATE, AGGRESSIVE]
+
+# ── Session ──────────────────────────────────────────────────────────────────
+
+SignInRequest:
+  type: object
+  required: [employeeId, password]
+  properties:
+    employeeId:
+      type: string
+      example: "100234"
+    password:
+      type: string
+      format: password
+      writeOnly: true
+
+CurrentIc:
+  type: object
+  description: Matches `CurrentIc` in src/types/session.ts.
+  required: [name, role, team, initials]
+  properties:
+    name:
+      type: string
+      example: Thanakorn Wattana
+    nameTh:
+      type: [string, "null"]
+      example: ธนากร วัฒนา
+    role:
+      type: string
+      example: Senior RM
+    team:
+      type: string
+      description: Branch name and desk code.
+      example: Bangna Branch (BGN1A01)
+    initials:
+      type: string
+      example: TW
+    permissions:
+      type: array
+      items:
+        type: string
+
+Session:
+  type: object
+  required: [ic, expiresAt]
+  properties:
+    ic:
+      $ref: "#/CurrentIc"
+    expiresAt:
+      type: string
+      format: date-time
+      description: When the session ends without activity; the UI may warn before it.
+
+PasswordResetRequest:
+  type: object
+  required: [email]
+  properties:
+    email:
+      type: string
+      format: email
+
+PasswordReset:
+  type: object
+  required: [token, newPassword]
+  properties:
+    token:
+      type: string
+    newPassword:
+      type: string
+      format: password
+      writeOnly: true
+      minLength: 8
+
+# ── Clients ──────────────────────────────────────────────────────────────────
+
+ClientListItem:
+  type: object
+  description: One row of the Client Hub table (≈ `Client` in src/types/client.ts).
+  required:
+    [
+      id,
+      name,
+      segment,
+      membershipTier,
+      accountStatus,
+      riskProfile,
+      aumThb,
+      cashThb,
+      cashIdlePct,
+      plYtdPct,
+      allocation,
+      accountNo,
+      phone,
+      email,
+      lineId,
+    ]
+  properties:
+    id:
+      type: string
+      example: "110001"
+    name:
+      type: string
+      example: Thanakorn Wattana
+    nameTh:
+      type: [string, "null"]
+    segment:
+      type: string
+      enum: [HNW, UHNW]
+    membershipTier:
+      type: string
+      enum: [MEMBER, BRONZE, SILVER, GOLD, PLATINUM, ELITE, PRESTIGE, SIGNATURE]
+    accountStatus:
+      type: string
+      enum: [ACTIVE, RESTRICTED, ON_HOLD, PENDING]
+    riskProfile:
+      $ref: "#/RiskProfile"
+    aumThb:
+      $ref: "#/Thb"
+    cashThb:
+      $ref: "#/Thb"
+    cashIdlePct:
+      type: number
+      description: Cash as a share of AUM, 0–100. Computed by the BFF.
+      example: 18
+    plYtdPct:
+      type: number
+      example: 12.4
+    plYtdThb:
+      $ref: "#/Thb"
+    liabilitiesThb:
+      $ref: "#/Thb"
+    allocation:
+      type: array
+      description: Value per asset class (Client Hub columns).
+      items:
+        $ref: "#/AllocationSlice"
+    advisoryAccounts:
+      type: object
+      properties:
+        robo:
+          type: boolean
+        definit:
+          type: boolean
+    kycNextReviewDue:
+      type: [string, "null"]
+      format: date
+    lastContactAt:
+      type: [string, "null"]
+      format: date-time
+    accountNo:
+      type: string
+      description: Primary trading account (upstream `contact.primaryAccountNo`).
+    phone:
+      type: string
+    email:
+      type: [string, "null"]
+    lineId:
+      type: [string, "null"]
+
+ClientList:
+  type: object
+  required: [data, page, asOf]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/ClientListItem"
+    page:
+      $ref: "../../common/schemas.yaml#/PageInfo"
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+AllocationSlice:
+  type: object
+  required: [assetClass, valueThb, pct]
+  properties:
+    assetClass:
+      $ref: "#/AssetClass"
+    valueThb:
+      $ref: "#/Thb"
+    pct:
+      type: number
+      example: 28
+
+ClientOverview:
+  type: object
+  description: Everything the Full Profile header and Overview tab need, in one call.
+  required: [client, unavailable]
+  properties:
+    client:
+      $ref: "#/ClientListItem"
+    kyc:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [APPROVED, IN_REVIEW, PENDING_DOCUMENTS, REJECTED, EXPIRED]
+        nextReviewDue:
+          type: string
+          format: date
+    portfolio:
+      $ref: "#/PortfolioSummary"
+    topHoldings:
+      type: array
+      maxItems: 10
+      items:
+        $ref: "#/TopHolding"
+    unavailable:
+      $ref: "#/Unavailable"
+    recentActivity:
+      type: array
+      description: Upstream `GET /v1/clients/{id}/activities?limit=20` — card shows 4, "see all" the rest.
+      items:
+        $ref: "../../upstream/components/clients.yaml#/ClientActivity"
+
+PortfolioSummary:
+  type: object
+  required: [netAssetValueThb, cashThb, liabilitiesThb, asOf]
+  properties:
+    netAssetValueThb:
+      $ref: "#/Thb"
+    changeThb:
+      $ref: "#/Thb"
+    changePct:
+      type: number
+      example: -3.1
+    availableCreditLineThb:
+      $ref: "#/Thb"
+    cashThb:
+      $ref: "#/Thb"
+    liabilitiesThb:
+      $ref: "#/Thb"
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+TopHolding:
+  type: object
+  required: [symbol, name, assetClass, valueThb, unrealizedPlPct, portfolioPct]
+  properties:
+    symbol:
+      type: string
+    name:
+      type: string
+      example: IG Corporate Bond Fund
+    assetClass:
+      $ref: "#/AssetClass"
+    valueThb:
+      $ref: "#/Thb"
+    unrealizedPlThb:
+      $ref: "#/Thb"
+    unrealizedPlPct:
+      type: number
+      example: -4.8
+    portfolioPct:
+      type: number
+      example: 23.3
+
+ClientKycView:
+  type: object
+  description: The KYC tab — profile, KYC status and important forms.
+  required: [profile, kyc, forms]
+  properties:
+    profile:
+      type: object
+      required: [accountNo, nameEn, nameTh, relationshipSince]
+      properties:
+        accountNo:
+          type: string
+        nameEn:
+          type: string
+        nameTh:
+          type: string
+        phone:
+          type: string
+        email:
+          type: [string, "null"]
+        lineId:
+          type: [string, "null"]
+        birthDate:
+          type: string
+          format: date
+        nationality:
+          type: string
+        address:
+          type: string
+        occupation:
+          type: [string, "null"]
+        employer:
+          type: [string, "null"]
+        relationshipSince:
+          type: string
+          format: date
+        referredBy:
+          type: [string, "null"]
+        familyMembers:
+          type: array
+          items:
+            type: object
+            properties:
+              relation:
+                type: string
+              name:
+                type: string
+    kyc:
+      type: object
+      required: [status, riskRating, riskProfile, nextReviewDue]
+      properties:
+        status:
+          type: string
+          enum: [APPROVED, IN_REVIEW, PENDING_DOCUMENTS, REJECTED, EXPIRED]
+        riskRating:
+          type: string
+          enum: [LOW, MEDIUM, HIGH]
+        riskProfile:
+          $ref: "#/RiskProfile"
+        lastReviewedOn:
+          type: string
+          format: date
+        nextReviewDue:
+          type: string
+          format: date
+        wealthLevel:
+          type: [string, "null"]
+    forms:
+      type: array
+      items:
+        type: object
+        required: [formType, status]
+        properties:
+          formType:
+            type: string
+            enum:
+              [
+                WEALTH_DECLARATION,
+                FATCA_CRS,
+                W8BEN,
+                KNOWLEDGE_ASSESSMENT,
+                BOND_KNOWLEDGE_TEST,
+                SUITABILITY_TEST,
+              ]
+          status:
+            type: string
+            enum: [COMPLETED, PENDING, NOT_STARTED, DUE_SOON, EXPIRED]
+          updatedAt:
+            type: string
+            format: date-time
+
+ClientAssets:
+  type: object
+  description: The Assets tab / Client Hub side panel. Positions grouped by account or by product.
+  required: [view, summary, groups, unavailable]
+  properties:
+    view:
+      type: string
+      enum: [account, product]
+    summary:
+      $ref: "#/PortfolioSummary"
+    liabilities:
+      $ref: "#/Liabilities"
+    groups:
+      type: array
+      items:
+        $ref: "#/HoldingGroup"
+    unavailable:
+      $ref: "#/Unavailable"
+
+HoldingGroup:
+  type: object
+  description: One account (view=account) or one asset class (view=product).
+  required: [key, title, valueThb, holdings]
+  properties:
+    key:
+      type: string
+      description: accountNo or assetClass.
+      example: "11000122"
+    title:
+      type: string
+      example: Cash Balance
+    assetClass:
+      $ref: "#/AssetClass"
+    valueThb:
+      $ref: "#/Thb"
+    changeThb:
+      $ref: "#/Thb"
+    changePct:
+      type: number
+    averageYieldPct:
+      type: number
+    holdings:
+      type: array
+      items:
+        $ref: "#/Holding"
+
+Holding:
+  type: object
+  required: [id, symbol, name, assetClass, accountNo, quantity, valueThb]
+  properties:
+    id:
+      type: string
+    symbol:
+      type: string
+      example: AAPL
+    name:
+      type: string
+      example: Apple Inc.
+    assetClass:
+      $ref: "#/AssetClass"
+    accountNo:
+      type: string
+    quantity:
+      type: number
+      example: 657
+    averageCost:
+      type: number
+      description: Per unit, instrument currency.
+    marketPrice:
+      type: number
+      description: Per unit, instrument currency.
+    valueThb:
+      $ref: "#/Thb"
+    unrealizedPlThb:
+      $ref: "#/Thb"
+    unrealizedPlPct:
+      type: number
+    isCollateral:
+      type: boolean
+    fx:
+      type: object
+      properties:
+        currency:
+          type: string
+          example: USD
+        rate:
+          type: number
+          example: 36.2
+    bond:
+      type: object
+      properties:
+        parValuePerUnit:
+          type: number
+        couponRatePct:
+          type: number
+        maturityDate:
+          type: string
+          format: date
+        ytmPct:
+          type: number
+        accruedInterestThb:
+          $ref: "#/Thb"
+    fund:
+      type: object
+      properties:
+        nav:
+          type: number
+        navDate:
+          type: string
+          format: date
+    derivative:
+      type: object
+      properties:
+        side:
+          type: string
+          enum: [LONG, SHORT]
+        multiplier:
+          type: number
+        settlementPrice:
+          type: number
+
+Liabilities:
+  type: object
+  required: [totalThb, categories, asOf]
+  properties:
+    totalThb:
+      $ref: "#/Thb"
+    categories:
+      type: array
+      items:
+        type: object
+        required: [category, amountThb, pct, items]
+        properties:
+          category:
+            type: string
+            enum: [DEBT, PAYABLE, RECEIVABLE, SHORT_SELL]
+          amountThb:
+            $ref: "#/Thb"
+          pct:
+            type: number
+            description: Share of total liabilities, computed by the BFF.
+          items:
+            type: array
+            items:
+              type: object
+              properties:
+                description:
+                  type: string
+                amountThb:
+                  $ref: "#/Thb"
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+CallLogList:
+  type: object
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      description: Same `CallLog` as upstream and `/call-logs` (Command Center).
+      items:
+        $ref: "../../upstream/components/clients.yaml#/CallLog"
+    page:
+      $ref: "../../common/schemas.yaml#/PageInfo"
+
+KycAlertList:
+  type: object
+  required: [data, asOf]
+  properties:
+    data:
+      type: array
+      items:
+        type: object
+        required: [clientId, clientName, nextReviewDue, daysUntilDue, status]
+        properties:
+          clientId:
+            type: string
+          clientName:
+            type: string
+            description: Joined in by the BFF.
+          phone:
+            type: [string, "null"]
+          nextReviewDue:
+            type: string
+            format: date
+          daysUntilDue:
+            type: integer
+            description: Days from today (Asia/Bangkok); negative when overdue.
+            example: 5
+          status:
+            type: string
+            enum: [APPROVED, IN_REVIEW, PENDING_DOCUMENTS, REJECTED, EXPIRED]
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+ProductHoldingList:
+  type: object
+  required: [data, asOf]
+  properties:
+    data:
+      type: array
+      items:
+        type: object
+        required: [symbol, name, clientCount, totalValueThb, holders]
+        properties:
+          symbol:
+            type: string
+            example: PTT
+          name:
+            type: string
+          clientCount:
+            type: integer
+          totalValueThb:
+            $ref: "#/Thb"
+          holders:
+            type: array
+            items:
+              type: object
+              required: [clientId, clientName, valueThb, portfolioPct]
+              properties:
+                clientId:
+                  type: string
+                clientName:
+                  type: string
+                segment:
+                  type: string
+                  enum: [HNW, UHNW]
+                valueThb:
+                  $ref: "#/Thb"
+                portfolioPct:
+                  type: number
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"

@@ -1,0 +1,49 @@
+# BFF schemas — Command Center. Rows gain the client's display name (joined from the
+# client list) so the browser does not need a second call; the portal masks it in privacy mode.
+
+RiskAlertView:
+  allOf:
+    - $ref: "../../upstream/components/command-center.yaml#/RiskAlert"
+    - type: object
+      required: [clientName]
+      properties:
+        clientName:
+          type: [string, "null"]
+          description: Null when `clientId` is null.
+          x-pii: true
+
+RiskAlertViewList:
+  type: object
+  required: [data, asOf, unavailable]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/RiskAlertView"
+    asOf:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+    unavailable:
+      $ref: "./schemas.yaml#/Unavailable"
+
+CallLogView:
+  allOf:
+    - $ref: "../../upstream/components/clients.yaml#/CallLog"
+    - type: object
+      required: [clientName]
+      properties:
+        clientName:
+          type: string
+          x-pii: true
+
+CallLogViewPage:
+  type: object
+  required: [data, page, unavailable]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/CallLogView"
+    page:
+      $ref: "../../common/schemas.yaml#/PageInfo"
+    unavailable:
+      $ref: "./schemas.yaml#/Unavailable"

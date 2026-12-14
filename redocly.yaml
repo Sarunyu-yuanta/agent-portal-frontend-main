@@ -1,0 +1,33 @@
+# OpenAPI lint/bundle config — see docs/api/README.md
+apis:
+  upstream:
+    root: docs/api/openapi/upstream/openapi.yaml
+    output: docs/api/dist/upstream.yaml
+  bff:
+    root: docs/api/openapi/bff/openapi.yaml
+    output: docs/api/dist/bff.yaml
+
+extends:
+  - recommended
+
+rules:
+  info-license: off
+  operation-operationId: error
+  operation-summary: error
+  operation-4xx-response: error
+  no-unused-components: warn
+  no-invalid-media-type-examples: error
+  # JSON field names are camelCase (docs/api/conventions.md).
+  rule/property-names-camel-case:
+    subject:
+      type: SchemaProperties
+    message: Property names must be camelCase
+    assertions:
+      casing: camelCase
+  # Path segments are kebab-case.
+  rule/paths-kebab-case:
+    subject:
+      type: Paths
+    message: Path segments must be kebab-case
+    assertions:
+      pattern: '^(\/([a-z0-9-]+|\{[a-zA-Z]+\}))+$'

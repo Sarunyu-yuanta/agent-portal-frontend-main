@@ -1,0 +1,264 @@
+# Upstream schemas — Insights (House View, Research, Analysts, Mutual-fund insights). Read-only.
+# Only what /insights, /insights/{id}, the MF insights carousel/page and the stock
+# Research tab render today. /ai-insights is not in scope (orphaned route, static data).
+
+# ── House View ───────────────────────────────────────────────────────────────
+
+StrategyCategory:
+  type: string
+  description: House View category chip. Labels are translated by the portal.
+  enum:
+    [HOT_ISSUE, BUY_LIST, ASSET_PERFORMANCE, MARKET_CALENDAR, ASSET_CLASS_OUTLOOK, MARKET_OUTLOOK]
+
+EditionPeriod:
+  type: string
+  enum: [WEEKLY, MONTHLY]
+
+StrategySummary:
+  type: object
+  description: One House View card.
+  required: [id, name, category, rationale]
+  properties:
+    id:
+      type: string
+      example: s1
+    name:
+      type: string
+      example: "AI Capex Cycle: Semiconductor Equipment และ Memory Upcycle ยังไม่จบ — Supply Tight ลากยาวถึงปี 2028"
+    category:
+      $ref: "#/StrategyCategory"
+    rationale:
+      type: string
+      description: Short reason shown on the card (plain text). Today hard-coded in the portal.
+
+HouseViewEdition:
+  type: object
+  description: |
+    One weekly or monthly House View edition — a group header with one PDF and its strategies.
+    The portal formats `periodStart`/`periodEnd` into the Thai label ("22–26 มิถุนายน 2569"); do not send the label.
+  required: [id, period, periodStart, periodEnd, pdf, strategies]
+  properties:
+    id:
+      type: string
+      example: hv-2026-07
+    period:
+      $ref: "#/EditionPeriod"
+    periodStart:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    periodEnd:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    pdf:
+      description: The full edition PDF ("Download PDF" on the group header).
+      $ref: "../../common/schemas.yaml#/DocumentRef"
+    strategies:
+      type: array
+      items:
+        $ref: "#/StrategySummary"
+
+HouseViewEditionList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      description: Newest edition first.
+      items:
+        $ref: "#/HouseViewEdition"
+
+StrategySection:
+  type: object
+  required: [heading, content, imageUrl]
+  properties:
+    heading:
+      type: string
+    content:
+      type: string
+      description: Plain text; line breaks are kept. No HTML, no Markdown.
+    imageUrl:
+      type: [string, "null"]
+      format: uri
+
+StrategyDetail:
+  type: object
+  description: |
+    The article page `/insights/{id}`. Links to products and funds are explicit ids —
+    today the portal guesses related products from the asset class.
+  required:
+    [
+      id,
+      name,
+      category,
+      editionId,
+      period,
+      publishedDate,
+      subtitle,
+      aiSummary,
+      sections,
+      analystIds,
+      relatedProducts,
+    ]
+  properties:
+    id:
+      type: string
+      example: s1
+    name:
+      type: string
+    category:
+      $ref: "#/StrategyCategory"
+    editionId:
+      type: string
+      description: The edition it belongs to — "other analyses in the same period".
+      example: hv-2026-07
+    period:
+      $ref: "#/EditionPeriod"
+    publishedDate:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    subtitle:
+      type: string
+    aiSummary:
+      type: string
+      description: The "AI Summary" box. Plain text, written ahead of time (not generated on request).
+    sections:
+      type: array
+      items:
+        $ref: "#/StrategySection"
+    analystIds:
+      type: array
+      description: Analysts who wrote it ("Analysed by"). Today the portal shows the first 3 analysts of the directory.
+      items:
+        type: string
+    relatedProducts:
+      type: array
+      description: Products the article recommends, in display order. Funds go here as `type = FUND`.
+      items:
+        $ref: "./catalog.yaml#/ProductRef"
+
+# ── Research ─────────────────────────────────────────────────────────────────
+
+ResearchCategory:
+  type: object
+  required: [id, name]
+  properties:
+    id:
+      type: string
+      example: stock-report
+    name:
+      type: string
+      description: Shown as-is (the names are brand names, not translated).
+      example: บทวิเคราะห์หุ้นรายตัว
+
+ResearchCategoryList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/ResearchCategory"
+
+ResearchReport:
+  type: object
+  required: [id, publishedDate, categoryId, categoryName, title, symbols, pdf]
+  properties:
+    id:
+      type: string
+      example: r24
+    publishedDate:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    categoryId:
+      type: string
+    categoryName:
+      type: string
+    title:
+      type: string
+    symbols:
+      type: array
+      description: Tickers the report covers — the stock page's Research tab filters on it. Empty for market-wide reports.
+      items:
+        type: string
+    pdf:
+      description: The report PDF (opened in a new tab).
+      $ref: "../../common/schemas.yaml#/DocumentRef"
+
+ResearchReportPage:
+  type: object
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      description: Newest first.
+      items:
+        $ref: "#/ResearchReport"
+    page:
+      $ref: "../../common/schemas.yaml#/PageInfo"
+
+Analyst:
+  type: object
+  required: [id, name, title, photoUrl]
+  properties:
+    id:
+      type: string
+      example: a01
+    name:
+      type: string
+    title:
+      type: string
+      description: Job title.
+    photoUrl:
+      type: [string, "null"]
+      format: uri
+
+AnalystList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/Analyst"
+
+# ── Mutual-fund insights ─────────────────────────────────────────────────────
+
+FundRef:
+  type: object
+  required: [fundId, symbol]
+  properties:
+    fundId:
+      type: string
+      example: mf-ugisfx-n
+    symbol:
+      type: string
+      example: UGISFX-N
+
+FundInsight:
+  type: object
+  description: A card in the MF insights carousel / page. Opens the House View article `strategyId`.
+  required: [id, strategyId, title, publishedDate, recommendedFunds]
+  properties:
+    id:
+      type: string
+      example: ins-1
+    strategyId:
+      type: string
+      example: s26
+    title:
+      type: string
+    publishedDate:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    recommendedFunds:
+      type: array
+      description: Shown as symbol tags. Today the mock holds symbols only.
+      items:
+        $ref: "#/FundRef"
+
+FundInsightPage:
+  type: object
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      description: Newest first.
+      items:
+        $ref: "#/FundInsight"
+    page:
+      $ref: "../../common/schemas.yaml#/PageInfo"

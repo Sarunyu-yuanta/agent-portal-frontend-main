@@ -1,0 +1,76 @@
+# Shared parameters used by BOTH contracts. See docs/api/conventions.md.
+
+XRequestId:
+  name: X-Request-Id
+  in: header
+  required: false
+  description: |
+    Correlation id. The BFF generates one per incoming request (ULID/UUID) and
+    forwards it on every upstream call; the backend logs it and echoes it in the
+    response header and in `Problem.requestId`.
+  schema:
+    type: string
+    maxLength: 64
+  example: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+
+AcceptLanguage:
+  name: Accept-Language
+  in: header
+  required: false
+  description: Language for human-readable text that the server translates (titles, descriptions). Defaults to `th`.
+  schema:
+    type: string
+    enum: [th, en]
+    default: th
+
+IdempotencyKey:
+  name: Idempotency-Key
+  in: header
+  required: true
+  description: |
+    Unique key (UUID) per logical write. A retry with the same key within 24 h
+    returns the original result instead of creating a duplicate.
+  schema:
+    type: string
+    format: uuid
+
+Limit:
+  name: limit
+  in: query
+  required: false
+  description: Page size.
+  schema:
+    type: integer
+    minimum: 1
+    maximum: 200
+    default: 50
+
+Cursor:
+  name: cursor
+  in: query
+  required: false
+  description: Opaque cursor from a previous response's `page.nextCursor`.
+  schema:
+    type: string
+
+ClientId:
+  name: clientId
+  in: path
+  required: true
+  description: Client (customer) number.
+  schema:
+    type: string
+    pattern: '^\d{6,10}$'
+  example: "110001"
+
+Offset:
+  name: offset
+  in: query
+  required: false
+  description: |
+    Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging,
+    conventions §4). The response's `page.total` is then required.
+  schema:
+    type: integer
+    minimum: 0
+    default: 0

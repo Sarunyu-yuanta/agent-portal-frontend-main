@@ -1,0 +1,146 @@
+# Named examples — Insights. Shared by the upstream and BFF specs.
+# Text follows src/mocks (house-view-strategies.json, research-data.ts, mutual-funds.json).
+# Dates are Gregorian ISO (the mock uses Buddhist-era strings: "กรกฎาคม 2569" = July 2026).
+
+houseViewEditions:
+  summary: One monthly and one weekly edition
+  value:
+    data:
+      - id: hv-2026-07
+        period: MONTHLY
+        periodStart: "2026-07-01"
+        periodEnd: "2026-07-31"
+        pdf:
+          {
+            documentId: doc-hv-2026-07,
+            kind: HOUSE_VIEW,
+            fileName: House-View-Monthly-2026-07.pdf,
+            mediaType: application/pdf,
+            sizeBytes: 2411724,
+          }
+        strategies:
+          - id: s1
+            name: "AI Capex Cycle: Semiconductor Equipment และ Memory Upcycle ยังไม่จบ — Supply Tight ลากยาวถึงปี 2028"
+            category: HOT_ISSUE
+            rationale: Micron เซ็น SCA ครบ 16 ฉบับ ขณะที่ supply ยังตึงถึงปี 2028 — จังหวะนี้คือ valuation reset ไม่ใช่จุดจบ cycle
+          - id: s2
+            name: "Inflation Inflection: Fed มีโอกาส 'คงดอกเบี้ย' มากกว่า 'ขึ้น' — กุญแจอยู่ที่กำไร ไม่ใช่ Yield ต่ำ"
+            category: HOT_ISSUE
+            rationale: Core CPI ต่ำกว่าคาด 3 เดือนติด ตลาดยังไม่ price in โอกาสที่ Fed หยุดรอแทนที่จะขึ้น
+      - id: hv-2026-w26
+        period: WEEKLY
+        periodStart: "2026-06-22"
+        periodEnd: "2026-06-26"
+        pdf:
+          {
+            documentId: doc-hv-2026-w26,
+            kind: HOUSE_VIEW,
+            fileName: House-View-Weekly-2026-06-22.pdf,
+            mediaType: application/pdf,
+            sizeBytes: 1048576,
+          }
+        strategies:
+          - id: s5
+            name: "Fed ยุค Warsh: Bear Flattening ชัดขึ้น กับ Playbook ตราสารหนี้และพอร์ตการลงทุน"
+            category: HOT_ISSUE
+            rationale: เมื่อเฟดส่งสัญญาณขึ้นดอกเบี้ยลายปี Bear Flattening ยิ่งชัด — ลด duration ยาว เพิ่ม floating rate
+
+strategyDetail:
+  summary: Article s1
+  value:
+    id: s1
+    name: "AI Capex Cycle: Semiconductor Equipment และ Memory Upcycle ยังไม่จบ — Supply Tight ลากยาวถึงปี 2028"
+    category: HOT_ISSUE
+    editionId: hv-2026-07
+    period: MONTHLY
+    publishedDate: "2026-07-01"
+    subtitle: บทวิเคราะห์ประเด็นร้อนประจำเดือน กรกฎาคม 2569
+    aiSummary: Memory shortage ที่ลากยาวถึงปี 2028 ประกอบกับ Micron SCA 16 ฉบับที่สร้าง margin floor สูงกว่า peak cycle เดิม ทำให้ risk/reward ของกลุ่ม Semiconductor และ Memory Equipment กลับมาน่าสนใจหลังปรับฐาน
+    sections:
+      - heading: "Memory Upcycle ยังไม่จบ: Valuation Reset คือโอกาส ไม่ใช่สัญญาณ End-of-Cycle"
+        content: ในเดือนกรกฎาคม 2569 ภาพการลงทุนในกลุ่ม Semiconductor และ Memory ยังคงน่าสนใจอย่างมีนัยสำคัญ โดย Yuanta CIO มองว่าการปรับฐานของหุ้น memory ล่าสุดเป็น valuation reset มากกว่าสัญญาณจบ cycle
+        imageUrl: https://files.example.com/insights/s1-profitability.svg
+      - heading: "Revenue Growth by Segment / Technology: อุปสงค์กระจายตัวกว้างกว่าที่ตลาดคาด"
+        content: แรงหนุนหลักยังคงมาจากกลุ่ม HBM ที่ demand จาก AI accelerator เติบโตก้าวกระโดด ขณะที่ DRAM commodity และ NAND เริ่มฟื้นตัวตามหลัง supply ที่ตึงตัวต่อเนื่อง
+        imageUrl: https://files.example.com/insights/s1-revenue-growth.svg
+    analystIds: [a01, a02, a03]
+    relatedProducts:
+      - { type: STRUCTURED_PRODUCT, id: ko-wmt }
+      - { type: FIXED_INCOME_BOND, id: mqdc482b-0 }
+      - { type: FUND, id: mf-ugisfx-n }
+
+researchCategories:
+  summary: Research categories (first 4 of 21)
+  value:
+    data:
+      - { id: wealth-designs-daily, name: Wealth Designs Daily }
+      - { id: derivative, name: Derivative }
+      - { id: stock-report, name: บทวิเคราะห์หุ้นรายตัว }
+      - { id: wealth-signal, name: Wealth Signal }
+
+researchReports:
+  summary: Reports for 2026-08-03
+  value:
+    data:
+      - id: r24
+        publishedDate: "2026-08-03"
+        categoryId: stock-report
+        categoryName: บทวิเคราะห์หุ้นรายตัว
+        title: "BDMS - Maintain BUY, TP 185 บาท: Medical Tourism Recovery Supports 2H26 Growth"
+        symbols: [BDMS]
+        pdf:
+          {
+            documentId: doc-r24,
+            kind: RESEARCH_REPORT,
+            fileName: BDMS-2026-08-03.pdf,
+            mediaType: application/pdf,
+            sizeBytes: 612352,
+          }
+      - id: r01
+        publishedDate: "2026-08-03"
+        categoryId: derivative
+        categoryName: Derivative
+        title: DERIVATIVES - AFTERNOON
+        symbols: []
+        pdf:
+          {
+            documentId: doc-r01,
+            kind: RESEARCH_REPORT,
+            fileName: DERIVATIVES-AFTERNOON-2026-08-03.pdf,
+            mediaType: application/pdf,
+            sizeBytes: 284672,
+          }
+    page:
+      nextCursor: eyJpZCI6InIwMSJ9
+      total: 25
+
+analysts:
+  summary: Analyst directory
+  value:
+    data:
+      - id: a01
+        name: ธนกร ศิริวัฒน์
+        title: หัวหน้าฝ่ายวิเคราะห์หลักทรัพย์
+        photoUrl: https://files.example.com/avatars/analyst-01.jpg
+      - id: a02
+        name: ปิยะ เจริญสุข
+        title: นักกลยุทธ์การลงทุน และนักวิเคราะห์ปัจจัยพื้นฐาน กลุ่มธนาคารและอสังหาริมทรัพย์
+        photoUrl: https://files.example.com/avatars/analyst-02.jpg
+      - id: a03
+        name: วรากร ทองสุข
+        title: นักวิเคราะห์ปัจจัยทางเทคนิค
+        photoUrl: https://files.example.com/avatars/analyst-03.jpg
+
+fundInsights:
+  summary: Page 1 (8 per page)
+  value:
+    data:
+      - id: ins-1
+        strategyId: s26
+        title: "Buy List ประจำสัปดาห์: อาศัยจังหวะตลาด ผันผวนทยอยลงทุน Core และ Satellite Portfolio"
+        publishedDate: "2026-08-02"
+        recommendedFunds:
+          - { fundId: mf-ugisfx-n, symbol: UGISFX-N }
+    page:
+      nextCursor: null
+      total: 80

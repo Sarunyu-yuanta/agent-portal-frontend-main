@@ -1,0 +1,137 @@
+# Upstream schemas — Calendar feed (read-only): corporate actions & product events,
+# desk events, market holidays. Note reminders come from the Notes API.
+
+LabelValue:
+  type: object
+  required: [label, value]
+  properties:
+    label:
+      type: string
+    value:
+      type: string
+      description: Display text. The record sheet shows it as-is and does no maths on it.
+
+CalendarAssetClass:
+  type: string
+  enum: [EQUITY, FIXED_INCOME, STRUCTURED_NOTE, MUTUAL_FUND]
+
+CorporateActionItem:
+  type: object
+  description: |
+    One corporate action (SET X-sign) or product event on a day. Unknown `kind`s are
+    shown and get their own filter entry, so new kinds are not a breaking change.
+  required: [id, date, assetClass, kind, symbol, name, detail, product, record, clientIds]
+  properties:
+    id:
+      type: string
+      description: Stable across calls (the Command Center remembers hidden items by id).
+      example: ca-20261210-XD-PTT
+    date:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    assetClass:
+      $ref: "#/CalendarAssetClass"
+    kind:
+      type: string
+      description: |
+        EQUITY: SET sign `XD`, `XR`, `XW`, `XT`, `XM`, `XN`, `XE`, `XB`, `XI`.
+        Products: `FI-COUPON`, `FI-TRADE-CLOSE`, `FI-MATURITY`, `SN-SUB-CLOSE`, `SN-KO-OBS`,
+        `SN-COUPON`, `SN-MATURITY`, `MF-IPO-CLOSE`, `MF-DIVIDEND`.
+      example: XD
+    symbol:
+      type: string
+      example: PTT
+    name:
+      type: [string, "null"]
+      example: PTT PUBLIC COMPANY LIMITED
+    detail:
+      type: [string, "null"]
+      description: One-line summary under the title.
+      example: THB 2.50 per share
+    product:
+      description: Product page the detail links to. Null for listed stocks.
+      oneOf:
+        - $ref: "./catalog.yaml#/ProductRef"
+        - type: "null"
+    record:
+      type: array
+      description: The record sheet — rows of label/value cells. Labels depend on `kind`.
+      items:
+        type: array
+        items:
+          $ref: "#/LabelValue"
+    clientIds:
+      type: array
+      description: Clients **in the signed-in IC's book** who hold the security/product. Computed per IC.
+      items:
+        type: string
+
+CorporateActionList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/CorporateActionItem"
+
+MarketEvent:
+  type: object
+  description: Desk or campaign event (seminar, promotion, briefing). All-day; a time lives in `detail`.
+  required: [id, date, category, title, detail, facts, clientIds]
+  properties:
+    id:
+      type: string
+      example: ev-20261203-set-outlook
+    date:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    category:
+      type: string
+      description: "Known: `SEMINAR`, `PROMOTION`, `QUARTERLY_BRIEFING`. Unknown values are shown under their code."
+      example: SEMINAR
+    title:
+      type: string
+    detail:
+      type: [string, "null"]
+    facts:
+      type: array
+      items:
+        $ref: "#/LabelValue"
+    clientIds:
+      type: array
+      description: Clients in the IC's book the event concerns (invited, registered).
+      items:
+        type: string
+
+MarketEventList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/MarketEvent"
+
+MarketHoliday:
+  type: object
+  required: [date, name, market, substitute]
+  properties:
+    date:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    name:
+      type: string
+      example: วันพ่อแห่งชาติ
+    market:
+      type: string
+      enum: [SET, BANK]
+    substitute:
+      type: boolean
+      description: A substitute day for a holiday that fell on a weekend (today computed in the browser).
+
+MarketHolidayList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/MarketHoliday"

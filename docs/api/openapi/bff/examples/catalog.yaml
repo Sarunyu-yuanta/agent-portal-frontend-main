@@ -1,0 +1,320 @@
+# Named examples — BFF Product Catalog aggregates (built from upstream/examples/catalog.yaml).
+
+rankingGroupViews:
+  summary: Rankings with booking fill
+  value:
+    data:
+      - category: STOCK
+        measure: SALES
+        items:
+          - rank: 1
+            target:
+              type: SECURITY
+              id: BBL
+            title: BBL
+            subtitle: BANGKOK BANK PUBLIC COMPANY LIMITED
+            sales:
+              amount: "518000000.00"
+              currency: THB
+            orderCount: 3142
+            salesChangePct: 21.3
+            highlight: true
+            cioView: true
+            fill: null
+        asOf: "2026-12-14T02:00:00Z"
+      - category: GLOBAL_STRUCTURED
+        measure: FILL
+        items:
+          - rank: 1
+            target:
+              type: STRUCTURED_PRODUCT
+              id: ko-wmt
+            title: KO - WMT
+            subtitle: Global FCN
+            sales: null
+            orderCount: null
+            salesChangePct: null
+            highlight: true
+            cioView: false
+            fill:
+              booked: 75000
+              target: 100000
+              currency: USD
+              pct: 75
+        asOf: "2026-12-14T02:00:00Z"
+topIdeaView:
+  summary: Top Idea page
+  value:
+    idea:
+      ideaId: energy
+      sector: Energy
+      theme: สงครามน้ำมันแพง
+      subtitle: หุ้นพลังงานได้ประโยชน์จากราคาน้ำมันที่สูงขึ้น
+      maxCouponPa: 30.5
+      productIds:
+        - ko-wmt
+        - sp-msft-orcl
+      updatedAt: "2026-12-14T02:00:00Z"
+    products:
+      - productId: ko-wmt
+        desk: GLOBAL_STRUCTURED
+        productName: Global FCN
+        productType: Yield Enhancement
+        theme: null
+        underlyings:
+          - ticker: KO US
+            name: The Coca-Cola Company
+            sector: Consumer Staples
+            logoUrl: /logos/ko.png
+          - ticker: WMT US
+            name: Walmart Inc.
+            sector: Consumer Staples
+            logoUrl: /logos/wmt.png
+        issuer: Nomura
+        couponPa: 28.33
+        couponFrequencyMonths: 3
+        tenorMonths: 6
+        koType: null
+        koPct: 100
+        strikePct: 80
+        kiPct: 60
+        currency: USD
+        minInvestment:
+          amount: "10000.00"
+          currency: USD
+        notional:
+          amount: "100000.00"
+          currency: USD
+        offerDate: "2026-12-18"
+        status: OPEN
+        tags:
+          - ALMOST_FULL
+          - PRINCIPAL_PROTECTED
+        updatedAt: "2026-12-14T02:00:00Z"
+    unavailable: []
+investmentSolutionView:
+  summary: Investment Solution page
+  value:
+    solution:
+      solutionId: high-conviction
+      name: High Conviction
+      description: FCN on the house's highest-conviction names.
+      heroImageUrl: /images/solutions/high-conviction.jpg
+      couponRange:
+        min: 35
+        max: 40
+      tenorMonths: 6
+      productIds:
+        - ko-wmt
+      updatedAt: "2026-12-14T02:00:00Z"
+    products:
+      - productId: ko-wmt
+        desk: GLOBAL_STRUCTURED
+        productName: Global FCN
+        productType: Yield Enhancement
+        theme: null
+        underlyings:
+          - ticker: KO US
+            name: The Coca-Cola Company
+            sector: Consumer Staples
+            logoUrl: /logos/ko.png
+          - ticker: WMT US
+            name: Walmart Inc.
+            sector: Consumer Staples
+            logoUrl: /logos/wmt.png
+        issuer: Nomura
+        couponPa: 28.33
+        couponFrequencyMonths: 3
+        tenorMonths: 6
+        koType: null
+        koPct: 100
+        strikePct: 80
+        kiPct: 60
+        currency: USD
+        minInvestment:
+          amount: "10000.00"
+          currency: USD
+        notional:
+          amount: "100000.00"
+          currency: USD
+        offerDate: "2026-12-18"
+        status: OPEN
+        tags:
+          - ALMOST_FULL
+          - PRINCIPAL_PROTECTED
+        updatedAt: "2026-12-14T02:00:00Z"
+    unavailable: []
+fixedIncomeIssuerView:
+  summary: Company page
+  value:
+    issuer:
+      issuerId: mqdc
+      shortName: MQDC
+      fullName: บริษัท แมกโนเลีย ควอลิตี้ ดีเวล็อปเม้นต์ คอร์ปอเรชั่น จำกัด
+      logoUrl: /bond-logos/fi-1.jpg
+      description: Property developer.
+      offerTypes:
+        - PO
+        - HNW
+      minSubscription:
+        amount: "100000.00"
+        currency: THB
+      subscriptionIncrement:
+        amount: "100000.00"
+        currency: THB
+      updatedAt: "2026-12-14T02:00:00Z"
+    primaryBonds:
+      - bondId: mqdc482b-0
+        productId: fi-mqdc482b-0
+        symbol: MQDC482B
+        issuerId: mqdc
+        issuerName: บริษัท แมกโนเลีย ควอลิตี้ ดีเวล็อปเม้นต์ คอร์ปอเรชั่น จำกัด
+        logoUrl: /bond-logos/fi-1.jpg
+        market: PRIMARY
+        status: OPEN
+        ytmPct: 6.75
+        couponPct: 5.14
+        couponFrequencyMonths: 3
+        maturityDate: "2029-02-10"
+        issuerRating:
+          rating: BBB+
+          outlook: STABLE
+        bondRating:
+          rating: AA+
+          outlook: null
+        riskLevel: 5
+        secured: true
+        offerTypes:
+          - PO
+          - HNW
+        subscription:
+          start: "2026-03-16"
+          end: "2026-03-18"
+        documents:
+          - {
+              documentId: doc-mqdc482b-factsheet,
+              kind: FACTSHEET,
+              fileName: MQDC482B-Factsheet.pdf,
+              mediaType: application/pdf,
+              sizeBytes: 402432,
+            }
+          - {
+              documentId: doc-mqdc482b-presentation,
+              kind: PRESENTATION,
+              fileName: MQDC482B-Presentation.pdf,
+              mediaType: application/pdf,
+              sizeBytes: 1835008,
+            }
+        updatedAt: "2026-12-14T02:00:00Z"
+    secondaryBonds: []
+    unavailable: []
+globalBondIssuerView:
+  summary: Issuer page
+  value:
+    issuer:
+      issuerId: apple
+      name: Apple Overseas Bonds
+      fullName: Apple Inc.
+      ticker: AAPL
+      logoUrl: /logos/aapl.png
+      heroImageUrl: null
+      currency: USD
+      description: Apple Inc. senior unsecured notes.
+      ratings:
+        sp: AA+
+        moodys: Aaa
+        fitch: AAA
+      couponRange:
+        min: 1.4
+        max: 4.7
+      yieldRange:
+        min: 2
+        max: 4.7
+      maturityYears:
+        from: 2026
+        to: 2041
+      recommended: true
+      updatedAt: "2026-12-14T02:00:00Z"
+    bonds:
+      - bondId: a1
+        productId: gb-a1
+        name: AAPL 1 3/8 05/05/26
+        issuerId: apple
+        logoUrl: /logos/aapl.png
+        isin: US037833CF61
+        currency: USD
+        couponPct: 1.375
+        price: "98.4500"
+        yieldPct: 2.05
+        maturityDate: "2026-05-05"
+        durationYears: 1.7
+        topPick: true
+        updatedAt: "2026-12-14T02:00:00Z"
+    recommendedIssuers: []
+    unavailable: []
+fundThemeView:
+  summary: Fund theme page
+  value:
+    theme:
+      themeId: ai-chips
+      title: AI & ชิป
+      heroTitle: Semiconductor & Memory
+      description: Funds riding the AI and semiconductor cycle.
+      iconUrl: null
+      fundIds:
+        - mf-ugisfx-n
+    funds:
+      - fundId: mf-ugisfx-n
+        productId: fund-UGISFX-N
+        symbol: UGISFX-N
+        name: UOB Global Income Strategic FX Fund
+        riskLevel: "4"
+        nav: "10.3208"
+        currency: THB
+        navDate: "2026-12-11"
+        navChange: "0.0548"
+        navChangePct: 0.53
+        return1yPct: 6.47
+        sparkline:
+          - 9.69
+          - 9.81
+          - 9.95
+          - 10.02
+          - 10.11
+          - 10.3208
+        tags:
+          - PICK
+        category: GLOBAL_FIXED_INCOME
+        taxSavingType: null
+        dividendPolicy: PAY
+        investmentStyle: ACTIVE
+        amc:
+          amcId: uobam
+          name: UOBAM
+    unavailable: []
+relatedProductsView:
+  summary: Related products resolved
+  value:
+    symbol: CPALL
+    drs: []
+    futures:
+      - symbol: CPALLZ26
+        initialMargin:
+          amount: "1515.00"
+          currency: THB
+        lastPrice: "50.60"
+        change: "-0.40"
+        changePct: -0.78
+        lastTradingDay: "2026-12-29"
+        open: "51.00"
+        high: "51.20"
+        low: "50.40"
+        volume: 18420
+        openInterest: 96320
+        settlementPrice: null
+    structuredProducts: []
+    fixedIncomeBonds: []
+    globalBonds: []
+    funds: []
+    asOf: "2026-12-14T03:30:12Z"
+    unavailable: []

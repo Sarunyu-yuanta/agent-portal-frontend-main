@@ -1,0 +1,690 @@
+# Upstream schemas — Clients, KYC, Portfolio, Call logs (Backend → BFF)
+# Fields marked `x-pii: true` are personal data: send only when listed here,
+# and never log them. See docs/api/conventions.md §8 (PII).
+
+# ── Enums ────────────────────────────────────────────────────────────────────
+
+ClientSegment:
+  type: string
+  description: Wealth band the client is filed under.
+  enum: [HNW, UHNW]
+
+MembershipTier:
+  type: string
+  enum: [MEMBER, BRONZE, SILVER, GOLD, PLATINUM, ELITE, PRESTIGE, SIGNATURE]
+
+AccountStatus:
+  type: string
+  description: |
+    Standing of the client's account. OPEN QUESTION Q-CL-03: confirm the real
+    status list and its meaning with the backend.
+  enum: [ACTIVE, RESTRICTED, ON_HOLD, PENDING]
+
+RiskProfile:
+  type: object
+  description: |
+    Suitability result. OPEN QUESTION Q-CL-02: the portal shows 3 buckets
+    (Conservative / Moderate / Aggressive) while SEC suitability uses levels;
+    the backend sends the source level and the BFF maps it.
+  required: [level, name]
+  properties:
+    level:
+      type: integer
+      minimum: 1
+      maximum: 8
+      example: 4
+    name:
+      type: string
+      example: High
+    assessedOn:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    expiresOn:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+
+AssetClass:
+  type: string
+  description: |
+    FIXED_INCOME = Thai bonds/debentures; GLOBAL_BOND = foreign-currency bonds (Client Hub
+    "Foreign Bond" column, Q-CL-07).
+  enum:
+    [
+      THAI_EQUITY,
+      GLOBAL_EQUITY,
+      MUTUAL_FUND,
+      FIXED_INCOME,
+      GLOBAL_BOND,
+      STRUCTURED_PRODUCT,
+      DERIVATIVES,
+      CASH,
+      OTHER,
+    ]
+
+KycStatus:
+  type: string
+  enum: [APPROVED, IN_REVIEW, PENDING_DOCUMENTS, REJECTED, EXPIRED]
+
+KycRiskRating:
+  type: string
+  description: AML/KYC risk rating (not the investment risk profile).
+  enum: [LOW, MEDIUM, HIGH]
+
+FormType:
+  type: string
+  enum:
+    [
+      WEALTH_DECLARATION,
+      FATCA_CRS,
+      W8BEN,
+      KNOWLEDGE_ASSESSMENT,
+      BOND_KNOWLEDGE_TEST,
+      SUITABILITY_TEST,
+    ]
+
+FormStatus:
+  type: string
+  enum: [COMPLETED, PENDING, NOT_STARTED, DUE_SOON, EXPIRED]
+
+# ── Client ───────────────────────────────────────────────────────────────────
+
+ClientSummary:
+  type: object
+  description: One client in the IC's book — the list row and the header of a client's page.
+  required:
+    [
+      clientId,
+      displayName,
+      segment,
+      membershipTier,
+      accountStatus,
+      riskProfile,
+      aum,
+      cashBalance,
+      plYtdPct,
+      asOf,
+    ]
+  properties:
+    clientId:
+      type: string
+      example: "110001"
+    displayName:
+      type: string
+      x-pii: true
+      example: Thanakorn Wattana
+    displayNameTh:
+      type: [string, "null"]
+      x-pii: true
+      example: ธนากร วัฒนา
+    segment:
+      $ref: "#/ClientSegment"
+    membershipTier:
+      $ref: "#/MembershipTier"
+    accountStatus:
+      $ref: "#/AccountStatus"
+    riskProfile:
+      $ref: "#/RiskProfile"
+    aum:
+      description: Assets under management, THB.
+      allOf:
+        - $ref: "../../common/schemas.yaml#/Money"
+    cashBalance:
+      description: Idle cash across the client's accounts, THB.
+      allOf:
+        - $ref: "../../common/schemas.yaml#/Money"
+    plYtdPct:
+      description: Year-to-date P/L, percent.
+      allOf:
+        - $ref: "../../common/schemas.yaml#/Percent"
+    plYtd:
+      description: Year-to-date P/L amount, THB.
+      allOf:
+        - $ref: "../../common/schemas.yaml#/Money"
+    totalLiabilities:
+      description: Total liabilities, THB (Client Hub "Liabilities" column).
+      allOf:
+        - $ref: "../../common/schemas.yaml#/Money"
+    advisoryAccounts:
+      type: object
+      properties:
+        robo:
+          type: boolean
+          description: Has an open Robo Advisory account.
+        definit:
+          type: boolean
+          description: Has an open Definit account.
+    allocation:
+      description: Present only when requested with `include=allocation`.
+      $ref: "#/Allocation"
+    lastContactAt:
+      description: Last logged contact with the client (call, meeting). Null if never.
+      oneOf:
+        - $ref: "../../common/schemas.yaml#/Timestamp"
+        - type: "null"
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+    contact:
+      description: Present only when requested with `include=contact`.
+      $ref: "#/ClientContact"
+
+ClientPage:
+  type: object
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/ClientSummary"
+    page:
+      $ref: "../../common/schemas.yaml#/PageInfo"
+
+ClientProfile:
+  type: object
+  description: Contact and personal details of one client (KYC tab, order documents).
+  required: [clientId, nameEn, nameTh, primaryAccountNo, relationshipSince]
+  properties:
+    clientId:
+      type: string
+      example: "110001"
+    primaryAccountNo:
+      type: string
+      description: Trading account orders are booked under (not the client id).
+      example: "11000122"
+    nameEn:
+      type: string
+      x-pii: true
+      example: Thanakorn Wattana
+    nameTh:
+      type: string
+      x-pii: true
+      example: ธนากร วัฒนา
+    phone:
+      type: string
+      x-pii: true
+      description: E.164 format.
+      example: "+66000000002"
+    email:
+      type: [string, "null"]
+      format: email
+      x-pii: true
+      example: client@example.com
+    lineId:
+      type: [string, "null"]
+      x-pii: true
+    birthDate:
+      x-pii: true
+      allOf:
+        - $ref: "../../common/schemas.yaml#/BusinessDate"
+    nationality:
+      type: string
+      description: ISO 3166-1 alpha-2.
+      example: TH
+    address:
+      type: object
+      x-pii: true
+      required: [formatted]
+      properties:
+        formatted:
+          type: string
+          description: Full address as one printable line.
+          example: 99/1 Example Road, Bang Na, Bangkok 10260
+        province:
+          type: string
+        postalCode:
+          type: string
+        country:
+          type: string
+          example: TH
+    occupation:
+      type: [string, "null"]
+    employer:
+      type: [string, "null"]
+    relationshipSince:
+      description: Date the client relationship (first account) was opened.
+      allOf:
+        - $ref: "../../common/schemas.yaml#/BusinessDate"
+    referredBy:
+      type: [string, "null"]
+    familyMembers:
+      type: array
+      x-pii: true
+      items:
+        type: object
+        required: [relation, name]
+        properties:
+          relation:
+            type: string
+            example: SPOUSE
+          name:
+            type: string
+
+# ── KYC ──────────────────────────────────────────────────────────────────────
+
+Kyc:
+  type: object
+  required: [clientId, status, riskRating, nextReviewDue, forms]
+  properties:
+    clientId:
+      type: string
+      example: "110001"
+    status:
+      $ref: "#/KycStatus"
+    riskRating:
+      $ref: "#/KycRiskRating"
+    lastReviewedOn:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    nextReviewDue:
+      description: Date the KYC must be renewed by. The UI computes "expires in N days" itself.
+      allOf:
+        - $ref: "../../common/schemas.yaml#/BusinessDate"
+    wealthLevel:
+      type: [string, "null"]
+      description: Declared wealth band (to be agreed).
+    forms:
+      type: array
+      items:
+        $ref: "#/ImportantForm"
+
+ImportantForm:
+  type: object
+  required: [formType, status]
+  properties:
+    formType:
+      $ref: "#/FormType"
+    status:
+      $ref: "#/FormStatus"
+    updatedAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+    expiresOn:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+
+KycDueItem:
+  type: object
+  required: [clientId, status, nextReviewDue]
+  properties:
+    clientId:
+      type: string
+      example: "110005"
+    status:
+      $ref: "#/KycStatus"
+    riskRating:
+      $ref: "#/KycRiskRating"
+    nextReviewDue:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+
+KycDuePage:
+  type: object
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/KycDueItem"
+    page:
+      $ref: "../../common/schemas.yaml#/PageInfo"
+
+# ── Portfolio ────────────────────────────────────────────────────────────────
+
+PortfolioSummary:
+  type: object
+  required: [clientId, netAssetValue, cashBalance, totalLiabilities, asOf]
+  properties:
+    clientId:
+      type: string
+    netAssetValue:
+      $ref: "../../common/schemas.yaml#/Money"
+    change:
+      type: object
+      description: Change since the previous business day.
+      properties:
+        amount:
+          $ref: "../../common/schemas.yaml#/Money"
+        percent:
+          $ref: "../../common/schemas.yaml#/Percent"
+    availableCreditLine:
+      $ref: "../../common/schemas.yaml#/Money"
+    cashBalance:
+      $ref: "../../common/schemas.yaml#/Money"
+    totalLiabilities:
+      $ref: "../../common/schemas.yaml#/Money"
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+Allocation:
+  type: object
+  required: [clientId, totalValue, slices, asOf]
+  properties:
+    clientId:
+      type: string
+    totalValue:
+      $ref: "../../common/schemas.yaml#/Money"
+    slices:
+      type: array
+      items:
+        type: object
+        required: [assetClass, marketValue, percent]
+        properties:
+          assetClass:
+            $ref: "#/AssetClass"
+          marketValue:
+            $ref: "../../common/schemas.yaml#/Money"
+          percent:
+            $ref: "../../common/schemas.yaml#/Percent"
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+Account:
+  type: object
+  required: [accountNo, accountType, name, marketValue]
+  properties:
+    accountNo:
+      type: string
+      example: "11000122"
+    accountType:
+      type: string
+      description: OPEN QUESTION Q-CL-05 — confirm the account type list.
+      enum:
+        [
+          CASH,
+          CASH_BALANCE,
+          CREDIT_BALANCE,
+          DERIVATIVES,
+          MUTUAL_FUND,
+          BOND,
+          GLOBAL_EQUITY,
+          STRUCTURED_PRODUCT,
+        ]
+    name:
+      type: string
+      example: Cash Balance
+    marketValue:
+      $ref: "../../common/schemas.yaml#/Money"
+    change:
+      type: object
+      properties:
+        amount:
+          $ref: "../../common/schemas.yaml#/Money"
+        percent:
+          $ref: "../../common/schemas.yaml#/Percent"
+    averageYieldPct:
+      description: Bond / fixed-income accounts only.
+      allOf:
+        - $ref: "../../common/schemas.yaml#/Percent"
+
+AccountList:
+  type: object
+  required: [data, asOf]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/Account"
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+Holding:
+  type: object
+  description: |
+    One position. Values are in THB; foreign positions also carry `currency`
+    and `fxRate`. Exactly one of `bond`, `fund`, `derivative` is set when the
+    asset class needs it.
+  required: [holdingId, accountNo, assetClass, symbol, name, quantity, marketValue]
+  properties:
+    holdingId:
+      type: string
+    accountNo:
+      type: string
+      example: "11000122"
+    assetClass:
+      $ref: "#/AssetClass"
+    symbol:
+      type: string
+      example: AAPL
+    name:
+      type: string
+      example: Apple Inc.
+    quantity:
+      description: Shares, units or contracts.
+      allOf:
+        - $ref: "../../common/schemas.yaml#/Decimal"
+    averageCost:
+      description: Average cost per unit, in the instrument currency.
+      allOf:
+        - $ref: "../../common/schemas.yaml#/Money"
+    marketPrice:
+      description: Last price per unit, in the instrument currency.
+      allOf:
+        - $ref: "../../common/schemas.yaml#/Money"
+    marketValue:
+      description: Market value, THB.
+      allOf:
+        - $ref: "../../common/schemas.yaml#/Money"
+    unrealizedPl:
+      description: Unrealized P/L, THB.
+      allOf:
+        - $ref: "../../common/schemas.yaml#/Money"
+    unrealizedPlPct:
+      $ref: "../../common/schemas.yaml#/Percent"
+    isCollateral:
+      type: boolean
+      default: false
+    fx:
+      type: object
+      description: Foreign holdings only.
+      required: [currency, rate]
+      properties:
+        currency:
+          $ref: "../../common/schemas.yaml#/CurrencyCode"
+        rate:
+          $ref: "../../common/schemas.yaml#/Decimal"
+    bond:
+      type: object
+      required: [parValuePerUnit, couponRatePct, maturityDate]
+      properties:
+        parValuePerUnit:
+          $ref: "../../common/schemas.yaml#/Decimal"
+        couponRatePct:
+          $ref: "../../common/schemas.yaml#/Percent"
+        maturityDate:
+          $ref: "../../common/schemas.yaml#/BusinessDate"
+        ytmPct:
+          $ref: "../../common/schemas.yaml#/Percent"
+        accruedInterest:
+          $ref: "../../common/schemas.yaml#/Money"
+    fund:
+      type: object
+      required: [nav, navDate]
+      properties:
+        nav:
+          $ref: "../../common/schemas.yaml#/Decimal"
+        navDate:
+          $ref: "../../common/schemas.yaml#/BusinessDate"
+    derivative:
+      type: object
+      required: [side, multiplier]
+      properties:
+        side:
+          type: string
+          enum: [LONG, SHORT]
+        multiplier:
+          $ref: "../../common/schemas.yaml#/Decimal"
+        settlementPrice:
+          $ref: "../../common/schemas.yaml#/Decimal"
+
+HoldingList:
+  type: object
+  required: [data, asOf]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/Holding"
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+Liabilities:
+  type: object
+  required: [clientId, total, categories, asOf]
+  properties:
+    clientId:
+      type: string
+    total:
+      $ref: "../../common/schemas.yaml#/Money"
+    categories:
+      type: array
+      items:
+        type: object
+        required: [category, amount, items]
+        properties:
+          category:
+            type: string
+            description: OPEN QUESTION Q-CL-06 — confirm categories (screen shows debt, payable, receivable, short sell).
+            enum: [DEBT, PAYABLE, RECEIVABLE, SHORT_SELL]
+          amount:
+            $ref: "../../common/schemas.yaml#/Money"
+          items:
+            type: array
+            items:
+              type: object
+              required: [description, amount]
+              properties:
+                description:
+                  type: string
+                  example: Margin loan
+                amount:
+                  $ref: "../../common/schemas.yaml#/Money"
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+ProductHolding:
+  type: object
+  description: One product held across the IC's whole book (Client Hub "Product" tab drawer).
+  required: [symbol, name, assetClass, clientCount, totalMarketValue, holders]
+  properties:
+    symbol:
+      type: string
+      example: PTT
+    name:
+      type: string
+      example: PTT Public Company Limited
+    assetClass:
+      $ref: "#/AssetClass"
+    clientCount:
+      type: integer
+      example: 6
+    totalMarketValue:
+      $ref: "../../common/schemas.yaml#/Money"
+    holders:
+      type: array
+      items:
+        type: object
+        required: [clientId, marketValue, portfolioPct]
+        properties:
+          clientId:
+            type: string
+          marketValue:
+            $ref: "../../common/schemas.yaml#/Money"
+          portfolioPct:
+            description: Share of that client's portfolio.
+            allOf:
+              - $ref: "../../common/schemas.yaml#/Percent"
+
+ProductHoldingPage:
+  type: object
+  required: [data, page, asOf]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/ProductHolding"
+    page:
+      $ref: "../../common/schemas.yaml#/PageInfo"
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+# ── Call logs ────────────────────────────────────────────────────────────────
+
+CallLog:
+  type: object
+  required: [callId, clientId, startedAt, durationSeconds, direction]
+  properties:
+    callId:
+      type: string
+    clientId:
+      type: string
+      example: "110001"
+    startedAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+    durationSeconds:
+      type: integer
+      minimum: 0
+      example: 1080
+    direction:
+      type: string
+      enum: [INBOUND, OUTBOUND]
+    summary:
+      type: [string, "null"]
+      description: Call summary (manual or Voice AI). May contain client details — treat as PII.
+      x-pii: true
+
+CallLogPage:
+  type: object
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/CallLog"
+    page:
+      $ref: "../../common/schemas.yaml#/PageInfo"
+
+ClientContact:
+  type: object
+  description: What the portal shows next to a client's name in lists (holder contact sheet, order rows).
+  required: [primaryAccountNo, phone, email, lineId]
+  properties:
+    primaryAccountNo:
+      type: string
+      example: "11000122"
+    phone:
+      type: string
+      x-pii: true
+      example: "+66000000002"
+    email:
+      type: [string, "null"]
+      format: email
+      x-pii: true
+    lineId:
+      type: [string, "null"]
+      x-pii: true
+
+ClientActivityType:
+  type: string
+  enum:
+    [CALL, MEETING, PROPOSAL_SENT, ORDER, KYC_REMINDER, COMPLIANCE_ALERT, PORTFOLIO_REVIEW, OTHER]
+
+ClientActivity:
+  type: object
+  description: One entry in the client's Recent Activity timeline (Client 360 → Overview).
+  required: [activityId, type, title, occurredAt]
+  properties:
+    activityId:
+      type: string
+      example: act-c-0091
+    type:
+      $ref: "#/ClientActivityType"
+    title:
+      type: string
+      example: Called — discussed Q2 portfolio
+    description:
+      type: [string, "null"]
+      x-pii: true
+    occurredAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+
+ClientActivityList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/ClientActivity"

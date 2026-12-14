@@ -1,0 +1,149 @@
+# Upstream paths — Calendar feed (read-only).
+
+corporateActions:
+  get:
+    tags:
+      - Calendar
+    operationId: listCalendarCorporateActions
+    summary: Corporate actions and product events in a date range
+    description: |-
+      Calendar month grid, `/reminders`, Command Center mini calendar. `clientIds` = holders in the caller's book,
+      so the response is per IC. Replaces `marketFeed(month).corporateActions`. Tier **Daily**.
+      Different from `/v1/securities/{symbol}/corporate-actions` (one stock, no holders) — same source expected (Q-NC-06).
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: from
+        in: query
+        required: true
+        description: First day (inclusive).
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        description: Last day (inclusive). At most 400 days after `from`.
+        schema:
+          type: string
+          format: date
+      - name: assetClass
+        in: query
+        description: Comma-separated `CalendarAssetClass` values.
+        schema:
+          type: string
+      - name: clientId
+        in: query
+        description: Only items this client holds (client Reminders tab).
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/calendar.yaml#/CorporateActionList
+            examples:
+              default:
+                $ref: ../examples/calendar.yaml#/corporateActions
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "403":
+        $ref: ../../common/responses.yaml#/Forbidden
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+marketEvents:
+  get:
+    tags:
+      - Calendar
+    operationId: listMarketEvents
+    summary: Desk / campaign events in a date range
+    description: Seminars, promotions, briefings. `clientIds` limited to the caller's book. Replaces `marketFeed(month).events`. Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: from
+        in: query
+        required: true
+        description: First day (inclusive).
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        description: Last day (inclusive). At most 400 days after `from`.
+        schema:
+          type: string
+          format: date
+      - name: clientId
+        in: query
+        description: Only events that concern this client.
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/calendar.yaml#/MarketEventList
+            examples:
+              default:
+                $ref: ../examples/calendar.yaml#/marketEvents
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "403":
+        $ref: ../../common/responses.yaml#/Forbidden
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+marketHolidays:
+  get:
+    tags:
+      - Calendar
+    operationId: listMarketHolidays
+    summary: SET and bank holidays, including substitute days
+    description: Replaces `src/mocks/market-holidays.json` and the browser's substitute-day rule. Same for every IC. Tier **Yearly** (cache for a day).
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: from
+        in: query
+        required: true
+        description: First day (inclusive).
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        description: Last day (inclusive). At most 400 days after `from`.
+        schema:
+          type: string
+          format: date
+      - name: market
+        in: query
+        description: Omit for both.
+        schema:
+          type: string
+          enum:
+            - SET
+            - BANK
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/calendar.yaml#/MarketHolidayList
+            examples:
+              default:
+                $ref: ../examples/calendar.yaml#/marketHolidays
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError

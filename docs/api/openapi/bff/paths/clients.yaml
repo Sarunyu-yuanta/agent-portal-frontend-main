@@ -1,0 +1,475 @@
+# BFF paths — Clients. Shaped per screen; each lists the upstream calls it makes.
+
+clients:
+  get:
+    tags: [Clients]
+    operationId: listClients
+    summary: Client Hub table, Command Center client card, client pickers
+    description: |
+      Upstream: `GET /v1/clients?include=allocation,contact` (+ `GET /v1/kyc-reviews/due` for `kycNextReviewDue`).
+      Replaces `clientsEndpoint` (src/features/clients/api/clients.api.ts). Tier **Daily**.
+
+      **Returns the IC's whole book** (the BFF follows upstream cursors; `page.nextCursor` is always
+      null, `page.total` = rows). The Client Hub sorts on 14 columns (incl. each asset class), searches,
+      pages (10/25/50) and filters (e.g. Robo / Definit accounts via `advisoryAccounts`) in the browser,
+      and its Product tab and summary cards add up every client — so it needs every row anyway.
+      Cached per IC for the Daily tier. If a book grows past ~2,000 clients this becomes server-side
+      paging (Q-CL-13).
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+    responses:
+      "200":
+        description: The IC's clients.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas.yaml#/ClientList"
+            example:
+              data:
+                - id: "110001"
+                  name: Thanakorn Wattana
+                  nameTh: ธนากร วัฒนา
+                  segment: UHNW
+                  membershipTier: ELITE
+                  accountStatus: ACTIVE
+                  riskProfile: AGGRESSIVE
+                  aumThb: 450000000
+                  cashThb: 81000000
+                  cashIdlePct: 18
+                  plYtdPct: 12.4
+                  plYtdThb: 49644128
+                  liabilitiesThb: 8870000
+                  allocation:
+                    - { assetClass: THAI_EQUITY, valueThb: 126000000, pct: 28 }
+                  advisoryAccounts: { robo: true, definit: false }
+                  kycNextReviewDue: "2027-03-21"
+                  lastContactAt: "2026-12-12T03:30:00Z"
+                  accountNo: "11000122"
+                  phone: "+66000000002"
+                  email: thanakorn.w@example.com
+                  lineId: thanakorn.w
+              page: { nextCursor: null, total: 8 }
+              asOf: "2026-12-13T17:00:00Z"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "503":
+        $ref: "../../common/responses.yaml#/ServiceUnavailable"
+
+clientOverview:
+  get:
+    tags: [Clients]
+    operationId: getClientOverview
+    summary: Full Profile header + Overview tab, in one call
+    description: |
+      Upstream (in parallel): `GET /v1/clients/{id}`, `/profile`, `/kyc`,
+      `/portfolio-summary`, `/allocation`, `/holdings`, `/activities?limit=20`. A failing section is listed
+      in `unavailable` and left out; only a failing `/v1/clients/{id}` fails the call.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/ClientId"
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+    responses:
+      "200":
+        description: The overview.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas.yaml#/ClientOverview"
+            example:
+              client:
+                id: "110001"
+                name: Thanakorn Wattana
+                nameTh: ธนากร วัฒนา
+                segment: UHNW
+                membershipTier: ELITE
+                accountStatus: ACTIVE
+                riskProfile: AGGRESSIVE
+                aumThb: 450000000
+                cashThb: 81000000
+                cashIdlePct: 18
+                plYtdPct: 12.4
+                plYtdThb: 49644128
+                liabilitiesThb: 8870000
+                allocation:
+                  - { assetClass: THAI_EQUITY, valueThb: 126000000, pct: 28 }
+                  - { assetClass: GLOBAL_EQUITY, valueThb: 90000000, pct: 20 }
+                  - { assetClass: CASH, valueThb: 81000000, pct: 18 }
+                  - { assetClass: MUTUAL_FUND, valueThb: 67500000, pct: 15 }
+                  - { assetClass: FIXED_INCOME, valueThb: 54000000, pct: 12 }
+                  - { assetClass: STRUCTURED_PRODUCT, valueThb: 22500000, pct: 5 }
+                  - { assetClass: DERIVATIVES, valueThb: 9000000, pct: 2 }
+                advisoryAccounts: { robo: true, definit: false }
+                kycNextReviewDue: "2027-03-21"
+                lastContactAt: "2026-12-12T03:30:00Z"
+                accountNo: "11000122"
+                phone: "+66000000002"
+                email: thanakorn.w@example.com
+                lineId: thanakorn.w
+              kyc: { status: APPROVED, nextReviewDue: "2027-03-21" }
+              portfolio:
+                netAssetValueThb: 441130000
+                changeThb: 1850000
+                changePct: 0.42
+                availableCreditLineThb: 25000000
+                cashThb: 81000000
+                liabilitiesThb: 8870000
+                asOf: "2026-12-13T17:00:00Z"
+              topHoldings:
+                - {
+                    symbol: YT-IGBOND,
+                    name: IG Corporate Bond Fund,
+                    assetClass: MUTUAL_FUND,
+                    valueThb: 39320750,
+                    unrealizedPlThb: -1979250,
+                    unrealizedPlPct: -4.79,
+                    portfolioPct: 8.74,
+                  }
+                - {
+                    symbol: ABC29DA,
+                    name: ABC Corp 3.50% 2029,
+                    assetClass: FIXED_INCOME,
+                    valueThb: 19840000,
+                    unrealizedPlThb: -160000,
+                    unrealizedPlPct: -0.8,
+                    portfolioPct: 4.41,
+                  }
+                - {
+                    symbol: PTT,
+                    name: PTT Public Company Limited,
+                    assetClass: THAI_EQUITY,
+                    valueThb: 17125000,
+                    unrealizedPlThb: 375000,
+                    unrealizedPlPct: 2.24,
+                    portfolioPct: 3.81,
+                  }
+              recentActivity:
+                - activityId: act-c-0091
+                  type: CALL
+                  title: Called — discussed Q2 portfolio
+                  description: Reviewed tech sector exposure. Client requested FX hedging options.
+                  occurredAt: "2026-12-12T03:30:00Z"
+                - activityId: act-c-0088
+                  type: PROPOSAL_SENT
+                  title: Proposal sent — Structured Note ฿50M
+                  description: null
+                  occurredAt: "2026-12-08T02:00:00Z"
+              unavailable: []
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+      "404":
+        $ref: "../../common/responses.yaml#/NotFound"
+
+clientKyc:
+  get:
+    tags: [Clients]
+    operationId: getClientKycView
+    summary: Full Profile → KYC tab
+    description: Upstream `GET /v1/clients/{id}/profile` + `/kyc` + `/v1/clients/{id}` (risk profile).
+    parameters:
+      - $ref: "../../common/parameters.yaml#/ClientId"
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+    responses:
+      "200":
+        description: KYC tab data.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas.yaml#/ClientKycView"
+            example:
+              profile:
+                accountNo: "11000122"
+                nameEn: Thanakorn Wattana
+                nameTh: ธนากร วัฒนา
+                phone: "+66000000002"
+                email: thanakorn.w@example.com
+                lineId: thanakorn.w
+                birthDate: "1975-03-12"
+                nationality: TH
+                address: 88/12 Sukhumvit 39, Khlong Toei Nuea, Bangkok 10110
+                occupation: CEO
+                employer: Wattana Holdings Co., Ltd.
+                relationshipSince: "2018-01-15"
+                referredBy: Thanawat Boonmee
+                familyMembers:
+                  - { relation: SPOUSE, name: Wanida Wattana }
+                  - { relation: CHILD, name: Natthawut Wattana }
+              kyc:
+                status: APPROVED
+                riskRating: HIGH
+                riskProfile: AGGRESSIVE
+                lastReviewedOn: "2025-03-21"
+                nextReviewDue: "2027-03-21"
+                wealthLevel: null
+              forms:
+                - {
+                    formType: WEALTH_DECLARATION,
+                    status: COMPLETED,
+                    updatedAt: "2024-07-24T03:00:00Z",
+                  }
+                - { formType: FATCA_CRS, status: PENDING, updatedAt: "2024-07-24T03:00:00Z" }
+                - { formType: W8BEN, status: COMPLETED, updatedAt: "2024-07-24T03:00:00Z" }
+                - {
+                    formType: KNOWLEDGE_ASSESSMENT,
+                    status: NOT_STARTED,
+                    updatedAt: "2024-07-24T03:00:00Z",
+                  }
+                - {
+                    formType: BOND_KNOWLEDGE_TEST,
+                    status: NOT_STARTED,
+                    updatedAt: "2024-07-24T03:00:00Z",
+                  }
+                - {
+                    formType: SUITABILITY_TEST,
+                    status: DUE_SOON,
+                    updatedAt: "2024-07-24T03:00:00Z",
+                  }
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+      "404":
+        $ref: "../../common/responses.yaml#/NotFound"
+
+clientAssets:
+  get:
+    tags: [Clients]
+    operationId: getClientAssets
+    summary: Assets tab and Client Hub side panel — summary, liabilities, grouped holdings
+    description: |
+      Upstream: `/portfolio-summary`, `/liabilities`, `/accounts`, `/holdings`. The BFF
+      groups positions by account or by asset class. Replaces `clientAssetAccountsEndpoint`,
+      `holdingDetailEndpoint`, `liabilitiesEndpoint`.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/ClientId"
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - name: view
+        in: query
+        schema:
+          type: string
+          enum: [account, product]
+          default: account
+    responses:
+      "200":
+        description: Assets.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas.yaml#/ClientAssets"
+            example:
+              view: account
+              summary:
+                netAssetValueThb: 441130000
+                changeThb: 1850000
+                changePct: 0.42
+                availableCreditLineThb: 25000000
+                cashThb: 81000000
+                liabilitiesThb: 8870000
+                asOf: "2026-12-13T17:00:00Z"
+              liabilities:
+                totalThb: 8870000
+                categories:
+                  - category: DEBT
+                    amountThb: 6500000
+                    pct: 73.28
+                    items: [{ description: Margin loan, amountThb: 6500000 }]
+                  - category: PAYABLE
+                    amountThb: 1820000
+                    pct: 20.52
+                    items: [{ description: Settlement payable (T+2), amountThb: 1820000 }]
+                  - category: SHORT_SELL
+                    amountThb: 550000
+                    pct: 6.2
+                    items: [{ description: KBANK short position, amountThb: 550000 }]
+                asOf: "2026-12-13T17:00:00Z"
+              groups:
+                - key: "11000122"
+                  title: Cash Balance
+                  valueThb: 207000000
+                  changeThb: 1250000
+                  changePct: 0.61
+                  holdings:
+                    - id: h-110001-0001
+                      symbol: PTT
+                      name: PTT Public Company Limited
+                      assetClass: THAI_EQUITY
+                      accountNo: "11000122"
+                      quantity: 500000
+                      averageCost: 33.5
+                      marketPrice: 34.25
+                      valueThb: 17125000
+                      unrealizedPlThb: 375000
+                      unrealizedPlPct: 2.24
+                      isCollateral: true
+                - key: "11000123"
+                  title: Global Equity
+                  valueThb: 90000000
+                  changeThb: 900000
+                  changePct: 1.01
+                  holdings:
+                    - id: h-110001-0002
+                      symbol: AAPL
+                      name: Apple Inc.
+                      assetClass: GLOBAL_EQUITY
+                      accountNo: "11000123"
+                      quantity: 657
+                      averageCost: 185.2
+                      marketPrice: 201.5
+                      valueThb: 4792355.1
+                      unrealizedPlThb: 387669.42
+                      unrealizedPlPct: 8.8
+                      isCollateral: false
+                      fx: { currency: USD, rate: 36.2 }
+              unavailable: []
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+      "404":
+        $ref: "../../common/responses.yaml#/NotFound"
+
+clientCallLogs:
+  get:
+    tags: [Clients]
+    operationId: listClientCallLogs
+    summary: Call Log tab / side-panel dialog
+    description: Upstream `GET /v1/clients/{id}/call-logs`. Replaces `clientCallLogsEndpoint`. Tier **Poll 1–5 min**.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/ClientId"
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - $ref: "../../common/parameters.yaml#/Limit"
+      - $ref: "../../common/parameters.yaml#/Cursor"
+    responses:
+      "200":
+        description: Calls, newest first.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas.yaml#/CallLogList"
+            example:
+              data:
+                - callId: call-0001
+                  clientId: "110001"
+                  startedAt: "2026-12-12T03:30:00Z"
+                  durationSeconds: 1080
+                  direction: OUTBOUND
+                  summary: Discussed portfolio rebalancing — agreed to increase equity allocation to 55%.
+                - callId: call-0002
+                  clientId: "110001"
+                  startedAt: "2026-12-05T07:15:00Z"
+                  durationSeconds: 420
+                  direction: INBOUND
+                  summary: Client asked about the KIKO structured note coupon schedule.
+              page: { nextCursor: eyJpZCI6ImNhbGwtMDAwMiJ9, total: 27 }
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+
+kycAlerts:
+  get:
+    tags: [Clients]
+    operationId: listKycAlerts
+    summary: Clients whose KYC is due soon or overdue — bell and Command Center card
+    description: |
+      Upstream `GET /v1/kyc-reviews/due` joined with client names and phone numbers.
+      Replaces `kycRecordsEndpoint`. Tier **Daily**.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - name: dueWithinDays
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 365
+          default: 30
+    responses:
+      "200":
+        description: Due KYC reviews, soonest first.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas.yaml#/KycAlertList"
+            example:
+              data:
+                - {
+                    clientId: "110006",
+                    clientName: Siriporn Ladawan,
+                    phone: "+66000000007",
+                    nextReviewDue: "2026-12-14",
+                    daysUntilDue: 0,
+                    status: IN_REVIEW,
+                  }
+                - {
+                    clientId: "110005",
+                    clientName: Wichai Thongkam,
+                    phone: "+66000000006",
+                    nextReviewDue: "2026-12-15",
+                    daysUntilDue: 1,
+                    status: PENDING_DOCUMENTS,
+                  }
+                - {
+                    clientId: "110004",
+                    clientName: Nattaporn Chaiwong,
+                    phone: "+66000000005",
+                    nextReviewDue: "2026-12-19",
+                    daysUntilDue: 5,
+                    status: IN_REVIEW,
+                  }
+              asOf: "2026-12-13T17:00:00Z"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+
+productHoldings:
+  get:
+    tags: [Clients]
+    operationId: listProductHoldings
+    summary: Client Hub → Product tab drawer
+    description: Upstream `GET /v1/product-holdings` joined with client names. Replaces `assetClassProductsEndpoint`.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - name: assetClass
+        in: query
+        required: true
+        schema:
+          $ref: "../components/schemas.yaml#/AssetClass"
+    responses:
+      "200":
+        description: Products held, with holders.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/schemas.yaml#/ProductHoldingList"
+            example:
+              data:
+                - symbol: PTT
+                  name: PTT Public Company Limited
+                  clientCount: 6
+                  totalValueThb: 99000000
+                  holders:
+                    - {
+                        clientId: "110007",
+                        clientName: Thanawat Boonmee,
+                        segment: UHNW,
+                        valueThb: 31000000,
+                        portfolioPct: 3.48,
+                      }
+                    - {
+                        clientId: "110001",
+                        clientName: Thanakorn Wattana,
+                        segment: UHNW,
+                        valueThb: 17125000,
+                        portfolioPct: 3.81,
+                      }
+                    - {
+                        clientId: "110004",
+                        clientName: Nattaporn Chaiwong,
+                        segment: UHNW,
+                        valueThb: 16500000,
+                        portfolioPct: 2.66,
+                      }
+              asOf: "2026-12-13T17:00:00Z"
+      "400":
+        $ref: "../../common/responses.yaml#/BadRequest"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"

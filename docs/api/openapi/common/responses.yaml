@@ -1,0 +1,168 @@
+# Shared error responses used by BOTH contracts. Body is always RFC 9457 Problem Details.
+
+BadRequest:
+  description: Malformed request or failed validation (`errors[]` lists the fields).
+  headers:
+    X-Request-Id:
+      $ref: "./headers.yaml#/XRequestId"
+  content:
+    application/problem+json:
+      schema:
+        $ref: "./schemas.yaml#/Problem"
+      example:
+        type: about:blank
+        title: Validation failed
+        status: 400
+        code: VALIDATION_FAILED
+        requestId: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+        errors:
+          - field: limit
+            code: OUT_OF_RANGE
+            message: limit must be between 1 and 200
+
+Unauthorized:
+  description: Missing, expired or invalid credentials/token.
+  headers:
+    X-Request-Id:
+      $ref: "./headers.yaml#/XRequestId"
+  content:
+    application/problem+json:
+      schema:
+        $ref: "./schemas.yaml#/Problem"
+      example:
+        type: about:blank
+        title: Unauthorized
+        status: 401
+        code: AUTH_TOKEN_EXPIRED
+        requestId: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+
+Forbidden:
+  description: Authenticated, but the IC may not access this resource (e.g. a client outside their book).
+  headers:
+    X-Request-Id:
+      $ref: "./headers.yaml#/XRequestId"
+  content:
+    application/problem+json:
+      schema:
+        $ref: "./schemas.yaml#/Problem"
+      example:
+        type: about:blank
+        title: Forbidden
+        status: 403
+        code: CLIENT_NOT_IN_BOOK
+        requestId: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+
+NotFound:
+  description: The resource does not exist.
+  headers:
+    X-Request-Id:
+      $ref: "./headers.yaml#/XRequestId"
+  content:
+    application/problem+json:
+      schema:
+        $ref: "./schemas.yaml#/Problem"
+      example:
+        type: about:blank
+        title: Not found
+        status: 404
+        code: CLIENT_NOT_FOUND
+        requestId: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+
+TooManyRequests:
+  description: Rate limit exceeded. Retry after the number of seconds in `Retry-After`.
+  headers:
+    Retry-After:
+      description: Seconds to wait before retrying.
+      schema:
+        type: integer
+    X-Request-Id:
+      $ref: "./headers.yaml#/XRequestId"
+  content:
+    application/problem+json:
+      schema:
+        $ref: "./schemas.yaml#/Problem"
+      example:
+        type: about:blank
+        title: Too many requests
+        status: 429
+        code: RATE_LIMITED
+        requestId: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+
+InternalError:
+  description: Unexpected server error. Safe to retry idempotent requests.
+  headers:
+    X-Request-Id:
+      $ref: "./headers.yaml#/XRequestId"
+  content:
+    application/problem+json:
+      schema:
+        $ref: "./schemas.yaml#/Problem"
+      example:
+        type: about:blank
+        title: Internal server error
+        status: 500
+        code: INTERNAL_ERROR
+        requestId: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+
+ServiceUnavailable:
+  description: A downstream system is unavailable or timed out.
+  headers:
+    Retry-After:
+      description: Seconds to wait before retrying, when known.
+      schema:
+        type: integer
+    X-Request-Id:
+      $ref: "./headers.yaml#/XRequestId"
+  content:
+    application/problem+json:
+      schema:
+        $ref: "./schemas.yaml#/Problem"
+      example:
+        type: about:blank
+        title: Service unavailable
+        status: 503
+        code: UPSTREAM_UNAVAILABLE
+        requestId: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+
+Conflict:
+  description: |
+    The request conflicts with the resource's current state — e.g. the product
+    closed, the quota ran out, the booking is past the point it can be cancelled,
+    or an `Idempotency-Key` was reused with a different body.
+  headers:
+    X-Request-Id:
+      $ref: "./headers.yaml#/XRequestId"
+  content:
+    application/problem+json:
+      schema:
+        $ref: "./schemas.yaml#/Problem"
+      example:
+        type: about:blank
+        title: Quota exceeded
+        status: 409
+        code: QUOTA_EXCEEDED
+        detail: Only 4,000,000.00 THB of quota is left on this product.
+        requestId: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+
+UnprocessableEntity:
+  description: |
+    Well-formed, but a business rule says no — e.g. below the minimum ticket, not
+    enough cash, or the client has not passed the readiness checks.
+  headers:
+    X-Request-Id:
+      $ref: "./headers.yaml#/XRequestId"
+  content:
+    application/problem+json:
+      schema:
+        $ref: "./schemas.yaml#/Problem"
+      example:
+        type: about:blank
+        title: Client not ready
+        status: 422
+        code: CLIENT_NOT_READY
+        detail: The client has not passed every readiness check for this product.
+        requestId: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+        errors:
+          - field: clientId
+            code: ACKNOWLEDGE_MISSING
+            message: Product acknowledgement is missing

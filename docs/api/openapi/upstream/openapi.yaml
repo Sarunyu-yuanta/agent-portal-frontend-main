@@ -1,0 +1,392 @@
+openapi: 3.1.0
+info:
+  title: Yuanta IC Portal — Upstream API (Backend → BFF)
+  version: 0.1.0
+  summary: The contract the backend team implements and the BFF consumes.
+  description: |
+    **Status: DRAFT — for review with the backend team.**
+
+    This is the *upstream* contract: what the backend exposes to the IC Portal BFF.
+    It is designed by the frontend team from what the screens need
+    (design-first / consumer-driven) and is negotiated before implementation.
+    The backend may change names and shapes to fit what the database really
+    holds — record every change in the changelog and in the domain's Contract page.
+
+    - Conventions (naming, money, dates, errors, paging): `docs/api/conventions.md`
+    - Requirements per domain: `docs/api/requirements/`
+    - The browser never calls this API. Only the BFF does, server-to-server.
+
+    | Domain | Status |
+    |---|---|
+    | Auth & Me | Draft |
+    | Clients, KYC, Portfolio, Call logs | Draft |
+    | Orders (+ webhooks Backend → BFF) | Draft |
+    | Product Catalog, Market data, Advisory | Draft |
+    | Insights (House View, Research, MF insights) | Draft |
+    | Command Center (risk alerts, IC-wide call log) | Draft |
+    | Notes & reminders, Calendar feed | Draft |
+
+    **Webhooks.** Changes made outside the portal (client app, back office,
+    exchange) are pushed to the BFF — see the *Webhooks* section. The backend
+    sends them; the BFF receives them at `POST /api/v1/webhooks/backend`.
+  contact:
+    name: IC Portal Frontend team
+servers:
+  - url: https://{backendHost}
+    description: Backend API (host per environment — to be provided by the backend team)
+    variables:
+      backendHost:
+        default: backend.local
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+    description: Sign-in, token refresh, sign-out and password reset. The backend owns identity.
+  - name: Me
+    description: The signed-in IC.
+  - name: Clients
+    description: The IC's book of clients.
+  - name: KYC
+    description: KYC status, review dates and important forms.
+  - name: Portfolio
+    description: Allocation, accounts, holdings and liabilities.
+  - name: Call logs
+    description: Calls between the IC and a client.
+  - name: Orders
+    description: Order books, bookings, readiness checks, requirement requests, evidence, proposals, client trades, FX.
+  - name: Order webhooks
+    description: Events the backend POSTs to the BFF (see `webhooks`).
+  - name: Catalog
+    description: Catalog home — search and best-seller rankings.
+  - name: Structured products
+    description: Global / Thai FCN, Top Ideas, Investment Solutions.
+  - name: Bonds
+    description: Thai fixed income and global bonds.
+  - name: Mutual funds
+    description: Funds, NAV history, themes, screener, tax planner.
+  - name: Market data
+    description: Stock tab, index/sector pages, stock detail, DR/ETF.
+  - name: Advisory
+    description: Robo / Definit plans.
+  - name: Insights
+    description: House View, research reports, analysts, mutual-fund insights.
+  - name: Documents
+    description: File downloads (PDF / XLSX) behind every DocumentRef.
+  - name: Command Center
+    description: Risk & compliance alerts (acknowledge) for the IC's book.
+  - name: Notes
+    description: The IC's own notes; a reminder is a day on a note.
+  - name: Calendar
+    description: Corporate actions, product events, desk events and market holidays.
+paths:
+  /v1/auth/token:
+    $ref: paths/auth.yaml#/token
+  /v1/auth/token/refresh:
+    $ref: paths/auth.yaml#/tokenRefresh
+  /v1/auth/logout:
+    $ref: paths/auth.yaml#/logout
+  /v1/auth/password-reset-requests:
+    $ref: paths/auth.yaml#/passwordResetRequests
+  /v1/auth/password-resets:
+    $ref: paths/auth.yaml#/passwordResets
+  /v1/me:
+    $ref: paths/auth.yaml#/me
+  /v1/clients:
+    $ref: paths/clients.yaml#/clients
+  /v1/clients/{clientId}:
+    $ref: paths/clients.yaml#/client
+  /v1/clients/{clientId}/profile:
+    $ref: paths/clients.yaml#/clientProfile
+  /v1/clients/{clientId}/kyc:
+    $ref: paths/clients.yaml#/clientKyc
+  /v1/kyc-reviews/due:
+    $ref: paths/clients.yaml#/kycDue
+  /v1/clients/{clientId}/portfolio-summary:
+    $ref: paths/clients.yaml#/portfolioSummary
+  /v1/clients/{clientId}/allocation:
+    $ref: paths/clients.yaml#/allocation
+  /v1/clients/{clientId}/accounts:
+    $ref: paths/clients.yaml#/accounts
+  /v1/clients/{clientId}/holdings:
+    $ref: paths/clients.yaml#/holdings
+  /v1/clients/{clientId}/liabilities:
+    $ref: paths/clients.yaml#/liabilities
+  /v1/clients/{clientId}/activities:
+    $ref: paths/clients.yaml#/clientActivities
+  /v1/clients/{clientId}/call-logs:
+    $ref: paths/clients.yaml#/callLogs
+  /v1/product-holdings:
+    $ref: paths/clients.yaml#/productHoldings
+  /v1/order-books:
+    $ref: paths/orders.yaml#/orderBooks
+  /v1/order-books/{productId}:
+    $ref: paths/orders.yaml#/orderBook
+  /v1/bookings:
+    $ref: paths/orders.yaml#/bookings
+  /v1/bookings/{bookingId}/cancellation:
+    $ref: paths/orders.yaml#/bookingCancellation
+  /v1/order-readiness:
+    $ref: paths/orders.yaml#/orderReadiness
+  /v1/requirement-requests:
+    $ref: paths/orders.yaml#/requirementRequests
+  /v1/order-evidence:
+    $ref: paths/orders.yaml#/orderEvidence
+  /v1/proposals:
+    $ref: paths/orders.yaml#/proposals
+  /v1/transactions:
+    $ref: paths/orders.yaml#/transactions
+  /v1/order-activities:
+    $ref: paths/orders.yaml#/orderActivities
+  /v1/fx-rates:
+    $ref: paths/orders.yaml#/fxRates
+  /v1/product-search:
+    $ref: paths/catalog.yaml#/productSearch
+  /v1/product-rankings:
+    $ref: paths/catalog.yaml#/productRankings
+  /v1/structured-products:
+    $ref: paths/catalog.yaml#/structuredProducts
+  /v1/structured-products/{productId}:
+    $ref: paths/catalog.yaml#/structuredProduct
+  /v1/top-ideas:
+    $ref: paths/catalog.yaml#/topIdeas
+  /v1/top-ideas/{ideaId}:
+    $ref: paths/catalog.yaml#/topIdea
+  /v1/investment-solutions:
+    $ref: paths/catalog.yaml#/investmentSolutions
+  /v1/investment-solutions/{solutionId}:
+    $ref: paths/catalog.yaml#/investmentSolution
+  /v1/fixed-income-bonds:
+    $ref: paths/catalog.yaml#/fixedIncomeBonds
+  /v1/fixed-income-bonds/{bondId}:
+    $ref: paths/catalog.yaml#/fixedIncomeBond
+  /v1/fixed-income-issuers:
+    $ref: paths/catalog.yaml#/fixedIncomeIssuers
+  /v1/fixed-income-issuers/{issuerId}:
+    $ref: paths/catalog.yaml#/fixedIncomeIssuer
+  /v1/global-bonds:
+    $ref: paths/catalog.yaml#/globalBonds
+  /v1/global-bond-issuers:
+    $ref: paths/catalog.yaml#/globalBondIssuers
+  /v1/global-bond-issuers/{issuerId}:
+    $ref: paths/catalog.yaml#/globalBondIssuer
+  /v1/funds:
+    $ref: paths/catalog.yaml#/funds
+  /v1/funds/{fundId}:
+    $ref: paths/catalog.yaml#/fund
+  /v1/funds/{fundId}/nav-history:
+    $ref: paths/catalog.yaml#/fundNavHistory
+  /v1/fund-themes:
+    $ref: paths/catalog.yaml#/fundThemes
+  /v1/fund-themes/{themeId}:
+    $ref: paths/catalog.yaml#/fundTheme
+  /v1/fund-filter-options:
+    $ref: paths/catalog.yaml#/fundFilterOptions
+  /v1/tax-saving-rules:
+    $ref: paths/catalog.yaml#/taxSavingRules
+  /v1/markets/{market}/overview:
+    $ref: paths/catalog.yaml#/marketOverview
+  /v1/market-indices/{indexId}/constituents:
+    $ref: paths/catalog.yaml#/indexConstituents
+  /v1/market-sectors/{sectorId}/constituents:
+    $ref: paths/catalog.yaml#/sectorConstituents
+  /v1/securities/{symbol}:
+    $ref: paths/catalog.yaml#/security
+  /v1/securities/{symbol}/price-series:
+    $ref: paths/catalog.yaml#/securityPriceSeries
+  /v1/securities/{symbol}/depth:
+    $ref: paths/catalog.yaml#/securityDepth
+  /v1/securities/{symbol}/related-products:
+    $ref: paths/catalog.yaml#/securityRelatedProducts
+  /v1/securities/{symbol}/corporate-actions:
+    $ref: paths/catalog.yaml#/securityCorporateActions
+  /v1/depositary-receipts:
+    $ref: paths/catalog.yaml#/depositaryReceipts
+  /v1/etfs:
+    $ref: paths/catalog.yaml#/etfs
+  /v1/advisory-plans:
+    $ref: paths/catalog.yaml#/advisoryPlans
+  /v1/house-view-editions:
+    $ref: paths/insights.yaml#/houseViewEditions
+  /v1/house-view-editions/{editionId}:
+    $ref: paths/insights.yaml#/houseViewEdition
+  /v1/house-view-strategies/{strategyId}:
+    $ref: paths/insights.yaml#/strategy
+  /v1/research-categories:
+    $ref: paths/insights.yaml#/researchCategories
+  /v1/research-reports:
+    $ref: paths/insights.yaml#/researchReports
+  /v1/analysts:
+    $ref: paths/insights.yaml#/analysts
+  /v1/fund-insights:
+    $ref: paths/insights.yaml#/fundInsights
+  /v1/notes:
+    $ref: paths/notes.yaml#/notes
+  /v1/notes/{noteId}:
+    $ref: paths/notes.yaml#/note
+  /v1/calendar/corporate-actions:
+    $ref: paths/calendar.yaml#/corporateActions
+  /v1/calendar/market-events:
+    $ref: paths/calendar.yaml#/marketEvents
+  /v1/market-holidays:
+    $ref: paths/calendar.yaml#/marketHolidays
+  /v1/risk-alerts:
+    $ref: paths/command-center.yaml#/riskAlerts
+  /v1/risk-alerts/{alertId}/acknowledgements:
+    $ref: paths/command-center.yaml#/riskAlertAcknowledgements
+  /v1/call-logs:
+    $ref: paths/command-center.yaml#/callLogs
+  /v1/documents/{documentId}/content:
+    $ref: paths/documents.yaml#/documentContent
+webhooks:
+  booking.created:
+    post:
+      tags:
+        - Order webhooks
+      operationId: onBookingCreated
+      summary: booking.created — a booking was placed (portal or client app)
+      description: |
+        Sent for EVERY new booking, including ones the IC placed in the portal, so
+        that every BFF instance and every open tab agrees. `placedVia = APP` means
+        the client booked in the mobile app — the portal had no part in it.
+        Bookings from the app count toward the same basket / quota (Q-OR-10).
+      security:
+        - webhookSignature: []
+      requestBody:
+        $ref: webhooks/orders.yaml#/requestBodies/bookingCreated
+      responses:
+        "204":
+          $ref: webhooks/orders.yaml#/responses/Accepted
+        "400":
+          $ref: webhooks/orders.yaml#/responses/BadPayload
+        "401":
+          $ref: webhooks/orders.yaml#/responses/BadSignature
+        "500":
+          $ref: webhooks/orders.yaml#/responses/RetryLater
+  booking.cancelled:
+    post:
+      tags:
+        - Order webhooks
+      operationId: onBookingCancelled
+      summary: booking.cancelled — a booking was cancelled outside the portal
+      description: Also sent after `POST /v1/bookings/{id}/cancellation`, for the same reason as `booking.created`.
+      security:
+        - webhookSignature: []
+      requestBody:
+        $ref: webhooks/orders.yaml#/requestBodies/bookingCancelled
+      responses:
+        "204":
+          $ref: webhooks/orders.yaml#/responses/Accepted
+        "400":
+          $ref: webhooks/orders.yaml#/responses/BadPayload
+        "401":
+          $ref: webhooks/orders.yaml#/responses/BadSignature
+        "500":
+          $ref: webhooks/orders.yaml#/responses/RetryLater
+  order.status_changed:
+    post:
+      tags:
+        - Order webhooks
+      operationId: onOrderStatusChanged
+      summary: order.status_changed — an order moved SENT → PROCESSING → COMPLETED / REJECTED
+      description: |
+        Replaces the portal's timers `BACKOFFICE_PICKUP_MS` and `SUBMISSION_TURNAROUND_MS`.
+        Also sent when the back office CREATES a basket order (first event, status PROCESSING).
+        REJECTED carries `rejectReason`; the amount goes back to the quota and an
+        `order_book.updated` follows.
+      security:
+        - webhookSignature: []
+      requestBody:
+        $ref: webhooks/orders.yaml#/requestBodies/orderStatusChanged
+      responses:
+        "204":
+          $ref: webhooks/orders.yaml#/responses/Accepted
+        "400":
+          $ref: webhooks/orders.yaml#/responses/BadPayload
+        "401":
+          $ref: webhooks/orders.yaml#/responses/BadSignature
+        "500":
+          $ref: webhooks/orders.yaml#/responses/RetryLater
+  requirement.completed:
+    post:
+      tags:
+        - Order webhooks
+      operationId: onRequirementCompleted
+      summary: requirement.completed — a client finished the forms they were sent
+      description: |
+        Replaces the portal's timer `REQUIREMENT_TURNAROUND_MS`. Carries the
+        request (now COMPLETED) and the client's re-evaluated readiness for that
+        product — which may still be IN_REVIEW if an approver has to sign off.
+      security:
+        - webhookSignature: []
+      requestBody:
+        $ref: webhooks/orders.yaml#/requestBodies/requirementCompleted
+      responses:
+        "204":
+          $ref: webhooks/orders.yaml#/responses/Accepted
+        "400":
+          $ref: webhooks/orders.yaml#/responses/BadPayload
+        "401":
+          $ref: webhooks/orders.yaml#/responses/BadSignature
+        "500":
+          $ref: webhooks/orders.yaml#/responses/RetryLater
+  transaction.status_changed:
+    post:
+      tags:
+        - Order webhooks
+      operationId: onTransactionStatusChanged
+      summary: transaction.status_changed — a stock / TFEX / fund trade was matched, partly filled or cancelled
+      description: Also sent for a NEW trade (first event for that `transactionId`).
+      security:
+        - webhookSignature: []
+      requestBody:
+        $ref: webhooks/orders.yaml#/requestBodies/transactionStatusChanged
+      responses:
+        "204":
+          $ref: webhooks/orders.yaml#/responses/Accepted
+        "400":
+          $ref: webhooks/orders.yaml#/responses/BadPayload
+        "401":
+          $ref: webhooks/orders.yaml#/responses/BadSignature
+        "500":
+          $ref: webhooks/orders.yaml#/responses/RetryLater
+  order_book.updated:
+    post:
+      tags:
+        - Order webhooks
+      operationId: onOrderBookUpdated
+      summary: order_book.updated — quota used changed, or the product opened / closed
+      description: |
+        Not tied to one IC (`icId` = null): the BFF forwards it to every
+        connected IC. Sent after any booking / cancellation / rejection that
+        changes the fill, and when the product is closed (by the issuer, the
+        offer period ending, or the basket filling).
+      security:
+        - webhookSignature: []
+      requestBody:
+        $ref: webhooks/orders.yaml#/requestBodies/orderBookUpdated
+      responses:
+        "204":
+          $ref: webhooks/orders.yaml#/responses/Accepted
+        "400":
+          $ref: webhooks/orders.yaml#/responses/BadPayload
+        "401":
+          $ref: webhooks/orders.yaml#/responses/BadSignature
+        "500":
+          $ref: webhooks/orders.yaml#/responses/RetryLater
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        Access token from `POST /v1/auth/token`. The BFF also identifies itself
+        as a trusted client (client credentials or mTLS — OPEN QUESTION Q-AU-01).
+    webhookSignature:
+      type: apiKey
+      in: header
+      name: X-Webhook-Signature
+      description: |
+        Webhooks only (Backend → BFF). `t=<unix seconds>,v1=<hex>` where
+        v1 = HMAC-SHA256(shared secret, "<t>.<raw body>"). The BFF rejects a
+        bad signature or a `t` more than 5 minutes old. Secret per environment,
+        rotated with two secrets valid at once (Q-OR-15).

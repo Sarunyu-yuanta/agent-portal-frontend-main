@@ -1,0 +1,850 @@
+# BFF schemas — Orders (BFF → Frontend). Owned by the frontend team.
+#
+# Differences from upstream (docs/api/conventions.md#bff):
+#   - Amounts are plain numbers in the BOOK's currency (`currency` on the book),
+#     like `OrderBook` in src/types/order.ts. They are for display and for the
+#     form's early checks only — the backend re-checks every booking.
+#   - Client names are joined in (`clientName`).
+#   - The book's `phase` and each booking's `cancellable` are derived by the BFF
+#     from upstream order statuses, so the screen does not re-implement the rules.
+
+# ── Shared ───────────────────────────────────────────────────────────────────
+
+Desk:
+  type: string
+  enum: [GLOBAL_STRUCTURED, THAI_STRUCTURED, FIXED_INCOME, GLOBAL_BOND]
+
+RequirementCheck:
+  type: object
+  description: One of the four readiness checks (same shape as upstream).
+  required: [key, status, value, system, selfService, detail]
+  properties:
+    key:
+      type: string
+      enum: [WEALTH, ACKNOWLEDGE, KYC, RISK_PROFILE]
+    status:
+      type: string
+      enum: [PASSED, PENDING, EXPIRED, MISSING, FAILED]
+    value:
+      type: [string, "null"]
+    system:
+      type: string
+    selfService:
+      type: boolean
+    detail:
+      oneOf:
+        - type: object
+          required: [code]
+          properties:
+            code:
+              type: string
+              enum:
+                [
+                  DECLARATION_EXPIRED,
+                  NO_KYC,
+                  KYC_UNREADABLE,
+                  KYC_EXPIRED_TODAY,
+                  KYC_EXPIRED,
+                  RISK_BELOW,
+                ]
+            date:
+              type: string
+              format: date
+            days:
+              type: integer
+            required:
+              type: string
+        - type: "null"
+
+Evidence:
+  type: object
+  required: [id, channel, source, attachedAt]
+  properties:
+    id:
+      type: string
+    channel:
+      type: string
+      enum: [CALL, EMAIL, CHAT, OTHER]
+    source:
+      type: string
+      enum: [FILE, CALL_LOG]
+    file:
+      type: object
+      required: [name, sizeBytes, mediaType]
+      properties:
+        name:
+          type: string
+        sizeBytes:
+          type: integer
+        mediaType:
+          type: string
+    callLog:
+      type: object
+      required: [callId, startedAt, durationSeconds, direction, summary]
+      properties:
+        callId:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        durationSeconds:
+          type: integer
+        direction:
+          type: string
+          enum: [INBOUND, OUTBOUND]
+        summary:
+          type: string
+    note:
+      type: [string, "null"]
+    attachedAt:
+      type: string
+      format: date-time
+
+# ── Order books ──────────────────────────────────────────────────────────────
+
+OrderBookCard:
+  type: object
+  description: One product on a desk's list (≈ `OrderBook` minus its lists).
+  required:
+    [
+      productId,
+      productName,
+      productType,
+      desk,
+      mode,
+      currency,
+      logos,
+      targetAmount,
+      minTicket,
+      bookedAmount,
+      myBookedAmount,
+      otherIcsAmount,
+      phase,
+      isOpen,
+    ]
+  properties:
+    productId:
+      type: string
+    productName:
+      type: string
+    productType:
+      type: string
+    desk:
+      $ref: "#/Desk"
+    mode:
+      type: string
+      enum: [BASKET, QUOTA]
+    currency:
+      type: string
+    logos:
+      type: array
+      items:
+        type: string
+    targetAmount:
+      type: number
+    minTicket:
+      type: number
+    bookedAmount:
+      type: number
+      description: |
+        All ICs together (= myBookedAmount + otherIcsAmount), counting what fills
+        the book now — BASKET: the open round; QUOTA: not rejected.
+    myBookedAmount:
+      type: number
+    otherIcsAmount:
+      type: number
+      description: Every other IC together — shown as one line in Deal Progress.
+    quotaUsed:
+      type: [number, "null"]
+      description: QUOTA only.
+    quotaRemaining:
+      type: [number, "null"]
+      description: QUOTA only.
+    phase:
+      type: string
+      description: |
+        Derived by the BFF (≈ `OrderBookStatus`): COLLECTING → READY (basket full,
+        waiting for the back office) → PROCESSING → COMPLETED / REJECTED.
+      enum: [COLLECTING, READY, PROCESSING, COMPLETED, REJECTED]
+    isOpen:
+      type: boolean
+      description: False once upstream says CLOSED — the "Create order" action is hidden.
+    closedReason:
+      type: [string, "null"]
+    couponPct:
+      type: [number, "null"]
+      description: Coupon, percent a year — bond desks; null for structured products.
+    minTier:
+      type: [string, "null"]
+      description: Lowest membership tier the product may be offered to (upstream `OrderBook.minTier`); null = any.
+      enum: [MEMBER, BRONZE, SILVER, GOLD, PLATINUM, ELITE, PRESTIGE, SIGNATURE, null]
+
+OrderBookCardList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/OrderBookCard"
+
+BookingView:
+  type: object
+  required:
+    [
+      id,
+      productId,
+      clientId,
+      clientName,
+      amount,
+      status,
+      placedVia,
+      createdAt,
+      createdBy,
+      cancellable,
+      checks,
+      accountNo,
+    ]
+  properties:
+    id:
+      type: string
+    productId:
+      type: string
+    productName:
+      type: string
+      description: Only on `/clients/{clientId}/bookings` (the list spans products).
+    clientId:
+      type: string
+    clientName:
+      type: string
+    amount:
+      type: number
+      description: In the book's currency.
+    currency:
+      type: string
+      description: Only on `/clients/{clientId}/bookings`; elsewhere read it from the book.
+    status:
+      type: string
+      enum: [BOOKED, CANCELLED]
+    placedVia:
+      type: string
+      enum: [IC, APP]
+    createdAt:
+      type: string
+      format: date-time
+    createdBy:
+      type: string
+      description: IC name.
+    cancelledAt:
+      type: [string, "null"]
+      format: date-time
+    cancellable:
+      type: boolean
+      description: BASKET — basket not sent yet; QUOTA — order still SENT.
+    evidence:
+      oneOf:
+        - $ref: "#/Evidence"
+        - type: "null"
+    checks:
+      type: array
+      items:
+        $ref: "#/RequirementCheck"
+    accountNo:
+      type: string
+      description: Trading account the booking is under.
+
+OrderView:
+  type: object
+  description: One order sent downstream (≈ `OrderSubmission`).
+  required: [id, bookingIds, amount, status, backendRef, submittedAt, submittedBy, settledAt]
+  properties:
+    id:
+      type: string
+    bookingIds:
+      type: array
+      items:
+        type: string
+    amount:
+      type: number
+      description: Total of the order, all ICs — the round shown after a basket is sent.
+    status:
+      type: string
+      enum: [SENT, PROCESSING, COMPLETED, REJECTED]
+    backendRef:
+      type: string
+    submittedAt:
+      type: string
+      format: date-time
+    submittedBy:
+      type: string
+    settledAt:
+      type: [string, "null"]
+      format: date-time
+    rejectReason:
+      type: [string, "null"]
+      description: Human text of the upstream reject reason.
+
+ProposalView:
+  type: object
+  required: [id, clientId, clientName, channels, sentAt, sentBy]
+  properties:
+    id:
+      type: string
+    productId:
+      type: string
+    clientId:
+      type: string
+    clientName:
+      type: string
+    channels:
+      type: array
+      items:
+        type: string
+        enum: [APP, EMAIL, LINE]
+    sentAt:
+      type: string
+      format: date-time
+    sentBy:
+      type: string
+
+ProposalViewList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/ProposalView"
+
+RequirementRequestView:
+  type: object
+  required: [id, clientId, clientName, productId, keys, status, sentAt, sentBy, completedAt]
+  properties:
+    id:
+      type: string
+    clientId:
+      type: string
+    clientName:
+      type: string
+    productId:
+      type: string
+    keys:
+      type: array
+      items:
+        type: string
+        enum: [WEALTH, ACKNOWLEDGE, RISK_PROFILE]
+    status:
+      type: string
+      enum: [SENT, COMPLETED]
+    sentAt:
+      type: string
+      format: date-time
+    sentBy:
+      type: string
+    completedAt:
+      type: [string, "null"]
+      format: date-time
+
+OrderBookView:
+  type: object
+  description: |
+    Everything `/orders/{productId}` shows, in one call. Upstream (in parallel):
+    `GET /v1/order-books/{id}`, `/v1/proposals?productId=`,
+    `/v1/requirement-requests?productId=`, `/v1/fx-rates` (USD books),
+    `/v1/clients` (names). Failing side calls are listed in `unavailable`.
+  required: [book, bookings, orders, proposals, requirementRequests, fx, unavailable]
+  properties:
+    book:
+      $ref: "#/OrderBookCard"
+    bookings:
+      type: array
+      items:
+        $ref: "#/BookingView"
+    orders:
+      type: array
+      items:
+        $ref: "#/OrderView"
+    proposals:
+      type: array
+      items:
+        $ref: "#/ProposalView"
+    requirementRequests:
+      type: array
+      items:
+        $ref: "#/RequirementRequestView"
+    fx:
+      description: For USD books — the rate the amount check uses against THB cash. Null for THB books.
+      oneOf:
+        - type: object
+          required: [usdThb, asOf]
+          properties:
+            usdThb:
+              type: number
+            asOf:
+              type: string
+              format: date-time
+        - type: "null"
+    unavailable:
+      $ref: "./schemas.yaml#/Unavailable"
+
+BookingViewList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/BookingView"
+
+# ── Readiness ────────────────────────────────────────────────────────────────
+
+ClientReadinessView:
+  type: object
+  required: [clientId, clientName, status, checks]
+  properties:
+    clientId:
+      type: string
+    clientName:
+      type: string
+    status:
+      type: string
+      enum: [READY, IN_REVIEW, BLOCKED]
+    checks:
+      type: array
+      items:
+        $ref: "#/RequirementCheck"
+
+ReadinessViewList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/ClientReadinessView"
+
+# ── Writes ───────────────────────────────────────────────────────────────────
+
+CreateBooking:
+  type: object
+  required: [productId, clientId, amount, evidenceId]
+  properties:
+    productId:
+      type: string
+    clientId:
+      type: string
+    amount:
+      type: number
+      exclusiveMinimum: 0
+      description: In the book's currency. The BFF sends it upstream as a Money decimal string.
+    evidenceId:
+      type: string
+
+CreateBookingResult:
+  type: object
+  required: [booking, order]
+  properties:
+    booking:
+      $ref: "#/BookingView"
+    order:
+      oneOf:
+        - $ref: "#/OrderView"
+        - type: "null"
+
+EvidenceUpload:
+  type: object
+  description: Exactly one of `file` or `callId`.
+  required: [clientId, channel]
+  properties:
+    clientId:
+      type: string
+    channel:
+      type: string
+      enum: [CALL, EMAIL, CHAT, OTHER]
+    file:
+      type: string
+      format: binary
+    callId:
+      type: string
+    note:
+      type: string
+      maxLength: 1000
+
+CreateRequirementRequest:
+  type: object
+  required: [clientId, productId, keys]
+  properties:
+    clientId:
+      type: string
+    productId:
+      type: string
+    keys:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items:
+        type: string
+        enum: [WEALTH, ACKNOWLEDGE, RISK_PROFILE]
+
+CreateProposals:
+  type: object
+  required: [productId, clientIds, channels]
+  properties:
+    productId:
+      type: string
+    clientIds:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items:
+        type: string
+    channels:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items:
+        type: string
+        enum: [APP, EMAIL, LINE]
+
+# ── Transactions ─────────────────────────────────────────────────────────────
+
+TransactionView:
+  type: object
+  description: ≈ `ClientTransaction` in src/types/transaction.ts.
+  required:
+    [
+      id,
+      at,
+      clientId,
+      clientName,
+      accountNo,
+      asset,
+      symbol,
+      name,
+      side,
+      quantity,
+      price,
+      amount,
+      currency,
+      channel,
+      status,
+    ]
+  properties:
+    id:
+      type: string
+    at:
+      type: string
+      format: date-time
+    clientId:
+      type: string
+    clientName:
+      type: string
+    accountNo:
+      type: string
+    asset:
+      type: string
+      enum: [STOCK, TFEX, MUTUAL_FUND]
+    symbol:
+      type: string
+    name:
+      type: string
+    side:
+      type: string
+      enum: [BUY, SELL, SWITCH]
+    quantity:
+      type: number
+    price:
+      type: number
+    amount:
+      type: number
+    currency:
+      type: string
+    channel:
+      type: string
+    status:
+      type: string
+      enum: [MATCHED, PARTIAL, PENDING, CANCELLED]
+
+TransactionProposalRow:
+  type: object
+  description: |
+    An offer that has not turned into a booking or trade yet — status "ส่ง Proposal แล้ว".
+    On `/transactions` only for MUTUAL_FUND; on `/orders/records` for every asset.
+    No side, quantity or fill.
+  required: [kind, id, at, clientId, clientName, asset, productId, symbol, name, channels]
+  properties:
+    kind:
+      type: string
+      const: PROPOSAL
+    id:
+      type: string
+      description: proposalId.
+    at:
+      type: string
+      format: date-time
+      description: sentAt.
+    clientId:
+      type: string
+    clientName:
+      type: string
+    asset:
+      $ref: "#/RecordAsset"
+    productId:
+      type: string
+      description: Opens the order book (booked desks) or the fund page.
+    symbol:
+      type: string
+    name:
+      type: string
+    channels:
+      type: array
+      items:
+        type: string
+        enum: [APP, EMAIL, LINE]
+
+TransactionTradeRow:
+  description: A client trade row.
+  allOf:
+    - type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          const: TRADE
+    - $ref: "#/TransactionView"
+
+TransactionRow:
+  description: One row of a transactions tab — a trade, or (Mutual Fund tab) an offer.
+  oneOf:
+    - $ref: "#/TransactionTradeRow"
+    - $ref: "#/TransactionProposalRow"
+  discriminator:
+    propertyName: kind
+    mapping:
+      TRADE: "#/TransactionTradeRow"
+      PROPOSAL: "#/TransactionProposalRow"
+
+TransactionViewPage:
+  type: object
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/TransactionRow"
+    page:
+      $ref: "../../common/schemas.yaml#/PageInfo"
+
+# ── Server-Sent Events ───────────────────────────────────────────────────────
+
+PortalEvent:
+  type: object
+  description: |
+    The `data:` line of one SSE message (JSON). Deliberately thin: the screen
+    uses it to invalidate queries and refetch, not as the data itself.
+    | type | invalidates |
+    |---|---|
+    | booking.created / booking.cancelled | order book `productId`, client bookings `clientId`, desk list |
+    | order.status_changed | order book `productId`, client bookings |
+    | requirement.completed | readiness `productId`, order book `productId` |
+    | transaction.status_changed | transactions `asset` |
+    | order_book.updated | desk list, order book `productId`, records |
+    | resync | everything on screen (the BFF could not replay from `Last-Event-ID`) |
+    Every booking / order / transaction event also invalidates `/orders/records` and `/order-activities`.
+  required: [id, type, occurredAt]
+  properties:
+    id:
+      type: string
+      description: Same as the SSE `id:` line — send back as `Last-Event-ID` on reconnect.
+    type:
+      type: string
+      enum:
+        [
+          booking.created,
+          booking.cancelled,
+          order.status_changed,
+          requirement.completed,
+          transaction.status_changed,
+          order_book.updated,
+          resync,
+        ]
+    occurredAt:
+      type: string
+      format: date-time
+    productId:
+      type: [string, "null"]
+    clientId:
+      type: [string, "null"]
+    asset:
+      type: [string, "null"]
+      enum: [STOCK, TFEX, MUTUAL_FUND, null]
+
+# ── Records (the "ทั้งหมด" tab and the desk tabs of booked products) ─────────
+
+RecordAsset:
+  type: string
+  description: The seven Order Management tabs.
+  enum: [STOCK, TFEX, MUTUAL_FUND, FIXED_INCOME, THAI_STRUCTURED, GLOBAL_STRUCTURED, GLOBAL_BOND]
+
+StatusBucket:
+  type: string
+  description: |
+    Status words every desk shares (the "ทั้งหมด" chips):
+    PROPOSED — offered, nothing placed · PROCESSING — pending / part-filled trade, booking not yet
+    confirmed · DONE — matched / completed · CANCELLED — cancelled or rejected.
+  enum: [PROPOSED, PROCESSING, DONE, CANCELLED]
+
+BookingRecordRow:
+  type: object
+  description: One of the IC's bookings as a row (≈ `AllRow` kind "booking"; BookingDetailModal on click).
+  required:
+    [
+      kind,
+      id,
+      at,
+      clientId,
+      clientName,
+      accountNo,
+      asset,
+      productId,
+      productName,
+      couponPct,
+      mode,
+      amount,
+      currency,
+      phase,
+      bucket,
+      orderId,
+      orderStatus,
+      backendRef,
+      placedVia,
+      cancellable,
+    ]
+  properties:
+    kind:
+      type: string
+      const: BOOKING
+    id:
+      type: string
+      description: bookingId.
+    at:
+      type: string
+      format: date-time
+      description: createdAt.
+    clientId:
+      type: string
+    clientName:
+      type: string
+    accountNo:
+      type: string
+    asset:
+      $ref: "#/RecordAsset"
+    productId:
+      type: string
+    productName:
+      type: string
+    couponPct:
+      type: [number, "null"]
+    mode:
+      type: string
+      enum: [BASKET, QUOTA]
+    amount:
+      type: number
+    currency:
+      type: string
+    phase:
+      type: string
+      description: |
+        Derived by the BFF (`bookingPhase`): PENDING — basket not sent / order SENT;
+        PROCESSING — order PROCESSING; COMPLETED; CANCELLED — booking cancelled or order REJECTED.
+      enum: [PENDING, PROCESSING, COMPLETED, CANCELLED]
+    bucket:
+      $ref: "#/StatusBucket"
+    orderId:
+      type: [string, "null"]
+    orderStatus:
+      type: [string, "null"]
+      enum: [SENT, PROCESSING, COMPLETED, REJECTED, null]
+    backendRef:
+      type: [string, "null"]
+    placedVia:
+      type: string
+      enum: [IC, APP]
+    cancellable:
+      type: boolean
+
+OrderRecordRow:
+  description: One row of Order Management — a trade, a booking or an open offer.
+  oneOf:
+    - $ref: "#/TransactionTradeRow"
+    - $ref: "#/BookingRecordRow"
+    - $ref: "#/TransactionProposalRow"
+  discriminator:
+    propertyName: kind
+    mapping:
+      TRADE: "#/TransactionTradeRow"
+      BOOKING: "#/BookingRecordRow"
+      PROPOSAL: "#/TransactionProposalRow"
+
+OrderRecordPage:
+  type: object
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/OrderRecordRow"
+    page:
+      $ref: "../../common/schemas.yaml#/PageInfo"
+
+# ── Notification bell ────────────────────────────────────────────────────────
+
+OrderActivityView:
+  type: object
+  description: Upstream `OrderActivity` + names (one row in the bell).
+  required:
+    [id, type, occurredAt, productId, productName, clientId, clientName, requirementKeys, order]
+  properties:
+    id:
+      type: string
+    type:
+      type: string
+      enum: [REQUIREMENT_COMPLETED, ORDER_SETTLED, BASKET_FULL]
+    occurredAt:
+      type: string
+      format: date-time
+    productId:
+      type: string
+    productName:
+      type: string
+    clientId:
+      type: [string, "null"]
+    clientName:
+      type: [string, "null"]
+    requirementKeys:
+      type: array
+      items:
+        type: string
+        enum: [KYC, WEALTH, ACKNOWLEDGE, RISK_PROFILE]
+    order:
+      oneOf:
+        - type: object
+          required: [orderId, status, backendRef]
+          properties:
+            orderId:
+              type: string
+            status:
+              type: string
+              enum: [SENT, PROCESSING, COMPLETED, REJECTED]
+            backendRef:
+              type: [string, "null"]
+        - type: "null"
+
+OrderActivityViewList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/OrderActivityView"

@@ -1,0 +1,206 @@
+# BFF paths — Insights. Reads pass upstream shapes through; the article page is an aggregate.
+
+houseViewEditions:
+  get:
+    tags:
+      - Insights
+    operationId: listHouseViewEditions
+    summary: House View editions with their strategy cards
+    description: "Upstream: `GET /v1/house-view-editions` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: period
+        in: query
+        schema:
+          $ref: ../../upstream/components/insights.yaml#/EditionPeriod
+      - name: category
+        in: query
+        schema:
+          $ref: ../../upstream/components/insights.yaml#/StrategyCategory
+      - name: limit
+        in: query
+        description: Most recent editions to return.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 52
+          default: 12
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/insights.yaml#/HouseViewEditionList
+            examples:
+              default:
+                $ref: ../../upstream/examples/insights.yaml#/houseViewEditions
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+strategy:
+  get:
+    tags:
+      - Insights
+    operationId: getStrategyView
+    summary: House View article (aggregate)
+    description: |-
+      Aggregate. Upstream: `GET /v1/house-view-strategies/{id}`, then in parallel
+      `GET /v1/house-view-editions/{editionId}`, `GET /v1/analysts` and the catalog reads for
+      `relatedProducts` (`/v1/structured-products?ids=`, `/v1/fixed-income-bonds/{id}`,
+      `/v1/global-bond-issuers/{id}`, `/v1/funds?ids=`). A failed side call is listed in `unavailable`;
+      only a failed article call fails the request.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: strategyId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: s1
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/insights.yaml#/StrategyView
+            examples:
+              default:
+                $ref: ../examples/insights.yaml#/strategyView
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+researchCategories:
+  get:
+    tags:
+      - Insights
+    operationId: listResearchCategories
+    summary: Research categories (Research tab list)
+    description: "Upstream: `GET /v1/research-categories` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/insights.yaml#/ResearchCategoryList
+            examples:
+              default:
+                $ref: ../../upstream/examples/insights.yaml#/researchCategories
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+researchReports:
+  get:
+    tags:
+      - Insights
+    operationId: listResearchReports
+    summary: Research reports (Research tab, stock Research tab)
+    description: "Upstream: `GET /v1/research-reports` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: categoryId
+        in: query
+        schema:
+          type: string
+      - name: q
+        in: query
+        description: Title contains (case-insensitive).
+        schema:
+          type: string
+          minLength: 2
+      - name: date
+        in: query
+        description: Published on this day.
+        schema:
+          type: string
+          format: date
+      - name: symbol
+        in: query
+        schema:
+          type: string
+        example: BDMS
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/insights.yaml#/ResearchReportPage
+            examples:
+              default:
+                $ref: ../../upstream/examples/insights.yaml#/researchReports
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+analysts:
+  get:
+    tags:
+      - Insights
+    operationId: listAnalysts
+    summary: Analyst directory (Analyst Contact)
+    description: "Upstream: `GET /v1/analysts` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/insights.yaml#/AnalystList
+            examples:
+              default:
+                $ref: ../../upstream/examples/insights.yaml#/analysts
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+fundInsights:
+  get:
+    tags:
+      - Insights
+    operationId: listFundInsights
+    summary: Mutual-fund insights (MF tab carousel, insights page)
+    description: "Upstream: `GET /v1/fund-insights` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 8
+      - $ref: ../../common/parameters.yaml#/Offset
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/insights.yaml#/FundInsightPage
+            examples:
+              default:
+                $ref: ../../upstream/examples/insights.yaml#/fundInsights
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable

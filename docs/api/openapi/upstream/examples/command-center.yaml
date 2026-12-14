@@ -1,0 +1,94 @@
+# Named examples — Command Center. Values follow src/mocks/risk-alerts.json and call-log-data.ts.
+
+riskAlerts:
+  summary: Two alerts — a margin call and a conduct case under investigation
+  value:
+    data:
+      - id: ra-01
+        kind: MARGIN_CALL
+        category: MARGIN
+        severity: CRITICAL
+        title: Margin Call — หลักประกันต่ำกว่าเกณฑ์รักษา
+        message: อัตราหลักประกันของบัญชีมาร์จิ้นลดลงต่ำกว่าเกณฑ์รักษา 35% ต้องวางหลักประกันเพิ่มภายในรอบที่กำหนด มิฉะนั้นระบบจะบังคับขายอัตโนมัติ
+        metrics:
+          - { label: อัตราหลักประกัน, value: 27.4%, amount: null, emphasis: true }
+          - { label: เกณฑ์รักษา (Maintenance), value: 35.0%, amount: null, emphasis: false }
+          - {
+              label: ต้องวางหลักประกันเพิ่ม,
+              value: null,
+              amount: { amount: "2140000.00", currency: THB },
+              emphasis: true,
+            }
+          - {
+              label: มูลค่าหลักทรัพย์ในบัญชี,
+              value: null,
+              amount: { amount: "18300000.00", currency: THB },
+              emphasis: false,
+            }
+          - { label: กำหนดวางหลักประกัน, value: 14:30 น., amount: null, emphasis: false }
+        clientId: "110005"
+        accountLabel: Margin Trading a/c 11000522
+        contactAllowed: true
+        contactNote: null
+        dismissible: false
+        detectedAt: "2026-12-14T01:25:00Z"
+        dueDate: "2026-12-14"
+        acknowledgement: null
+      - id: ra-16
+        kind: WASH_TRADE
+        category: CONDUCT
+        severity: CRITICAL
+        title: ซื้อขายจับคู่กันเอง (Wash Trade)
+        message: พบการจับคู่ซื้อขาย GULF ระหว่างบัญชีของลูกค้ากับบัญชีบุคคลที่เกี่ยวข้อง ราคาและปริมาณตรงกันภายในเวลาไม่กี่วินาที โดยไม่มีการเปลี่ยนแปลงผู้ถือครองที่แท้จริง
+        metrics:
+          - { label: คู่รายการที่จับคู่กันเอง, value: 6 คู่, amount: null, emphasis: true }
+          - {
+              label: มูลค่ารวม,
+              value: null,
+              amount: { amount: "18200000.00", currency: THB },
+              emphasis: true,
+            }
+          - { label: ส่วนต่างเวลาเฉลี่ย, value: 1.8 วินาที, amount: null, emphasis: false }
+          - { label: หลักทรัพย์, value: GULF, amount: null, emphasis: false }
+        clientId: "110007"
+        accountLabel: null
+        contactAllowed: false
+        contactNote: อยู่ระหว่างการสอบสวนของฝ่ายกำกับ ห้ามติดต่อลูกค้าเรื่องนี้เอง
+        dismissible: false
+        detectedAt: "2026-12-14T03:15:00Z"
+        dueDate: null
+        acknowledgement: null
+    asOf: "2026-12-14T04:00:00Z"
+
+acknowledgeRequest:
+  summary: Acknowledge at the severity and zone shown
+  value:
+    severity: WATCH
+    dueZone: THIS_WEEK
+
+acknowledgement:
+  summary: Stored acknowledgement
+  value:
+    acknowledgedAt: "2026-12-14T04:05:00Z"
+    severity: WATCH
+    dueZone: THIS_WEEK
+
+callLogs:
+  summary: Page 1, 10 per page, all clients
+  value:
+    data:
+      - callId: call-0001
+        clientId: "110001"
+        startedAt: "2026-12-12T03:30:00Z"
+        durationSeconds: 1080
+        direction: OUTBOUND
+        summary: Discussed portfolio rebalancing — agreed to increase equity allocation to 55%.
+      - callId: call-0107
+        clientId: "110002"
+        startedAt: "2026-12-11T08:45:00Z"
+        durationSeconds: 420
+        direction: INBOUND
+        summary: Asked about the KO-WMT coupon date.
+    page:
+      nextCursor: null
+      total: 37

@@ -1,0 +1,90 @@
+# Upstream schemas — Notes & reminders. A reminder is not its own entity: it is
+# `reminderDate` on a note. Only what /notes, /reminders, the client Notes tab,
+# the floating composer and the calendar create/edit modals use.
+
+Note:
+  type: object
+  description: A note written by the signed-in IC. Notes are private to their author.
+  required: [id, clientIds, title, body, reminderDate, updatedAt]
+  properties:
+    id:
+      type: string
+      example: nt-8f21c0
+    clientIds:
+      type: array
+      description: Clients the note is about. Empty = a general note. Every id must be in the IC's book.
+      items:
+        type: string
+      example: ["110002"]
+    title:
+      type: [string, "null"]
+      description: Null when blank — the portal shows "New Note".
+      x-pii: true
+      maxLength: 200
+    body:
+      type: string
+      description: Plain text; line breaks kept. No rich text. May contain client details — never log it.
+      x-pii: true
+      maxLength: 10000
+    reminderDate:
+      type: [string, "null"]
+      format: date
+      description: |
+        Day to be reminded on (date only, Asia/Bangkok). Null = no reminder.
+        The portal shows Overdue / Due today / Reminder by comparing with today.
+    updatedAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+
+NotePage:
+  type: object
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      description: Newest `updatedAt` first.
+      items:
+        $ref: "#/Note"
+    page:
+      $ref: "../../common/schemas.yaml#/CountedPageInfo"
+
+CreateNoteRequest:
+  type: object
+  description: Title or body must contain a non-blank character (else 422 `NOTE_EMPTY`).
+  required: [clientIds, title, body, reminderDate]
+  properties:
+    clientIds:
+      type: array
+      items:
+        type: string
+    title:
+      type: [string, "null"]
+      maxLength: 200
+    body:
+      type: string
+      maxLength: 10000
+    reminderDate:
+      type: [string, "null"]
+      format: date
+
+UpdateNoteRequest:
+  type: object
+  description: |
+    Partial update (JSON merge patch): send only the fields that changed. The portal
+    auto-saves title + body 0.8 s after typing stops, and clients / reminder at once.
+    An update that leaves title and body blank is rejected (422 `NOTE_EMPTY`) — the
+    portal deletes an emptied note instead.
+  minProperties: 1
+  properties:
+    clientIds:
+      type: array
+      items:
+        type: string
+    title:
+      type: [string, "null"]
+      maxLength: 200
+    body:
+      type: string
+      maxLength: 10000
+    reminderDate:
+      type: [string, "null"]
+      format: date

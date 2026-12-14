@@ -1,0 +1,736 @@
+# Upstream paths — Clients, KYC, Portfolio, Call logs.
+# Every endpoint is scoped to the IC in the access token: a client outside the
+# IC's book answers 403 CLIENT_NOT_IN_BOOK (or 404, to be agreed — Q-CL-01).
+
+clients:
+  get:
+    tags: [Clients]
+    operationId: listClients
+    summary: List the IC's clients
+    description: Freshness tier **Daily**. The backend filters by the IC in the token — the BFF never sends an IC id.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - $ref: "../../common/parameters.yaml#/Limit"
+      - $ref: "../../common/parameters.yaml#/Cursor"
+      - name: q
+        in: query
+        description: Search by client id or name (EN/TH), case-insensitive, min 2 chars.
+        schema:
+          type: string
+          minLength: 2
+      - name: segment
+        in: query
+        schema:
+          $ref: "../components/clients.yaml#/ClientSegment"
+      - name: sort
+        in: query
+        description: Sort field; prefix with `-` for descending.
+        schema:
+          type: string
+          enum: [aum, -aum, displayName, -displayName, plYtdPct, -plYtdPct]
+          default: -aum
+      - name: include
+        in: query
+        description: |
+          Embed related data in each row to avoid one call per client (N+1).
+          `allocation` adds `allocation.slices` — needed by the Client Hub table,
+          which shows value per asset class for every client.
+          `contact` adds account no., phone, email and LINE id (holder contact sheet, order rows).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: string
+            enum: [allocation, contact]
+    responses:
+      "200":
+        description: A page of clients.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/clients.yaml#/ClientPage"
+            example:
+              data:
+                - clientId: "110001"
+                  displayName: Thanakorn Wattana
+                  displayNameTh: ธนากร วัฒนา
+                  segment: UHNW
+                  membershipTier: ELITE
+                  accountStatus: ACTIVE
+                  riskProfile: { level: 4, name: High }
+                  aum: { amount: "450000000.00", currency: THB }
+                  cashBalance: { amount: "81000000.00", currency: THB }
+                  plYtdPct: 12.4
+                  plYtd: { amount: "49644128.00", currency: THB }
+                  totalLiabilities: { amount: "8870000.00", currency: THB }
+                  advisoryAccounts: { robo: true, definit: false }
+                  lastContactAt: "2026-12-12T03:30:00Z"
+                  asOf: "2026-12-13T17:00:00Z"
+              page: { nextCursor: null, total: 8 }
+      "400":
+        $ref: "../../common/responses.yaml#/BadRequest"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "500":
+        $ref: "../../common/responses.yaml#/InternalError"
+
+client:
+  get:
+    tags: [Clients]
+    operationId: getClient
+    summary: One client's summary
+    parameters:
+      - $ref: "../../common/parameters.yaml#/ClientId"
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+    responses:
+      "200":
+        description: The client.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/clients.yaml#/ClientSummary"
+            example:
+              clientId: "110001"
+              displayName: Thanakorn Wattana
+              displayNameTh: ธนากร วัฒนา
+              segment: UHNW
+              membershipTier: ELITE
+              accountStatus: ACTIVE
+              riskProfile:
+                { level: 4, name: High, assessedOn: "2025-03-21", expiresOn: "2027-03-21" }
+              aum: { amount: "450000000.00", currency: THB }
+              cashBalance: { amount: "81000000.00", currency: THB }
+              plYtdPct: 12.4
+              plYtd: { amount: "49644128.00", currency: THB }
+              totalLiabilities: { amount: "8870000.00", currency: THB }
+              advisoryAccounts: { robo: true, definit: false }
+              lastContactAt: "2026-12-12T03:30:00Z"
+              asOf: "2026-12-13T17:00:00Z"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+      "404":
+        $ref: "../../common/responses.yaml#/NotFound"
+      "500":
+        $ref: "../../common/responses.yaml#/InternalError"
+
+clientProfile:
+  get:
+    tags: [Clients]
+    operationId: getClientProfile
+    summary: One client's contact and personal details
+    description: Freshness tier **On page open**. Contains PII — see `x-pii` fields.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/ClientId"
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+    responses:
+      "200":
+        description: The profile.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/clients.yaml#/ClientProfile"
+            example:
+              clientId: "110001"
+              primaryAccountNo: "11000122"
+              nameEn: Thanakorn Wattana
+              nameTh: ธนากร วัฒนา
+              phone: "+66000000002"
+              email: thanakorn.w@example.com
+              lineId: thanakorn.w
+              birthDate: "1975-03-12"
+              nationality: TH
+              address:
+                formatted: 88/12 Sukhumvit 39, Khlong Toei Nuea, Bangkok 10110
+                province: Bangkok
+                postalCode: "10110"
+                country: TH
+              occupation: CEO
+              employer: Wattana Holdings Co., Ltd.
+              relationshipSince: "2018-01-15"
+              referredBy: Thanawat Boonmee
+              familyMembers:
+                - { relation: SPOUSE, name: Wanida Wattana }
+                - { relation: CHILD, name: Natthawut Wattana }
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+      "404":
+        $ref: "../../common/responses.yaml#/NotFound"
+      "500":
+        $ref: "../../common/responses.yaml#/InternalError"
+
+clientKyc:
+  get:
+    tags: [KYC]
+    operationId: getClientKyc
+    summary: One client's KYC status and important forms
+    description: Freshness tier **Daily**.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/ClientId"
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+    responses:
+      "200":
+        description: KYC status.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/clients.yaml#/Kyc"
+            example:
+              clientId: "110001"
+              status: APPROVED
+              riskRating: HIGH
+              lastReviewedOn: "2025-03-21"
+              nextReviewDue: "2027-03-21"
+              forms:
+                - {
+                    formType: WEALTH_DECLARATION,
+                    status: COMPLETED,
+                    updatedAt: "2024-07-24T03:00:00Z",
+                  }
+                - { formType: FATCA_CRS, status: PENDING, updatedAt: "2024-07-24T03:00:00Z" }
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+      "404":
+        $ref: "../../common/responses.yaml#/NotFound"
+      "500":
+        $ref: "../../common/responses.yaml#/InternalError"
+
+kycDue:
+  get:
+    tags: [KYC]
+    operationId: listKycDue
+    summary: The IC's clients whose KYC is due (or overdue) within N days
+    description: Feeds the bell and the Command Center "KYC expiring" card. Freshness tier **Daily**. Sorted by `nextReviewDue` ascending.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - name: dueWithinDays
+        in: query
+        description: Include reviews due today + N days. Overdue reviews are always included.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 365
+          default: 30
+      - $ref: "../../common/parameters.yaml#/Limit"
+      - $ref: "../../common/parameters.yaml#/Cursor"
+    responses:
+      "200":
+        description: A page of due KYC reviews.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/clients.yaml#/KycDuePage"
+            example:
+              data:
+                - {
+                    clientId: "110006",
+                    status: IN_REVIEW,
+                    riskRating: LOW,
+                    nextReviewDue: "2026-12-14",
+                  }
+                - {
+                    clientId: "110005",
+                    status: PENDING_DOCUMENTS,
+                    riskRating: MEDIUM,
+                    nextReviewDue: "2026-12-15",
+                  }
+                - {
+                    clientId: "110004",
+                    status: IN_REVIEW,
+                    riskRating: HIGH,
+                    nextReviewDue: "2026-12-19",
+                  }
+                - {
+                    clientId: "110003",
+                    status: APPROVED,
+                    riskRating: LOW,
+                    nextReviewDue: "2026-12-26",
+                  }
+                - {
+                    clientId: "110007",
+                    status: IN_REVIEW,
+                    riskRating: HIGH,
+                    nextReviewDue: "2027-01-03",
+                  }
+                - {
+                    clientId: "110002",
+                    status: PENDING_DOCUMENTS,
+                    riskRating: MEDIUM,
+                    nextReviewDue: "2027-01-08",
+                  }
+              page: { nextCursor: null, total: 6 }
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "500":
+        $ref: "../../common/responses.yaml#/InternalError"
+
+portfolioSummary:
+  get:
+    tags: [Portfolio]
+    operationId: getPortfolioSummary
+    summary: Net asset value, cash, credit line and liabilities of one client
+    description: Freshness tier **Daily**.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/ClientId"
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+    responses:
+      "200":
+        description: Summary.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/clients.yaml#/PortfolioSummary"
+            example:
+              clientId: "110001"
+              netAssetValue: { amount: "441130000.00", currency: THB }
+              change:
+                amount: { amount: "1850000.00", currency: THB }
+                percent: 0.42
+              availableCreditLine: { amount: "25000000.00", currency: THB }
+              cashBalance: { amount: "81000000.00", currency: THB }
+              totalLiabilities: { amount: "8870000.00", currency: THB }
+              asOf: "2026-12-13T17:00:00Z"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+      "404":
+        $ref: "../../common/responses.yaml#/NotFound"
+      "500":
+        $ref: "../../common/responses.yaml#/InternalError"
+
+allocation:
+  get:
+    tags: [Portfolio]
+    operationId: getAllocation
+    summary: One client's allocation by asset class
+    description: Freshness tier **Daily**. Percents sum to 100 (± rounding).
+    parameters:
+      - $ref: "../../common/parameters.yaml#/ClientId"
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+    responses:
+      "200":
+        description: Allocation.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/clients.yaml#/Allocation"
+            example:
+              clientId: "110001"
+              totalValue: { amount: "450000000.00", currency: THB }
+              slices:
+                - {
+                    assetClass: THAI_EQUITY,
+                    marketValue: { amount: "126000000.00", currency: THB },
+                    percent: 28,
+                  }
+                - {
+                    assetClass: GLOBAL_EQUITY,
+                    marketValue: { amount: "90000000.00", currency: THB },
+                    percent: 20,
+                  }
+                - {
+                    assetClass: CASH,
+                    marketValue: { amount: "81000000.00", currency: THB },
+                    percent: 18,
+                  }
+                - {
+                    assetClass: MUTUAL_FUND,
+                    marketValue: { amount: "67500000.00", currency: THB },
+                    percent: 15,
+                  }
+                - {
+                    assetClass: FIXED_INCOME,
+                    marketValue: { amount: "54000000.00", currency: THB },
+                    percent: 12,
+                  }
+                - {
+                    assetClass: STRUCTURED_PRODUCT,
+                    marketValue: { amount: "22500000.00", currency: THB },
+                    percent: 5,
+                  }
+                - {
+                    assetClass: DERIVATIVES,
+                    marketValue: { amount: "9000000.00", currency: THB },
+                    percent: 2,
+                  }
+              asOf: "2026-12-13T17:00:00Z"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+      "404":
+        $ref: "../../common/responses.yaml#/NotFound"
+      "500":
+        $ref: "../../common/responses.yaml#/InternalError"
+
+accounts:
+  get:
+    tags: [Portfolio]
+    operationId: listAccounts
+    summary: One client's sub-accounts with market value
+    parameters:
+      - $ref: "../../common/parameters.yaml#/ClientId"
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+    responses:
+      "200":
+        description: Accounts.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/clients.yaml#/AccountList"
+            example:
+              data:
+                - accountNo: "11000122"
+                  accountType: CASH_BALANCE
+                  name: Cash Balance
+                  marketValue: { amount: "207000000.00", currency: THB }
+                  change: { amount: { amount: "1250000.00", currency: THB }, percent: 0.61 }
+                - accountNo: "11000123"
+                  accountType: GLOBAL_EQUITY
+                  name: Global Equity
+                  marketValue: { amount: "90000000.00", currency: THB }
+                  change: { amount: { amount: "900000.00", currency: THB }, percent: 1.01 }
+                - accountNo: "11000124"
+                  accountType: MUTUAL_FUND
+                  name: Mutual Fund
+                  marketValue: { amount: "67500000.00", currency: THB }
+                  change: { amount: { amount: "-150000.00", currency: THB }, percent: -0.22 }
+                - accountNo: "11000125"
+                  accountType: BOND
+                  name: Bond
+                  marketValue: { amount: "54000000.00", currency: THB }
+                  averageYieldPct: 3.85
+                - accountNo: "11000126"
+                  accountType: STRUCTURED_PRODUCT
+                  name: Structured Product
+                  marketValue: { amount: "22500000.00", currency: THB }
+                - accountNo: "11000127"
+                  accountType: DERIVATIVES
+                  name: TFEX
+                  marketValue: { amount: "9000000.00", currency: THB }
+              asOf: "2026-12-13T17:00:00Z"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+      "404":
+        $ref: "../../common/responses.yaml#/NotFound"
+      "500":
+        $ref: "../../common/responses.yaml#/InternalError"
+
+holdings:
+  get:
+    tags: [Portfolio]
+    operationId: listHoldings
+    summary: One client's positions
+    description: |
+      Flat list of positions. Grouping by account or by product is done in the BFF,
+      so one endpoint serves both views of the Assets tab. Freshness tier **Daily**.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/ClientId"
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - name: accountNo
+        in: query
+        description: Only positions in this account.
+        schema:
+          type: string
+      - name: assetClass
+        in: query
+        schema:
+          $ref: "../components/clients.yaml#/AssetClass"
+    responses:
+      "200":
+        description: Positions.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/clients.yaml#/HoldingList"
+            example:
+              data:
+                - holdingId: h-110001-0001
+                  accountNo: "11000122"
+                  assetClass: THAI_EQUITY
+                  symbol: PTT
+                  name: PTT Public Company Limited
+                  quantity: "500000.0000"
+                  averageCost: { amount: "33.5000", currency: THB }
+                  marketPrice: { amount: "34.2500", currency: THB }
+                  marketValue: { amount: "17125000.00", currency: THB }
+                  unrealizedPl: { amount: "375000.00", currency: THB }
+                  unrealizedPlPct: 2.24
+                  isCollateral: true
+                - holdingId: h-110001-0002
+                  accountNo: "11000123"
+                  assetClass: GLOBAL_EQUITY
+                  symbol: AAPL
+                  name: Apple Inc.
+                  quantity: "657.0000"
+                  averageCost: { amount: "185.2000", currency: USD }
+                  marketPrice: { amount: "201.5000", currency: USD }
+                  marketValue: { amount: "4792355.10", currency: THB }
+                  unrealizedPl: { amount: "387669.42", currency: THB }
+                  unrealizedPlPct: 8.8
+                  isCollateral: false
+                  fx: { currency: USD, rate: "36.2000" }
+                - holdingId: h-110001-0003
+                  accountNo: "11000124"
+                  assetClass: MUTUAL_FUND
+                  symbol: YT-IGBOND
+                  name: IG Corporate Bond Fund
+                  quantity: "3500000.0000"
+                  averageCost: { amount: "11.8000", currency: THB }
+                  marketPrice: { amount: "11.2345", currency: THB }
+                  marketValue: { amount: "39320750.00", currency: THB }
+                  unrealizedPl: { amount: "-1979250.00", currency: THB }
+                  unrealizedPlPct: -4.79
+                  isCollateral: false
+                  fund: { nav: "11.2345", navDate: "2026-12-11" }
+                - holdingId: h-110001-0004
+                  accountNo: "11000125"
+                  assetClass: FIXED_INCOME
+                  symbol: ABC29DA
+                  name: ABC Corp 3.50% 2029
+                  quantity: "20000.0000"
+                  averageCost: { amount: "1000.0000", currency: THB }
+                  marketPrice: { amount: "992.0000", currency: THB }
+                  marketValue: { amount: "19840000.00", currency: THB }
+                  unrealizedPl: { amount: "-160000.00", currency: THB }
+                  unrealizedPlPct: -0.8
+                  isCollateral: false
+                  bond:
+                    parValuePerUnit: "1000.00"
+                    couponRatePct: 3.5
+                    maturityDate: "2029-06-15"
+                    ytmPct: 3.85
+                    accruedInterest: { amount: "350958.90", currency: THB }
+                - holdingId: h-110001-0005
+                  accountNo: "11000127"
+                  assetClass: DERIVATIVES
+                  symbol: S50H27
+                  name: SET50 Index Futures Mar 2027
+                  quantity: "20.0000"
+                  averageCost: { amount: "895.0000", currency: THB }
+                  marketPrice: { amount: "905.4000", currency: THB }
+                  marketValue: { amount: "3621600.00", currency: THB }
+                  unrealizedPl: { amount: "41600.00", currency: THB }
+                  unrealizedPlPct: 1.16
+                  isCollateral: false
+                  derivative: { side: LONG, multiplier: "200", settlementPrice: "905.4" }
+              asOf: "2026-12-13T17:00:00Z"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+      "404":
+        $ref: "../../common/responses.yaml#/NotFound"
+      "500":
+        $ref: "../../common/responses.yaml#/InternalError"
+
+liabilities:
+  get:
+    tags: [Portfolio]
+    operationId: getLiabilities
+    summary: One client's liabilities by category
+    parameters:
+      - $ref: "../../common/parameters.yaml#/ClientId"
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+    responses:
+      "200":
+        description: Liabilities.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/clients.yaml#/Liabilities"
+            example:
+              clientId: "110001"
+              total: { amount: "8870000.00", currency: THB }
+              categories:
+                - category: DEBT
+                  amount: { amount: "6500000.00", currency: THB }
+                  items:
+                    - { description: Margin loan, amount: { amount: "6500000.00", currency: THB } }
+                - category: PAYABLE
+                  amount: { amount: "1820000.00", currency: THB }
+                  items:
+                    - {
+                        description: Settlement payable (T+2),
+                        amount: { amount: "1820000.00", currency: THB },
+                      }
+                - category: SHORT_SELL
+                  amount: { amount: "550000.00", currency: THB }
+                  items:
+                    - {
+                        description: KBANK short position,
+                        amount: { amount: "550000.00", currency: THB },
+                      }
+              asOf: "2026-12-13T17:00:00Z"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+      "404":
+        $ref: "../../common/responses.yaml#/NotFound"
+      "500":
+        $ref: "../../common/responses.yaml#/InternalError"
+
+productHoldings:
+  get:
+    tags: [Portfolio]
+    operationId: listProductHoldings
+    summary: Products held across the IC's whole book, with holders
+    description: Client Hub "Product" tab and its drawer. Freshness tier **Daily**.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - name: assetClass
+        in: query
+        required: true
+        schema:
+          $ref: "../components/clients.yaml#/AssetClass"
+      - $ref: "../../common/parameters.yaml#/Limit"
+      - $ref: "../../common/parameters.yaml#/Cursor"
+    responses:
+      "200":
+        description: Products with holders.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/clients.yaml#/ProductHoldingPage"
+            example:
+              data:
+                - symbol: PTT
+                  name: PTT Public Company Limited
+                  assetClass: THAI_EQUITY
+                  clientCount: 6
+                  totalMarketValue: { amount: "99000000.00", currency: THB }
+                  holders:
+                    - {
+                        clientId: "110007",
+                        marketValue: { amount: "31000000.00", currency: THB },
+                        portfolioPct: 3.48,
+                      }
+                    - {
+                        clientId: "110001",
+                        marketValue: { amount: "17125000.00", currency: THB },
+                        portfolioPct: 3.81,
+                      }
+                    - {
+                        clientId: "110004",
+                        marketValue: { amount: "16500000.00", currency: THB },
+                        portfolioPct: 2.66,
+                      }
+              page: { nextCursor: eyJzeW1ib2wiOiJQVFQifQ, total: 24 }
+              asOf: "2026-12-13T17:00:00Z"
+      "400":
+        $ref: "../../common/responses.yaml#/BadRequest"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "500":
+        $ref: "../../common/responses.yaml#/InternalError"
+
+clientActivities:
+  get:
+    tags: [Clients]
+    operationId: listClientActivities
+    summary: One client's recent activity, newest first
+    description: |
+      Calls, meetings, offers, orders, KYC reminders, compliance alerts and reviews in one timeline.
+      Replaces `recentActivity` in src/mocks/client-details.json. Freshness tier **Poll 1–5 min**.
+      Which systems feed it is Q-CL-14.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/ClientId"
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+    responses:
+      "200":
+        description: Newest first.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/clients.yaml#/ClientActivityList"
+            example:
+              data:
+                - activityId: act-c-0091
+                  type: CALL
+                  title: Called — discussed Q2 portfolio
+                  description: Reviewed tech sector exposure. Client requested FX hedging options.
+                  occurredAt: "2026-12-12T03:30:00Z"
+                - activityId: act-c-0088
+                  type: PROPOSAL_SENT
+                  title: Proposal sent — Structured Note ฿50M
+                  description: null
+                  occurredAt: "2026-12-08T02:00:00Z"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+      "404":
+        $ref: "../../common/responses.yaml#/NotFound"
+      "500":
+        $ref: "../../common/responses.yaml#/InternalError"
+
+callLogs:
+  get:
+    tags: [Call logs]
+    operationId: listCallLogs
+    summary: One client's call history, newest first
+    description: Freshness tier **Poll 1–5 min**.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/ClientId"
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - name: from
+        in: query
+        description: Inclusive lower bound on `startedAt`.
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        description: Exclusive upper bound on `startedAt`.
+        schema:
+          type: string
+          format: date-time
+      - $ref: "../../common/parameters.yaml#/Limit"
+      - $ref: "../../common/parameters.yaml#/Cursor"
+    responses:
+      "200":
+        description: A page of calls.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/clients.yaml#/CallLogPage"
+            example:
+              data:
+                - callId: call-0001
+                  clientId: "110001"
+                  startedAt: "2026-12-12T03:30:00Z"
+                  durationSeconds: 1080
+                  direction: OUTBOUND
+                  summary: Discussed portfolio rebalancing — agreed to increase equity allocation to 55%.
+                - callId: call-0002
+                  clientId: "110001"
+                  startedAt: "2026-12-05T07:15:00Z"
+                  durationSeconds: 420
+                  direction: INBOUND
+                  summary: Client asked about the KIKO structured note coupon schedule.
+              page: { nextCursor: eyJpZCI6ImNhbGwtMDAwMiJ9, total: 27 }
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+      "404":
+        $ref: "../../common/responses.yaml#/NotFound"
+      "500":
+        $ref: "../../common/responses.yaml#/InternalError"

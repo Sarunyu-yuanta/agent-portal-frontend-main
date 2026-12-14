@@ -1,0 +1,160 @@
+# Upstream schemas — Command Center: risk & compliance alerts, the IC-wide call log.
+# Not in scope: Next Best Actions (dashboard card is "coming soon"; the page has no link).
+
+RiskAlertCategory:
+  type: string
+  description: Filter tab. Derived from `kind`.
+  enum: [MARGIN, SUITABILITY, CONDUCT]
+
+RiskAlertKind:
+  type: string
+  description: What fired — decides the icon and copy. New kinds are additive.
+  enum:
+    [
+      MARGIN_CALL,
+      FORCE_SELL,
+      SETTLEMENT_OVERDUE,
+      CREDIT_LIMIT,
+      RISK_PROFILE_BREACH,
+      SUITABILITY_EXPIRED,
+      CONCENTRATION,
+      CASH_BALANCE_STOCK,
+      WASH_TRADE,
+      PRICE_BAND,
+    ]
+
+RiskSeverity:
+  type: string
+  enum: [CRITICAL, WARNING, WATCH]
+
+DueZone:
+  type: string
+  description: |
+    How close `dueDate` is, in Asia/Bangkok days: OVERDUE (<0), TODAY (0), TOMORROW (1),
+    THIS_WEEK (2–7), NEXT_2_WEEKS (8–15), LATER (>15), NONE (no due date).
+  enum: [OVERDUE, TODAY, TOMORROW, THIS_WEEK, NEXT_2_WEEKS, LATER, NONE]
+
+RiskMetric:
+  type: object
+  description: One figure behind the alert ("Figures behind this alert").
+  required: [label, value, amount, emphasis]
+  properties:
+    label:
+      type: string
+      example: อัตราหลักประกัน
+    value:
+      type: [string, "null"]
+      description: Display text for non-money figures ("27.4%", "14:30 น."). Null when `amount` is set.
+      example: 27.4%
+    amount:
+      description: Money figure — the portal formats it. Null for non-money figures.
+      oneOf:
+        - $ref: "../../common/schemas.yaml#/Money"
+        - type: "null"
+    emphasis:
+      type: boolean
+      description: Drawn large — the one or two figures the headline is about.
+
+RiskAcknowledgement:
+  type: object
+  description: |
+    The last acknowledgement by the signed-in IC, with the severity and due zone it was
+    given at. The portal hides the alert only while both still match — a change in
+    severity or zone brings it back.
+  required: [acknowledgedAt, severity, dueZone]
+  properties:
+    acknowledgedAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+    severity:
+      $ref: "#/RiskSeverity"
+    dueZone:
+      $ref: "#/DueZone"
+
+RiskAlert:
+  type: object
+  required:
+    [
+      id,
+      kind,
+      category,
+      severity,
+      title,
+      message,
+      metrics,
+      clientId,
+      accountLabel,
+      contactAllowed,
+      contactNote,
+      dismissible,
+      detectedAt,
+      dueDate,
+      acknowledgement,
+    ]
+  properties:
+    id:
+      type: string
+      example: ra-01
+    kind:
+      $ref: "#/RiskAlertKind"
+    category:
+      $ref: "#/RiskAlertCategory"
+    severity:
+      $ref: "#/RiskSeverity"
+    title:
+      type: string
+      example: Margin Call — หลักประกันต่ำกว่าเกณฑ์รักษา
+    message:
+      type: string
+      description: The "Details" paragraph. Plain text.
+    metrics:
+      type: array
+      items:
+        $ref: "#/RiskMetric"
+    clientId:
+      type: [string, "null"]
+      description: Null for a finding not tied to one client.
+      example: "110005"
+    accountLabel:
+      type: [string, "null"]
+      example: Margin Trading a/c 11000522
+    contactAllowed:
+      type: boolean
+      description: False = the IC must not contact the client about this (e.g. under investigation).
+    contactNote:
+      type: [string, "null"]
+      description: Why contact is not allowed. Shown when `contactAllowed` is false.
+    dismissible:
+      type: boolean
+      description: Whether the IC may acknowledge it (shows the "Acknowledge" button).
+    detectedAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+    dueDate:
+      type: [string, "null"]
+      format: date
+      description: Deadline day (Asia/Bangkok). The portal shows the countdown.
+    acknowledgement:
+      oneOf:
+        - $ref: "#/RiskAcknowledgement"
+        - type: "null"
+
+RiskAlertList:
+  type: object
+  required: [data, asOf]
+  properties:
+    data:
+      type: array
+      description: Open alerts for clients in the IC's book. Order does not matter (the portal sorts).
+      items:
+        $ref: "#/RiskAlert"
+    asOf:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+
+AcknowledgeRiskAlertRequest:
+  type: object
+  description: The severity and due zone the IC saw when acknowledging.
+  required: [severity, dueZone]
+  properties:
+    severity:
+      $ref: "#/RiskSeverity"
+    dueZone:
+      $ref: "#/DueZone"

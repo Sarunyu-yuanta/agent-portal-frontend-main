@@ -1,0 +1,76 @@
+# Upstream paths — Documents. One download endpoint for every file the portal links to
+# (House View, research reports, product documents). Lists carry `DocumentRef`s.
+
+documentContent:
+  get:
+    tags:
+      - Documents
+    operationId: getDocumentContent
+    summary: Download a document's bytes
+    description: |
+      The file behind a `DocumentRef` — House View edition PDF, research report PDF,
+      bond / structured-product documents. Authorised with the caller's token like every
+      other call (research may be restricted — Q-IN-05). Supports `Range` for large PDFs.
+      Tier **On click**; immutable per `documentId` (a new version gets a new id), so the
+      BFF may cache by `ETag`.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: documentId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: doc-hv-2026-07
+      - name: Range
+        in: header
+        required: false
+        description: Optional byte range (RFC 9110), for PDF viewers that load page by page.
+        schema:
+          type: string
+        example: bytes=0-65535
+    responses:
+      "200":
+        description: The whole file.
+        headers:
+          Content-Disposition:
+            description: "`attachment; filename*=UTF-8''<fileName>`"
+            schema:
+              type: string
+          Content-Length:
+            schema:
+              type: integer
+          ETag:
+            schema:
+              type: string
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+              contentMediaType: application/pdf
+          application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+            schema:
+              type: string
+              format: binary
+              contentMediaType: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+      "206":
+        description: The requested byte range (`Content-Range` set).
+        headers:
+          Content-Range:
+            schema:
+              type: string
+            example: bytes 0-65535/1258291
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+              contentMediaType: application/pdf
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "403":
+        $ref: ../../common/responses.yaml#/Forbidden
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError

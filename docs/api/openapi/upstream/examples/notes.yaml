@@ -1,0 +1,63 @@
+# Named examples — Notes. Shared by the upstream and BFF specs (the BFF passes notes through).
+
+note:
+  summary: Note about client 110002 with a reminder
+  value:
+    id: nt-8f21c0
+    clientIds: ["110002"]
+    title: ทบทวนพอร์ตไตรมาส 4
+    body: "ลูกค้าสนใจเพิ่มสัดส่วนตราสารหนี้ต่างประเทศ ประมาณ 10%\nนัดคุยอีกครั้งหลังประชุม Fed"
+    reminderDate: "2026-12-16"
+    updatedAt: "2026-12-14T03:30:00Z"
+
+notePage:
+  summary: The IC's notes
+  value:
+    data:
+      - id: nt-8f21c0
+        clientIds: ["110002"]
+        title: ทบทวนพอร์ตไตรมาส 4
+        body: "ลูกค้าสนใจเพิ่มสัดส่วนตราสารหนี้ต่างประเทศ ประมาณ 10%\nนัดคุยอีกครั้งหลังประชุม Fed"
+        reminderDate: "2026-12-16"
+        updatedAt: "2026-12-14T03:30:00Z"
+      - id: nt-77d0a4
+        clientIds: []
+        title: Call Khun Malee
+        body: ""
+        reminderDate: "2026-12-12"
+        updatedAt: "2026-12-11T09:05:00Z"
+    page:
+      nextCursor: null
+      total: 2
+
+createNoteFromCalendar:
+  summary: Calendar "new reminder" on a day
+  value:
+    clientIds: []
+    title: Call Khun Malee
+    body: ""
+    reminderDate: "2026-12-12"
+
+createNoteFromClientTab:
+  summary: Client 360 Notes tab (client pre-set)
+  value:
+    clientIds: ["110002"]
+    title: ทบทวนพอร์ตไตรมาส 4
+    body: ลูกค้าสนใจเพิ่มสัดส่วนตราสารหนี้ต่างประเทศ ประมาณ 10%
+    reminderDate: null
+
+updateNoteText:
+  summary: Auto-save after typing
+  value:
+    body: "ลูกค้าสนใจเพิ่มสัดส่วนตราสารหนี้ต่างประเทศ ประมาณ 10%\nนัดคุยอีกครั้งหลังประชุม Fed"
+
+updateNoteReminder:
+  summary: Change the reminder day
+  value:
+    reminderDate: "2026-12-16"
+
+clearNoteAttributes:
+  summary: '"Clear" — remove clients and reminder'
+  value:
+    clientIds: []
+    reminderDate: null

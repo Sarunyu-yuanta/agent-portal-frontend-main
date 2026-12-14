@@ -1,0 +1,213 @@
+openapi: 3.1.0
+info:
+  title: Yuanta IC Portal — BFF API (BFF → Frontend)
+  version: 0.1.0
+  summary: The contract between the IC Portal frontend and its own BFF (Next.js Route Handlers).
+  description: |
+    **Status: DRAFT. Owned by the frontend team. The backend team does not implement this.**
+
+    The BFF lives in this repo as Next.js Route Handlers (`src/app/api/v1/…`).
+    It calls the *upstream* contract (`docs/api/openapi/upstream`), combines
+    several upstream calls per screen, maps upstream shapes to screen shapes, and
+    keeps tokens server-side.
+
+    - Auth: HttpOnly session cookie `ic_session`, set by `POST /session`.
+      State-changing requests must come from the portal origin (the BFF checks `Origin`).
+    - Errors: RFC 9457 Problem Details, same `code` catalog as upstream.
+    - Conventions and the differences from upstream: `docs/api/conventions.md`.
+    - Live updates: `GET /events` (SSE). Its source is the backend's webhooks,
+      received at `POST /api/v1/webhooks/backend` — an internal route documented
+      in the upstream spec's *Webhooks*, not callable from the browser.
+  contact:
+    name: IC Portal Frontend team
+servers:
+  - url: /api/v1
+    description: Same origin as the portal
+security:
+  - sessionCookie: []
+tags:
+  - name: Session
+    description: Sign-in, sign-out, current IC, password reset.
+  - name: Clients
+    description: Client Hub, Client Full Profile, Command Center client widgets.
+  - name: Orders
+    description: Order Management — desk books, booking form, offers, client trades.
+  - name: Events
+    description: Live updates pushed to the browser (SSE), fed by backend webhooks.
+  - name: Catalog
+    description: Catalog home — search and best-seller rankings.
+  - name: Structured products
+    description: Global / Thai FCN, Top Ideas, Investment Solutions.
+  - name: Bonds
+    description: Thai fixed income and global bonds.
+  - name: Mutual funds
+    description: Funds, NAV history, themes, screener, tax planner.
+  - name: Market data
+    description: Stock tab, index/sector pages, stock detail, DR/ETF.
+  - name: Advisory
+    description: Robo / Definit plans.
+  - name: Insights
+    description: House View, research reports, analysts, mutual-fund insights.
+  - name: Documents
+    description: File downloads (PDF / XLSX) behind every DocumentRef.
+  - name: Command Center
+    description: Risk & compliance alerts (acknowledge) for the IC's book.
+  - name: Call logs
+    description: Calls across the IC's book.
+  - name: Notes
+    description: The IC's own notes; a reminder is a day on a note.
+  - name: Calendar
+    description: Corporate actions, product events, desk events and market holidays.
+paths:
+  /session:
+    $ref: paths/session.yaml#/session
+  /session/me:
+    $ref: paths/session.yaml#/sessionMe
+  /password-reset-requests:
+    $ref: paths/session.yaml#/passwordResetRequests
+  /password-resets:
+    $ref: paths/session.yaml#/passwordResets
+  /clients:
+    $ref: paths/clients.yaml#/clients
+  /clients/{clientId}/overview:
+    $ref: paths/clients.yaml#/clientOverview
+  /clients/{clientId}/kyc:
+    $ref: paths/clients.yaml#/clientKyc
+  /clients/{clientId}/assets:
+    $ref: paths/clients.yaml#/clientAssets
+  /clients/{clientId}/call-logs:
+    $ref: paths/clients.yaml#/clientCallLogs
+  /kyc-alerts:
+    $ref: paths/clients.yaml#/kycAlerts
+  /product-holdings:
+    $ref: paths/clients.yaml#/productHoldings
+  /order-books:
+    $ref: paths/orders.yaml#/orderBooks
+  /order-books/{productId}:
+    $ref: paths/orders.yaml#/orderBook
+  /order-readiness:
+    $ref: paths/orders.yaml#/orderReadiness
+  /clients/{clientId}/bookings:
+    $ref: paths/orders.yaml#/clientBookings
+  /bookings:
+    $ref: paths/orders.yaml#/bookings
+  /bookings/{bookingId}/cancellation:
+    $ref: paths/orders.yaml#/bookingCancellation
+  /order-evidence:
+    $ref: paths/orders.yaml#/orderEvidence
+  /requirement-requests:
+    $ref: paths/orders.yaml#/requirementRequests
+  /proposals:
+    $ref: paths/orders.yaml#/proposals
+  /transactions:
+    $ref: paths/orders.yaml#/transactions
+  /orders/records:
+    $ref: paths/orders.yaml#/orderRecords
+  /order-activities:
+    $ref: paths/orders.yaml#/orderActivities
+  /events:
+    $ref: paths/orders.yaml#/events
+  /catalog/product-search:
+    $ref: paths/catalog.yaml#/productSearch
+  /catalog/product-rankings:
+    $ref: paths/catalog.yaml#/productRankings
+  /catalog/structured-products:
+    $ref: paths/catalog.yaml#/structuredProducts
+  /catalog/structured-products/{productId}:
+    $ref: paths/catalog.yaml#/structuredProduct
+  /catalog/top-ideas:
+    $ref: paths/catalog.yaml#/topIdeas
+  /catalog/top-ideas/{ideaId}:
+    $ref: paths/catalog.yaml#/topIdea
+  /catalog/investment-solutions:
+    $ref: paths/catalog.yaml#/investmentSolutions
+  /catalog/investment-solutions/{solutionId}:
+    $ref: paths/catalog.yaml#/investmentSolution
+  /catalog/fixed-income-bonds:
+    $ref: paths/catalog.yaml#/fixedIncomeBonds
+  /catalog/fixed-income-bonds/{bondId}:
+    $ref: paths/catalog.yaml#/fixedIncomeBond
+  /catalog/fixed-income-issuers:
+    $ref: paths/catalog.yaml#/fixedIncomeIssuers
+  /catalog/fixed-income-issuers/{issuerId}:
+    $ref: paths/catalog.yaml#/fixedIncomeIssuer
+  /catalog/global-bonds:
+    $ref: paths/catalog.yaml#/globalBonds
+  /catalog/global-bond-issuers:
+    $ref: paths/catalog.yaml#/globalBondIssuers
+  /catalog/global-bond-issuers/{issuerId}:
+    $ref: paths/catalog.yaml#/globalBondIssuer
+  /catalog/funds:
+    $ref: paths/catalog.yaml#/funds
+  /catalog/funds/{fundId}:
+    $ref: paths/catalog.yaml#/fund
+  /catalog/funds/{fundId}/nav-history:
+    $ref: paths/catalog.yaml#/fundNavHistory
+  /catalog/fund-themes:
+    $ref: paths/catalog.yaml#/fundThemes
+  /catalog/fund-themes/{themeId}:
+    $ref: paths/catalog.yaml#/fundTheme
+  /catalog/fund-filter-options:
+    $ref: paths/catalog.yaml#/fundFilterOptions
+  /catalog/tax-saving-rules:
+    $ref: paths/catalog.yaml#/taxSavingRules
+  /markets/{market}/overview:
+    $ref: paths/catalog.yaml#/marketOverview
+  /market-indices/{indexId}/constituents:
+    $ref: paths/catalog.yaml#/indexConstituents
+  /market-sectors/{sectorId}/constituents:
+    $ref: paths/catalog.yaml#/sectorConstituents
+  /securities/{symbol}:
+    $ref: paths/catalog.yaml#/security
+  /securities/{symbol}/price-series:
+    $ref: paths/catalog.yaml#/securityPriceSeries
+  /securities/{symbol}/depth:
+    $ref: paths/catalog.yaml#/securityDepth
+  /securities/{symbol}/related-products:
+    $ref: paths/catalog.yaml#/securityRelatedProducts
+  /securities/{symbol}/corporate-actions:
+    $ref: paths/catalog.yaml#/securityCorporateActions
+  /depositary-receipts:
+    $ref: paths/catalog.yaml#/depositaryReceipts
+  /etfs:
+    $ref: paths/catalog.yaml#/etfs
+  /advisory-plans:
+    $ref: paths/catalog.yaml#/advisoryPlans
+  /insights/house-view-editions:
+    $ref: paths/insights.yaml#/houseViewEditions
+  /insights/strategies/{strategyId}:
+    $ref: paths/insights.yaml#/strategy
+  /insights/research-categories:
+    $ref: paths/insights.yaml#/researchCategories
+  /insights/research-reports:
+    $ref: paths/insights.yaml#/researchReports
+  /insights/analysts:
+    $ref: paths/insights.yaml#/analysts
+  /insights/fund-insights:
+    $ref: paths/insights.yaml#/fundInsights
+  /notes:
+    $ref: paths/notes.yaml#/notes
+  /notes/{noteId}:
+    $ref: paths/notes.yaml#/note
+  /calendar/feed:
+    $ref: paths/calendar.yaml#/calendarFeed
+  /risk-alerts:
+    $ref: paths/command-center.yaml#/riskAlerts
+  /risk-alerts/{alertId}/acknowledgements:
+    $ref: paths/command-center.yaml#/riskAlertAcknowledgements
+  /call-logs:
+    $ref: paths/command-center.yaml#/callLogs
+  /documents/{documentId}:
+    $ref: paths/documents.yaml#/document
+  /documents/package:
+    $ref: paths/documents.yaml#/documentPackage
+components:
+  schemas:
+    PortalEvent:
+      $ref: components/orders.yaml#/PortalEvent
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: ic_session
+      description: HttpOnly; Secure; SameSite=Lax. Opaque session id — the upstream tokens stay in the BFF.

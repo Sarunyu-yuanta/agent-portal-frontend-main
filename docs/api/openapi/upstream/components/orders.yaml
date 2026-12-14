@@ -1,0 +1,908 @@
+# Upstream schemas — Orders: order books, bookings, orders sent downstream,
+# readiness checks, requirement requests, evidence, proposals, client
+# transactions, FX and webhook events (Backend → BFF).
+# Amounts are in the PRODUCT's currency (USD for global desks, THB for Thai desks).
+
+# ── Enums ────────────────────────────────────────────────────────────────────
+
+Desk:
+  type: string
+  description: The desk that sells the product. Decides the booking mode.
+  enum: [GLOBAL_STRUCTURED, THAI_STRUCTURED, FIXED_INCOME, GLOBAL_BOND]
+
+BookingMode:
+  type: string
+  description: |
+    - `BASKET` (Global/Thai Structured): bookings collect until the book reaches
+      its target; the back office then sends the whole basket as one order.
+    - `QUOTA` (Fixed Income, Global Bond): every booking is its own order, sent
+      downstream the moment it is booked, until the quota runs out.
+  enum: [BASKET, QUOTA]
+
+OrderBookStatus:
+  type: string
+  description: Whether the product still takes bookings. Fill level is derived from the amounts.
+  enum: [OPEN, CLOSED]
+
+BookingStatus:
+  type: string
+  enum: [BOOKED, CANCELLED]
+
+PlacedVia:
+  type: string
+  description: Who placed the booking — the IC in the portal, or the client in the mobile app.
+  enum: [IC, APP]
+
+OrderStatus:
+  type: string
+  description: |
+    Where one order is downstream.
+    `SENT` = sent, not yet taken by the back office (quota desks only; the only
+    window in which the IC may still cancel). `PROCESSING` → `COMPLETED` / `REJECTED`.
+    A `REJECTED` order returns its amount to the quota.
+  enum: [SENT, PROCESSING, COMPLETED, REJECTED]
+
+RequirementKey:
+  type: string
+  description: The four checks a client must pass before an order can be booked, in display order.
+  enum: [WEALTH, ACKNOWLEDGE, KYC, RISK_PROFILE]
+
+RequirementStatus:
+  type: string
+  description: |
+    - `PASSED`
+    - `PENDING` — submitted, waiting on an approver (do not ask the client again)
+    - `EXPIRED` — on file but stale
+    - `MISSING` — not on file
+    - `FAILED` — on file but below the bar (e.g. risk level lower than the product's)
+  enum: [PASSED, PENDING, EXPIRED, MISSING, FAILED]
+
+ReadinessStatus:
+  type: string
+  description: "`READY` = all four PASSED; `IN_REVIEW` = only PENDING left; `BLOCKED` = something MISSING/EXPIRED/FAILED."
+  enum: [READY, IN_REVIEW, BLOCKED]
+
+EvidenceChannel:
+  type: string
+  description: How the client gave the instruction.
+  enum: [CALL, EMAIL, CHAT, OTHER]
+
+ProposalChannel:
+  type: string
+  description: Channels the portal offers today. (Voice AI is shown as "coming soon" and is not part of this contract.)
+  enum: [APP, EMAIL, LINE]
+
+TransactionAsset:
+  type: string
+  enum: [STOCK, TFEX, MUTUAL_FUND]
+
+TransactionSide:
+  type: string
+  description: "`SWITCH` is mutual funds only."
+  enum: [BUY, SELL, SWITCH]
+
+TransactionStatus:
+  type: string
+  description: "`PARTIAL` never happens for mutual funds (they fill whole or not at all)."
+  enum: [MATCHED, PARTIAL, PENDING, CANCELLED]
+
+# ── Order books ──────────────────────────────────────────────────────────────
+
+IcRef:
+  type: object
+  description: An IC, as shown next to what they did.
+  required: [icId, name]
+  properties:
+    icId:
+      type: string
+      example: IC-000231
+    name:
+      type: string
+      example: Thanakorn Wattana
+
+OrderBook:
+  type: object
+  description: |
+    One product open (or recently open) for booking, with its terms and fill.
+    `myBooked` = the signed-in IC's bookings that count toward the book now;
+    `otherIcsBooked` = the same for every other IC together — an aggregate with
+    no names or clients (Q-OR-12). "Count now" means —
+    BASKET: BOOKED and not yet carried by an order (the open round; once a
+    basket is sent a new round starts at 0 — a basket is a target, not a cap,
+    and may be over-booked). QUOTA: BOOKED and its order not REJECTED.
+  required:
+    [
+      productId,
+      productName,
+      productType,
+      desk,
+      mode,
+      currency,
+      target,
+      minTicket,
+      myBooked,
+      otherIcsBooked,
+      status,
+      version,
+      asOf,
+    ]
+  properties:
+    productId:
+      type: string
+      example: ko-wmt
+    productName:
+      type: string
+      example: KO - WMT
+    productType:
+      type: string
+      example: Yield Enhancement
+    desk:
+      $ref: "#/Desk"
+    mode:
+      $ref: "#/BookingMode"
+    currency:
+      $ref: "../../common/schemas.yaml#/CurrencyCode"
+    logoUrls:
+      type: array
+      description: Underlying / issuer logos shown on the book card.
+      items:
+        type: string
+        format: uri-reference
+    target:
+      $ref: "../../common/schemas.yaml#/Money"
+      description: BASKET = notional the basket must reach; QUOTA = the quota allotted.
+    minTicket:
+      $ref: "../../common/schemas.yaml#/Money"
+    myBooked:
+      $ref: "../../common/schemas.yaml#/Money"
+    otherIcsBooked:
+      $ref: "../../common/schemas.yaml#/Money"
+    quotaUsed:
+      $ref: "../../common/schemas.yaml#/Money"
+      description: QUOTA mode only — amount of orders not REJECTED and not cancelled (all ICs).
+    status:
+      $ref: "#/OrderBookStatus"
+    closedReason:
+      type: [string, "null"]
+      description: Why the book closed, for display. OPEN QUESTION Q-OR-01 — real list of reasons.
+      example: null
+    version:
+      type: integer
+      description: Increases on every change; webhooks carry the same number (see conventions §12).
+      example: 7
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+    couponPct:
+      type: [number, "null"]
+      description: Coupon p.a. shown beside the product name (structured products, bonds). Null when none.
+      example: 7.5
+    minTier:
+      description: Lowest client tier the product may be offered to (Send Proposal disables clients below it). Null = no rule.
+      oneOf:
+        - $ref: "#/MembershipTier"
+        - type: "null"
+
+OrderBookList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/OrderBook"
+
+OrderBookDetail:
+  type: object
+  description: One book with the signed-in IC's bookings and the orders that carried them.
+  required: [book, bookings, orders]
+  properties:
+    book:
+      $ref: "#/OrderBook"
+    bookings:
+      type: array
+      items:
+        $ref: "#/Booking"
+    orders:
+      type: array
+      items:
+        $ref: "#/Order"
+
+# ── Bookings & orders ────────────────────────────────────────────────────────
+
+Booking:
+  type: object
+  required:
+    [
+      bookingId,
+      productId,
+      clientId,
+      amount,
+      status,
+      placedVia,
+      createdAt,
+      createdBy,
+      checks,
+      version,
+      accountNo,
+    ]
+  properties:
+    bookingId:
+      type: string
+      example: bk-1005
+    productId:
+      type: string
+      example: fi-mqdc482b-0
+    clientId:
+      type: string
+      example: "110001"
+    amount:
+      $ref: "../../common/schemas.yaml#/Money"
+    status:
+      $ref: "#/BookingStatus"
+    placedVia:
+      $ref: "#/PlacedVia"
+    createdAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+    createdBy:
+      $ref: "#/IcRef"
+      description: The IC the booking belongs to (also for `placedVia = APP`).
+    cancelledAt:
+      type: [string, "null"]
+      format: date-time
+    evidence:
+      description: Proof of the client's instruction. Null only for APP bookings (the app itself is the record).
+      oneOf:
+        - $ref: "#/Evidence"
+        - type: "null"
+    checks:
+      type: array
+      description: The four checks as the BACKEND evaluated them when the booking was accepted (a snapshot).
+      items:
+        $ref: "#/RequirementCheck"
+    version:
+      type: integer
+      example: 1
+    order:
+      description: |
+        The order carrying this booking, null until one exists (BASKET before the basket is sent).
+        Always present on reads; lets the portal show the deal status without loading the book.
+      oneOf:
+        - $ref: "#/BookingOrderRef"
+        - type: "null"
+    accountNo:
+      type: string
+      description: Trading account the booking is under (as sent on create).
+      example: "11000122"
+
+BookingPage:
+  type: object
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/Booking"
+    page:
+      $ref: "../../common/schemas.yaml#/PageInfo"
+
+CreateBookingRequest:
+  type: object
+  required: [productId, clientId, amount, evidenceId]
+  properties:
+    productId:
+      type: string
+    clientId:
+      type: string
+    amount:
+      $ref: "../../common/schemas.yaml#/Money"
+      description: In the product's currency; ≥ minTicket; ≤ quota left (QUOTA) and ≤ the client's cash.
+    evidenceId:
+      type: string
+      description: From `POST /v1/order-evidence`. Required on every desk (Q-OR-09).
+
+CreateBookingResponse:
+  type: object
+  required: [booking, order]
+  properties:
+    booking:
+      $ref: "#/Booking"
+    order:
+      description: QUOTA desks — the order created and sent with this booking (status SENT). BASKET desks — null.
+      oneOf:
+        - $ref: "#/Order"
+        - type: "null"
+
+Order:
+  type: object
+  description: One order sent downstream. BASKET = the whole basket; QUOTA = a single booking.
+  required:
+    [
+      orderId,
+      productId,
+      bookingIds,
+      amount,
+      status,
+      backendRef,
+      submittedAt,
+      submittedBy,
+      settledAt,
+      version,
+    ]
+  properties:
+    orderId:
+      type: string
+      example: sub-1005
+    productId:
+      type: string
+      example: fi-mqdc482b-0
+    bookingIds:
+      type: array
+      description: Only the signed-in IC's bookings; other ICs' are counted in `amount` but not listed.
+      items:
+        type: string
+    amount:
+      $ref: "../../common/schemas.yaml#/Money"
+      description: Total of the order, all ICs (the "round" the page shows once a basket is sent).
+    status:
+      $ref: "#/OrderStatus"
+    backendRef:
+      type: string
+      description: Reference number in the order system.
+      example: ORD-2026-001201
+    submittedAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+    submittedBy:
+      $ref: "#/IcRef"
+      description: The IC (QUOTA) or the back-office user (BASKET).
+    settledAt:
+      type: [string, "null"]
+      format: date-time
+      description: Set when COMPLETED or REJECTED.
+    rejectReason:
+      description: Set when REJECTED. OPEN QUESTION Q-OR-08 — list of reason codes.
+      oneOf:
+        - type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: ISSUER_ALLOCATION_CUT
+            message:
+              type: string
+              example: Issuer reduced the allocation
+        - type: "null"
+    version:
+      type: integer
+      example: 1
+
+# ── Readiness (the four checks) ──────────────────────────────────────────────
+
+RequirementDetail:
+  type: object
+  description: |
+    What the status alone does not say. A code plus values, never a sentence —
+    the portal renders it in the IC's language.
+  required: [code]
+  properties:
+    code:
+      type: string
+      enum:
+        [DECLARATION_EXPIRED, NO_KYC, KYC_UNREADABLE, KYC_EXPIRED_TODAY, KYC_EXPIRED, RISK_BELOW]
+    date:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: KYC_* codes — the KYC expiry date.
+    days:
+      type: integer
+      description: KYC_EXPIRED — days since expiry.
+    required:
+      type: string
+      description: RISK_BELOW — the risk profile the product requires.
+      example: Aggressive
+
+RequirementCheck:
+  type: object
+  required: [key, status, system, selfService]
+  properties:
+    key:
+      $ref: "#/RequirementKey"
+    status:
+      $ref: "#/RequirementStatus"
+    value:
+      type: [string, "null"]
+      description: Only RISK_PROFILE has one — the client's rating, shown instead of the status icon.
+      example: null
+    system:
+      type: string
+      description: The system where the client completes it.
+      example: Wealth Declare
+    selfService:
+      type: boolean
+      description: Whether the client can be SENT to complete it. False for KYC (done at a branch).
+    detail:
+      oneOf:
+        - $ref: "#/RequirementDetail"
+        - type: "null"
+
+ClientReadiness:
+  type: object
+  required: [clientId, productId, status, checks, asOf]
+  properties:
+    clientId:
+      type: string
+      example: "110001"
+    productId:
+      type: string
+      example: fi-mqdc482b-0
+    status:
+      $ref: "#/ReadinessStatus"
+    checks:
+      type: array
+      minItems: 4
+      maxItems: 4
+      items:
+        $ref: "#/RequirementCheck"
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+ReadinessList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/ClientReadiness"
+
+# ── Requirement requests ─────────────────────────────────────────────────────
+
+SelfServiceKey:
+  type: string
+  description: Keys a client can be sent to complete — KYC is never one of them.
+  enum: [WEALTH, ACKNOWLEDGE, RISK_PROFILE]
+
+CreateRequirementRequest:
+  type: object
+  required: [clientId, productId, keys]
+  properties:
+    clientId:
+      type: string
+    productId:
+      type: string
+    keys:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items:
+        $ref: "#/SelfServiceKey"
+
+RequirementRequest:
+  type: object
+  required: [requestId, clientId, productId, keys, status, sentAt, sentBy, completedAt]
+  properties:
+    requestId:
+      type: string
+      example: rq-0102
+    clientId:
+      type: string
+      example: "110002"
+    productId:
+      type: string
+      example: fi-mqdc482b-0
+    keys:
+      type: array
+      items:
+        $ref: "#/SelfServiceKey"
+    status:
+      type: string
+      enum: [SENT, COMPLETED]
+    sentAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+    sentBy:
+      $ref: "#/IcRef"
+    completedAt:
+      type: [string, "null"]
+      format: date-time
+
+RequirementRequestList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/RequirementRequest"
+
+# ── Evidence ─────────────────────────────────────────────────────────────────
+
+EvidenceUpload:
+  type: object
+  description: |
+    multipart/form-data. Exactly one of `file` or `callId`.
+    `callId` is the id of a call from `GET /v1/clients/{clientId}/call-logs` (CALL channel only).
+  required: [clientId, channel]
+  properties:
+    clientId:
+      type: string
+    channel:
+      $ref: "#/EvidenceChannel"
+    file:
+      type: string
+      format: binary
+      description: Recording, e-mail (.eml/.pdf), chat export or image. Size/type limits — Q-OR-05.
+    callId:
+      type: string
+    note:
+      type: string
+      maxLength: 1000
+
+Evidence:
+  type: object
+  required: [evidenceId, channel, source, attachedAt]
+  properties:
+    evidenceId:
+      type: string
+      example: ev-7f3a91
+    channel:
+      $ref: "#/EvidenceChannel"
+    source:
+      type: string
+      enum: [FILE, CALL_LOG]
+    file:
+      type: object
+      description: Set when source = FILE.
+      required: [name, sizeBytes, mediaType]
+      properties:
+        name:
+          type: string
+          example: call-2026-12-14.m4a
+        sizeBytes:
+          type: integer
+          example: 1843200
+        mediaType:
+          type: string
+          example: audio/mp4
+    callLog:
+      type: object
+      description: Set when source = CALL_LOG — a copy of the call as it stood when attached.
+      required: [callId, startedAt, durationSeconds, direction, summary]
+      properties:
+        callId:
+          type: string
+          example: call-0001
+        startedAt:
+          $ref: "../../common/schemas.yaml#/Timestamp"
+        durationSeconds:
+          type: integer
+          example: 420
+        direction:
+          type: string
+          enum: [INBOUND, OUTBOUND]
+        summary:
+          type: string
+    note:
+      type: [string, "null"]
+    attachedAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+
+# ── Proposals (Offer) ────────────────────────────────────────────────────────
+
+CreateProposalRequest:
+  type: object
+  required: [productId, clientIds, channels]
+  properties:
+    productId:
+      type: string
+    clientIds:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items:
+        type: string
+    channels:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items:
+        $ref: "#/ProposalChannel"
+
+Proposal:
+  type: object
+  description: One offer sent to one client. Win/lost is derived by the portal from later bookings.
+  required: [proposalId, productId, clientId, channels, sentAt, sentBy]
+  properties:
+    proposalId:
+      type: string
+      example: prp-1002
+    productId:
+      type: string
+      example: fi-mqdc482b-0
+    clientId:
+      type: string
+      example: "110002"
+    channels:
+      type: array
+      items:
+        $ref: "#/ProposalChannel"
+    sentAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+    sentBy:
+      $ref: "#/IcRef"
+
+ProposalList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/Proposal"
+
+# ── Client transactions (Stock / TFEX / Mutual fund) ─────────────────────────
+
+Transaction:
+  type: object
+  required:
+    [
+      transactionId,
+      executedAt,
+      clientId,
+      accountNo,
+      asset,
+      symbol,
+      name,
+      side,
+      quantity,
+      price,
+      amount,
+      channel,
+      status,
+      version,
+    ]
+  properties:
+    transactionId:
+      type: string
+      example: tx-30411
+    executedAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+    clientId:
+      type: string
+      example: "110001"
+    accountNo:
+      type: string
+      description: The client's trading account the trade went through (detail sheet). A client can have several.
+      example: "11000122"
+    asset:
+      $ref: "#/TransactionAsset"
+    symbol:
+      type: string
+      example: PTT
+    name:
+      type: string
+      example: PTT PCL
+    side:
+      $ref: "#/TransactionSide"
+    quantity:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    price:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    amount:
+      $ref: "../../common/schemas.yaml#/Money"
+    channel:
+      type: string
+      description: |
+        Platform the client traded on. Seen today —
+        STOCK: Yuanta Pro, Streaming, Click2Win, Mobile App, Agent Portal ·
+        TFEX: Yuanta Pro, Streaming, Agent Portal ·
+        MUTUAL_FUND: Yuanta Fund Online, Mobile App, Agent Portal. (Q-OR-14: enum or free text?)
+      example: Streaming
+    status:
+      $ref: "#/TransactionStatus"
+    version:
+      type: integer
+      example: 2
+
+TransactionPage:
+  type: object
+  description: Numbered pages — `page.total` is always set (conventions §4).
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/Transaction"
+    page:
+      $ref: "../../common/schemas.yaml#/PageInfo"
+
+# ── FX ───────────────────────────────────────────────────────────────────────
+
+FxRate:
+  type: object
+  description: Rate used to compare a USD booking against the client's THB cash. Source and cut-off — Q-OR-04.
+  required: [pair, rate, asOf]
+  properties:
+    pair:
+      type: string
+      example: USDTHB
+    rate:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+# ── Webhook events (Backend → BFF) ───────────────────────────────────────────
+
+EventResource:
+  type: object
+  description: The resource the event is about. Apply the event only if `version` is newer than the one held.
+  required: [type, id, version]
+  properties:
+    type:
+      type: string
+      enum: [BOOKING, ORDER, REQUIREMENT_REQUEST, CLIENT_READINESS, TRANSACTION, ORDER_BOOK]
+    id:
+      type: string
+    version:
+      type: integer
+
+EventEnvelope:
+  type: object
+  description: |
+    Common envelope of every webhook. `data` is the LATEST full snapshot of the
+    resource (not a diff), so a receiver that missed an event is still correct
+    after the next one.
+  required: [eventId, type, occurredAt, icId, resource, data]
+  properties:
+    eventId:
+      type: string
+      description: Unique per event; the same on every retry (dedupe key).
+      example: evt_01JFA2K9Q8
+    type:
+      type: string
+    occurredAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+    icId:
+      type: [string, "null"]
+      description: The IC who owns the resource; null for events every IC sees (`order_book.updated`).
+      example: IC-000231
+    resource:
+      $ref: "#/EventResource"
+    data:
+      type: object
+
+BookingEvent:
+  allOf:
+    - $ref: "#/EventEnvelope"
+    - type: object
+      properties:
+        type:
+          type: string
+          enum: [booking.created, booking.cancelled]
+        data:
+          $ref: "#/Booking"
+
+OrderStatusChangedEvent:
+  allOf:
+    - $ref: "#/EventEnvelope"
+    - type: object
+      properties:
+        type:
+          const: order.status_changed
+        data:
+          $ref: "#/Order"
+
+RequirementCompletedEvent:
+  allOf:
+    - $ref: "#/EventEnvelope"
+    - type: object
+      description: The client finished what a requirement request asked for. `data` is the client's new readiness.
+      properties:
+        type:
+          const: requirement.completed
+        data:
+          type: object
+          required: [request, readiness]
+          properties:
+            request:
+              $ref: "#/RequirementRequest"
+            readiness:
+              $ref: "#/ClientReadiness"
+
+TransactionStatusChangedEvent:
+  allOf:
+    - $ref: "#/EventEnvelope"
+    - type: object
+      properties:
+        type:
+          const: transaction.status_changed
+        data:
+          $ref: "#/Transaction"
+
+OrderBookUpdatedEvent:
+  allOf:
+    - $ref: "#/EventEnvelope"
+    - type: object
+      description: |
+        Quota used changed, or the book opened/closed. Sent to EVERY IC, so it
+        carries `allIcsBooked` (all ICs together) instead of `myBooked` /
+        `otherIcsBooked`; the BFF subtracts the IC's own bookings.
+      properties:
+        type:
+          const: order_book.updated
+        data:
+          type: object
+          required: [productId, status, target, quotaUsed, allIcsBooked]
+          properties:
+            productId:
+              type: string
+            status:
+              $ref: "#/OrderBookStatus"
+            closedReason:
+              type: [string, "null"]
+            target:
+              $ref: "../../common/schemas.yaml#/Money"
+            quotaUsed:
+              oneOf:
+                - $ref: "../../common/schemas.yaml#/Money"
+                - type: "null"
+            allIcsBooked:
+              $ref: "../../common/schemas.yaml#/Money"
+
+MembershipTier:
+  type: string
+  description: Client membership tier, lowest to highest.
+  enum: [MEMBER, BRONZE, SILVER, GOLD, PLATINUM, ELITE, PRESTIGE, SIGNATURE]
+
+BookingOrderRef:
+  type: object
+  description: The order that carries a booking (BASKET — the round it went out in; QUOTA — its own order).
+  required: [orderId, status, backendRef]
+  properties:
+    orderId:
+      type: string
+    status:
+      $ref: "#/OrderStatus"
+    backendRef:
+      type: [string, "null"]
+
+OrderActivityType:
+  type: string
+  enum: [REQUIREMENT_COMPLETED, ORDER_SETTLED, BASKET_FULL]
+
+OrderActivity:
+  type: object
+  description: |
+    Something that happened on the IC's books that the bell lists — including what happened
+    before the page was opened (SSE only carries what happens while it is open).
+  required: [id, type, occurredAt, productId, clientId, requirementKeys, order]
+  properties:
+    id:
+      type: string
+      example: act-9013
+    type:
+      $ref: "#/OrderActivityType"
+    occurredAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+    productId:
+      type: string
+    clientId:
+      type: [string, "null"]
+      description: REQUIREMENT_COMPLETED only.
+    requirementKeys:
+      type: array
+      description: REQUIREMENT_COMPLETED — the documents the client completed.
+      items:
+        $ref: "#/RequirementKey"
+    order:
+      description: ORDER_SETTLED — the order and how it ended.
+      oneOf:
+        - $ref: "#/BookingOrderRef"
+        - type: "null"
+
+OrderActivityList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      description: Newest first.
+      items:
+        $ref: "#/OrderActivity"

@@ -1,0 +1,1141 @@
+# BFF paths — Orders. Shaped per screen; each lists the upstream calls it makes.
+# Writes: the BFF checks `Origin`, generates the upstream `Idempotency-Key` from
+# the browser's (or its own), and passes upstream 409/422 Problem bodies through.
+
+orderBooks:
+  get:
+    tags: [Orders]
+    operationId: listOrderBooks
+    summary: A desk's books (Order Management → desk tab)
+    description: |
+      Upstream: `GET /v1/order-books?desk=`. Replaces `bookableProductsForDesk`.
+      Refetched on SSE `order_book.updated`, `booking.*` and `order.status_changed` (phase); 60 s poll while SSE is down.
+      `couponPct` and `minTier` come from the upstream book (the Send Proposal dialog greys out clients below `minTier`).
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - name: desk
+        in: query
+        required: true
+        schema:
+          $ref: "../components/orders.yaml#/Desk"
+    responses:
+      "200":
+        description: Books on the desk.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/orders.yaml#/OrderBookCardList"
+            example:
+              data:
+                - productId: fi-mqdc482b-0
+                  productName: MQDC482B
+                  productType: Debenture
+                  desk: FIXED_INCOME
+                  mode: QUOTA
+                  currency: THB
+                  logos: [/bond-logos/fi-1.jpg]
+                  targetAmount: 10000000
+                  minTicket: 100000
+                  bookedAmount: 5000000
+                  myBookedAmount: 4500000
+                  otherIcsAmount: 500000
+                  quotaUsed: 5000000
+                  quotaRemaining: 5000000
+                  phase: COLLECTING
+                  isOpen: true
+                  closedReason: null
+                  couponPct: 4.25
+                  minTier: null
+      "400":
+        $ref: "../../common/responses.yaml#/BadRequest"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "503":
+        $ref: "../../common/responses.yaml#/ServiceUnavailable"
+
+orderBook:
+  get:
+    tags: [Orders]
+    operationId: getOrderBookView
+    summary: Everything the order book page shows (/orders/{productId})
+    description: |
+      Upstream (in parallel): `GET /v1/order-books/{id}`, `GET /v1/proposals?productId=`,
+      `GET /v1/requirement-requests?productId=`, `GET /v1/fx-rates?pair=USDTHB` (USD books),
+      `GET /v1/clients` (names). Replaces `useOrderBook(productId)`.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: The book and its lists.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/orders.yaml#/OrderBookView"
+            example:
+              book:
+                productId: ko-wmt
+                productName: KO - WMT
+                productType: Yield Enhancement
+                desk: GLOBAL_STRUCTURED
+                mode: BASKET
+                currency: USD
+                logos: [/logos/ko.png, /logos/wmt.png]
+                targetAmount: 100000
+                minTicket: 10000
+                bookedAmount: 0
+                myBookedAmount: 0
+                otherIcsAmount: 0
+                quotaUsed: null
+                quotaRemaining: null
+                phase: COMPLETED
+                isOpen: true
+                closedReason: null
+              bookings:
+                - id: bk-0101
+                  productId: ko-wmt
+                  clientId: "110001"
+                  clientName: Thanakorn Wattana
+                  accountNo: "11000122"
+                  amount: 40000
+                  status: BOOKED
+                  placedVia: IC
+                  createdAt: "2026-12-02T04:10:00Z"
+                  createdBy: Thanakorn Wattana
+                  cancelledAt: null
+                  cancellable: false
+                  evidence:
+                    id: ev-0101
+                    channel: CALL
+                    source: CALL_LOG
+                    callLog:
+                      callId: call-0002
+                      startedAt: "2026-12-02T03:50:00Z"
+                      durationSeconds: 420
+                      direction: INBOUND
+                      summary: Client asked to book 40,000 USD of KO - WMT.
+                    note: null
+                    attachedAt: "2026-12-02T04:09:00Z"
+                  checks:
+                    - {
+                        key: WEALTH,
+                        status: PASSED,
+                        value: null,
+                        system: Wealth Declare,
+                        selfService: true,
+                        detail: null,
+                      }
+                    - {
+                        key: ACKNOWLEDGE,
+                        status: PASSED,
+                        value: null,
+                        system: Wealth Declare,
+                        selfService: true,
+                        detail: null,
+                      }
+                    - {
+                        key: KYC,
+                        status: PASSED,
+                        value: null,
+                        system: Yuanta e-KYC,
+                        selfService: false,
+                        detail: null,
+                      }
+                    - {
+                        key: RISK_PROFILE,
+                        status: PASSED,
+                        value: Aggressive,
+                        system: Risk Consent,
+                        selfService: true,
+                        detail: null,
+                      }
+                - id: bk-0102
+                  productId: ko-wmt
+                  clientId: "110007"
+                  clientName: Thanawat Boonmee
+                  accountNo: "11000788"
+                  amount: 35000
+                  status: BOOKED
+                  placedVia: APP
+                  createdAt: "2026-12-03T09:25:00Z"
+                  createdBy: Thanakorn Wattana
+                  cancelledAt: null
+                  cancellable: false
+                  evidence: null
+                  checks:
+                    - {
+                        key: WEALTH,
+                        status: PASSED,
+                        value: null,
+                        system: Wealth Declare,
+                        selfService: true,
+                        detail: null,
+                      }
+                    - {
+                        key: ACKNOWLEDGE,
+                        status: PASSED,
+                        value: null,
+                        system: Wealth Declare,
+                        selfService: true,
+                        detail: null,
+                      }
+                    - {
+                        key: KYC,
+                        status: PASSED,
+                        value: null,
+                        system: Yuanta e-KYC,
+                        selfService: false,
+                        detail: null,
+                      }
+                    - {
+                        key: RISK_PROFILE,
+                        status: PASSED,
+                        value: Aggressive,
+                        system: Risk Consent,
+                        selfService: true,
+                        detail: null,
+                      }
+              orders:
+                - id: sub-0101
+                  bookingIds: [bk-0101, bk-0102]
+                  amount: 100000
+                  status: COMPLETED
+                  backendRef: ORD-2026-000871
+                  submittedAt: "2026-12-04T02:00:00Z"
+                  submittedBy: Back Office
+                  settledAt: "2026-12-05T08:30:00Z"
+                  rejectReason: null
+              proposals: []
+              requirementRequests: []
+              fx: { usdThb: 36.5, asOf: "2026-12-14T02:00:00Z" }
+              unavailable: []
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "404":
+        $ref: "../../common/responses.yaml#/NotFound"
+      "503":
+        $ref: "../../common/responses.yaml#/ServiceUnavailable"
+
+orderReadiness:
+  get:
+    tags: [Orders]
+    operationId: listOrderReadiness
+    summary: The four checks for every client in the IC's book, for one product
+    description: |
+      Upstream: `GET /v1/order-readiness?productId=` + `GET /v1/clients` (names).
+      Used by the booking form's client picker and the requirement request list.
+      Replaces `useRosterReadiness`. Refetched on SSE `requirement.completed`.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - name: productId
+        in: query
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Readiness per client.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/orders.yaml#/ReadinessViewList"
+            example:
+              data:
+                - clientId: "110001"
+                  clientName: Thanakorn Wattana
+                  status: READY
+                  checks:
+                    - {
+                        key: WEALTH,
+                        status: PASSED,
+                        value: null,
+                        system: Wealth Declare,
+                        selfService: true,
+                        detail: null,
+                      }
+                    - {
+                        key: ACKNOWLEDGE,
+                        status: PASSED,
+                        value: null,
+                        system: Wealth Declare,
+                        selfService: true,
+                        detail: null,
+                      }
+                    - {
+                        key: KYC,
+                        status: PASSED,
+                        value: null,
+                        system: Yuanta e-KYC,
+                        selfService: false,
+                        detail: null,
+                      }
+                    - {
+                        key: RISK_PROFILE,
+                        status: PASSED,
+                        value: Aggressive,
+                        system: Risk Consent,
+                        selfService: true,
+                        detail: null,
+                      }
+                - clientId: "110002"
+                  clientName: Malee Pongpipat
+                  status: BLOCKED
+                  checks:
+                    - {
+                        key: WEALTH,
+                        status: PASSED,
+                        value: null,
+                        system: Wealth Declare,
+                        selfService: true,
+                        detail: null,
+                      }
+                    - {
+                        key: ACKNOWLEDGE,
+                        status: MISSING,
+                        value: null,
+                        system: Wealth Declare,
+                        selfService: true,
+                        detail: null,
+                      }
+                    - {
+                        key: KYC,
+                        status: PASSED,
+                        value: null,
+                        system: Yuanta e-KYC,
+                        selfService: false,
+                        detail: null,
+                      }
+                    - {
+                        key: RISK_PROFILE,
+                        status: PASSED,
+                        value: Moderate,
+                        system: Risk Consent,
+                        selfService: true,
+                        detail: null,
+                      }
+      "400":
+        $ref: "../../common/responses.yaml#/BadRequest"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "503":
+        $ref: "../../common/responses.yaml#/ServiceUnavailable"
+
+clientBookings:
+  get:
+    tags: [Orders]
+    operationId: listClientBookings
+    summary: A client's bookings (Client Full Profile → Orders tab)
+    description: Upstream `GET /v1/bookings?clientId=` + `GET /v1/order-books/{id}` for product names (cached).
+    parameters:
+      - $ref: "../../common/parameters.yaml#/ClientId"
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+    responses:
+      "200":
+        description: Bookings, newest first.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/orders.yaml#/BookingViewList"
+            example:
+              data:
+                - id: bk-1001
+                  productId: fi-mqdc482b-0
+                  productName: MQDC482B
+                  clientId: "110001"
+                  clientName: Thanakorn Wattana
+                  accountNo: "11000122"
+                  amount: 2000000
+                  currency: THB
+                  status: BOOKED
+                  placedVia: IC
+                  createdAt: "2026-12-09T03:00:00Z"
+                  createdBy: Thanakorn Wattana
+                  cancelledAt: null
+                  cancellable: false
+                  evidence:
+                    id: ev-1001
+                    channel: EMAIL
+                    source: FILE
+                    file:
+                      { name: confirm-mqdc482b.pdf, sizeBytes: 182044, mediaType: application/pdf }
+                    note: Client confirmed by e-mail.
+                    attachedAt: "2026-12-09T02:58:00Z"
+                  checks:
+                    - {
+                        key: WEALTH,
+                        status: PASSED,
+                        value: null,
+                        system: Wealth Declare,
+                        selfService: true,
+                        detail: null,
+                      }
+                    - {
+                        key: ACKNOWLEDGE,
+                        status: PASSED,
+                        value: null,
+                        system: Wealth Declare,
+                        selfService: true,
+                        detail: null,
+                      }
+                    - {
+                        key: KYC,
+                        status: PASSED,
+                        value: null,
+                        system: Yuanta e-KYC,
+                        selfService: false,
+                        detail: null,
+                      }
+                    - {
+                        key: RISK_PROFILE,
+                        status: PASSED,
+                        value: Aggressive,
+                        system: Risk Consent,
+                        selfService: true,
+                        detail: null,
+                      }
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+      "503":
+        $ref: "../../common/responses.yaml#/ServiceUnavailable"
+
+bookings:
+  post:
+    tags: [Orders]
+    operationId: createBooking
+    summary: Book an order (booking form → Confirm)
+    description: |
+      Upstream `POST /v1/bookings`. Replaces `placeOrder`. Evidence is uploaded
+      first (`POST /order-evidence`). Upstream 409/422 come back unchanged so the
+      form can show the reason (`QUOTA_EXCEEDED`, `CLIENT_NOT_READY`, …).
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - $ref: "../../common/parameters.yaml#/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/orders.yaml#/CreateBooking"
+          example:
+            productId: fi-mqdc482b-0
+            clientId: "110001"
+            amount: 1000000
+            evidenceId: ev-7f3a91
+    responses:
+      "201":
+        description: Booked (QUOTA desks also return the order that was sent).
+        content:
+          application/json:
+            schema:
+              $ref: "../components/orders.yaml#/CreateBookingResult"
+            example:
+              booking:
+                id: bk-1005
+                productId: fi-mqdc482b-0
+                clientId: "110001"
+                clientName: Thanakorn Wattana
+                accountNo: "11000122"
+                amount: 1000000
+                status: BOOKED
+                placedVia: IC
+                createdAt: "2026-12-14T03:12:00Z"
+                createdBy: Thanakorn Wattana
+                cancelledAt: null
+                cancellable: true
+                evidence:
+                  id: ev-7f3a91
+                  channel: CALL
+                  source: FILE
+                  file: { name: call-2026-12-14.m4a, sizeBytes: 1843200, mediaType: audio/mp4 }
+                  note: null
+                  attachedAt: "2026-12-14T03:10:00Z"
+                checks:
+                  - {
+                      key: WEALTH,
+                      status: PASSED,
+                      value: null,
+                      system: Wealth Declare,
+                      selfService: true,
+                      detail: null,
+                    }
+                  - {
+                      key: ACKNOWLEDGE,
+                      status: PASSED,
+                      value: null,
+                      system: Wealth Declare,
+                      selfService: true,
+                      detail: null,
+                    }
+                  - {
+                      key: KYC,
+                      status: PASSED,
+                      value: null,
+                      system: Yuanta e-KYC,
+                      selfService: false,
+                      detail: null,
+                    }
+                  - {
+                      key: RISK_PROFILE,
+                      status: PASSED,
+                      value: Aggressive,
+                      system: Risk Consent,
+                      selfService: true,
+                      detail: null,
+                    }
+              order:
+                id: sub-1005
+                bookingIds: [bk-1005]
+                amount: 1000000
+                status: SENT
+                backendRef: ORD-2026-001201
+                submittedAt: "2026-12-14T03:12:00Z"
+                submittedBy: Thanakorn Wattana
+                settledAt: null
+                rejectReason: null
+      "400":
+        $ref: "../../common/responses.yaml#/BadRequest"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "403":
+        $ref: "../../common/responses.yaml#/Forbidden"
+      "409":
+        $ref: "../../common/responses.yaml#/Conflict"
+      "422":
+        $ref: "../../common/responses.yaml#/UnprocessableEntity"
+      "503":
+        $ref: "../../common/responses.yaml#/ServiceUnavailable"
+
+bookingCancellation:
+  post:
+    tags: [Orders]
+    operationId: cancelBooking
+    summary: Cancel a booking (booking detail → Cancel)
+    description: Upstream `POST /v1/bookings/{id}/cancellation`. Replaces `cancelBooking`. The button shows only while `cancellable`.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - $ref: "../../common/parameters.yaml#/IdempotencyKey"
+      - name: bookingId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Cancelled.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/orders.yaml#/BookingView"
+            example:
+              id: bk-1003
+              productId: fi-mqdc482b-0
+              clientId: "110007"
+              clientName: Thanawat Boonmee
+              accountNo: "11000788"
+              amount: 1000000
+              status: CANCELLED
+              placedVia: IC
+              createdAt: "2026-12-13T07:40:00Z"
+              createdBy: Thanakorn Wattana
+              cancelledAt: "2026-12-14T02:05:00Z"
+              cancellable: false
+              evidence:
+                id: ev-1003
+                channel: CHAT
+                source: FILE
+                file: { name: line-chat-110007.png, sizeBytes: 204800, mediaType: image/png }
+                note: null
+                attachedAt: "2026-12-13T07:38:00Z"
+              checks:
+                - {
+                    key: WEALTH,
+                    status: PASSED,
+                    value: null,
+                    system: Wealth Declare,
+                    selfService: true,
+                    detail: null,
+                  }
+                - {
+                    key: ACKNOWLEDGE,
+                    status: PASSED,
+                    value: null,
+                    system: Wealth Declare,
+                    selfService: true,
+                    detail: null,
+                  }
+                - {
+                    key: KYC,
+                    status: PASSED,
+                    value: null,
+                    system: Yuanta e-KYC,
+                    selfService: false,
+                    detail: null,
+                  }
+                - {
+                    key: RISK_PROFILE,
+                    status: PASSED,
+                    value: Moderate,
+                    system: Risk Consent,
+                    selfService: true,
+                    detail: null,
+                  }
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "404":
+        $ref: "../../common/responses.yaml#/NotFound"
+      "409":
+        $ref: "../../common/responses.yaml#/Conflict"
+      "503":
+        $ref: "../../common/responses.yaml#/ServiceUnavailable"
+
+orderEvidence:
+  post:
+    tags: [Orders]
+    operationId: uploadOrderEvidence
+    summary: Attach proof of the client's instruction (booking form → Evidence)
+    description: |
+      Streams the file to upstream `POST /v1/order-evidence` (not kept in the BFF).
+      Limits are the backend's (Q-OR-05): today 25 MB; audio, image, PDF. The BFF rejects
+      larger bodies before streaming (same 413) and passes 415 through.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - $ref: "../../common/parameters.yaml#/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            $ref: "../components/orders.yaml#/EvidenceUpload"
+    responses:
+      "201":
+        description: Stored.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/orders.yaml#/Evidence"
+            example:
+              id: ev-7f3a91
+              channel: CALL
+              source: FILE
+              file: { name: call-2026-12-14.m4a, sizeBytes: 1843200, mediaType: audio/mp4 }
+              note: null
+              attachedAt: "2026-12-14T03:10:00Z"
+      "400":
+        $ref: "../../common/responses.yaml#/BadRequest"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "413":
+        description: File too large (passed through from upstream).
+        content:
+          application/problem+json:
+            schema:
+              $ref: "../../common/schemas.yaml#/Problem"
+            example:
+              type: about:blank
+              title: File too large
+              status: 413
+              code: FILE_TOO_LARGE
+              detail: Maximum size is 25 MB.
+              requestId: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+      "415":
+        description: File type not allowed (passed through from upstream).
+        content:
+          application/problem+json:
+            schema:
+              $ref: "../../common/schemas.yaml#/Problem"
+            example:
+              type: about:blank
+              title: Unsupported file type
+              status: 415
+              code: FILE_TYPE_NOT_ALLOWED
+              requestId: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+
+requirementRequests:
+  post:
+    tags: [Orders]
+    operationId: createRequirementRequest
+    summary: Send a client to complete their forms (booking form → Send request)
+    description: Upstream `POST /v1/requirement-requests`. Replaces `sendRequirementRequest`.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - $ref: "../../common/parameters.yaml#/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/orders.yaml#/CreateRequirementRequest"
+          example:
+            clientId: "110002"
+            productId: fi-mqdc482b-0
+            keys: [ACKNOWLEDGE]
+    responses:
+      "201":
+        description: Sent.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/orders.yaml#/RequirementRequestView"
+            example:
+              id: rq-0102
+              clientId: "110002"
+              clientName: Malee Pongpipat
+              productId: fi-mqdc482b-0
+              keys: [ACKNOWLEDGE]
+              status: SENT
+              sentAt: "2026-12-14T03:20:00Z"
+              sentBy: Thanakorn Wattana
+              completedAt: null
+      "400":
+        $ref: "../../common/responses.yaml#/BadRequest"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "422":
+        $ref: "../../common/responses.yaml#/UnprocessableEntity"
+
+proposals:
+  get:
+    tags: [Orders]
+    operationId: listProposalViews
+    summary: Offers sent (order book → Proposals; client page → Orders)
+    description: |
+      Upstream `GET /v1/proposals` (+ `GET /v1/clients` for names). At least one filter.
+      The order book page gets its own in `getOrderBookView`; this is for the client page
+      and the desk tabs' "ส่ง Proposal แล้ว" chips.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - name: productId
+        in: query
+        schema:
+          type: string
+      - name: clientId
+        in: query
+        schema:
+          type: string
+      - name: desk
+        in: query
+        schema:
+          $ref: "../components/orders.yaml#/Desk"
+    responses:
+      "200":
+        description: Newest first.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/orders.yaml#/ProposalViewList"
+            example:
+              data:
+                - id: prp-1002
+                  productId: fi-mqdc482b-0
+                  clientId: "110002"
+                  clientName: Malee Pongpipat
+                  channels: [APP, EMAIL]
+                  sentAt: "2026-12-14T03:30:00Z"
+                  sentBy: Thanakorn Wattana
+      "400":
+        $ref: "../../common/responses.yaml#/BadRequest"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "503":
+        $ref: "../../common/responses.yaml#/ServiceUnavailable"
+  post:
+    tags: [Orders]
+    operationId: createProposals
+    summary: Send an offer (Send Proposal dialog)
+    description: Upstream `POST /v1/proposals`. Replaces `sendProposal`.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - $ref: "../../common/parameters.yaml#/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../components/orders.yaml#/CreateProposals"
+          example:
+            productId: fi-mqdc482b-0
+            clientIds: ["110002", "110004"]
+            channels: [APP, EMAIL]
+    responses:
+      "201":
+        description: One proposal per client.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/orders.yaml#/ProposalViewList"
+            example:
+              data:
+                - id: prp-1002
+                  productId: fi-mqdc482b-0
+                  clientId: "110002"
+                  clientName: Malee Pongpipat
+                  channels: [APP, EMAIL]
+                  sentAt: "2026-12-14T03:30:00Z"
+                  sentBy: Thanakorn Wattana
+                - id: prp-1003
+                  productId: fi-mqdc482b-0
+                  clientId: "110004"
+                  clientName: Nattaporn Chaiwong
+                  channels: [APP, EMAIL]
+                  sentAt: "2026-12-14T03:30:00Z"
+                  sentBy: Thanakorn Wattana
+      "400":
+        $ref: "../../common/responses.yaml#/BadRequest"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "409":
+        $ref: "../../common/responses.yaml#/Conflict"
+      "422":
+        description: A client is below the product's `minTier` (`CLIENT_TIER_NOT_ELIGIBLE`) — nothing is sent.
+        content:
+          application/problem+json:
+            schema:
+              $ref: "../../common/schemas.yaml#/Problem"
+            example:
+              type: about:blank
+              title: Client not eligible
+              status: 422
+              code: CLIENT_TIER_NOT_ELIGIBLE
+              detail: Client 110004 (SILVER) is below the product's minimum tier GOLD.
+              requestId: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+
+transactions:
+  get:
+    tags: [Orders]
+    operationId: listTransactions
+    summary: Stock / TFEX / fund trades (Order Management → Transactions)
+    description: |
+      Upstream `GET /v1/transactions` + `GET /v1/clients` (names). Replaces
+      `transactionsEndpoint`. Refetched on SSE `transaction.status_changed`.
+
+      **Mutual Fund tab:** also `GET /v1/proposals?asset=MUTUAL_FUND` — offers are rows of
+      `kind = PROPOSAL`, merged newest first. The BFF reads the first `offset + limit` of each
+      source, merges, then slices, so `page.total` = trades + offers. `status=PROPOSED` returns
+      offers only; `side` or a trade-only status excludes them. Numbered pages: `offset` + `page.total`.
+      The filter dialog's "show N results" is the same call with `limit=10` (read `page.total`).
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          enum: [10, 25, 50, 100]
+          default: 10
+      - $ref: "../../common/parameters.yaml#/Offset"
+      - name: asset
+        in: query
+        required: true
+        schema:
+          type: string
+          enum: [STOCK, TFEX, MUTUAL_FUND]
+      - name: clientId
+        in: query
+        schema:
+          type: string
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [MATCHED, PARTIAL, PENDING, CANCELLED, PROPOSED]
+        description: "`PROPOSED` = offers only (Mutual Fund tab)."
+      - name: side
+        in: query
+        schema:
+          type: string
+          enum: [BUY, SELL, SWITCH]
+      - name: channel
+        in: query
+        schema:
+          type: string
+      - name: q
+        in: query
+        schema:
+          type: string
+    responses:
+      "200":
+        description: A page of trades.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/orders.yaml#/TransactionViewPage"
+            examples:
+              stock:
+                summary: Stock tab
+                value:
+                  data:
+                    - kind: TRADE
+                      id: tx-30411
+                      at: "2026-12-14T03:05:00Z"
+                      clientId: "110001"
+                      clientName: Thanakorn Wattana
+                      accountNo: "11000122"
+                      asset: STOCK
+                      symbol: PTT
+                      name: PTT PCL
+                      side: BUY
+                      quantity: 20000
+                      price: 33.25
+                      amount: 665000
+                      currency: THB
+                      channel: Streaming
+                      status: MATCHED
+                  page: { nextCursor: null, total: 184 }
+              mutualFund:
+                summary: Mutual Fund tab — a trade and an offer
+                value:
+                  data:
+                    - kind: PROPOSAL
+                      id: prp-1007
+                      at: "2026-12-14T04:10:00Z"
+                      clientId: "110002"
+                      clientName: Malee Pongpipat
+                      asset: MUTUAL_FUND
+                      productId: UGISFX-N
+                      symbol: UGISFX-N
+                      name: UOB Global Income Strategic FX Fund
+                      channels: [APP, LINE]
+                    - kind: TRADE
+                      id: tx-30502
+                      at: "2026-12-13T07:20:00Z"
+                      clientId: "110001"
+                      clientName: Thanakorn Wattana
+                      accountNo: "11000122"
+                      asset: MUTUAL_FUND
+                      symbol: UGISFX-N
+                      name: UOB Global Income Strategic FX Fund
+                      side: BUY
+                      quantity: 9690.2
+                      price: 10.3208
+                      amount: 100000
+                      currency: THB
+                      channel: Yuanta Fund Online
+                      status: MATCHED
+                  page: { nextCursor: null, total: 2 }
+      "400":
+        $ref: "../../common/responses.yaml#/BadRequest"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "503":
+        $ref: "../../common/responses.yaml#/ServiceUnavailable"
+
+orderRecords:
+  get:
+    tags: [Orders]
+    operationId: listOrderRecords
+    summary: Every record in one table (Order Management → "ทั้งหมด", booked desk tabs, client → Orders)
+    description: |
+      Merges upstream `GET /v1/transactions`, `GET /v1/bookings` (whole book, or `clientId`) and
+      `GET /v1/proposals` (offers not yet booked), joins names and the product, newest first.
+      Replaces `buildAllRows` and the desk tabs' per-book reads (one call instead of one per book).
+
+      - `asset` omitted = all seven tabs; a desk asset returns BOOKING (+ PROPOSAL) rows only;
+        STOCK / TFEX return TRADE rows only (same as `/transactions`).
+      - `bucket` filters on the shared status words; `status` on a tab's own words
+        (trade status, booking `phase`, or `PROPOSED`) — only with `asset`.
+      - `q` matches client name / id, account no., symbol or product name (case-insensitive, contains).
+      - The BFF reads `offset + limit` from each source, merges, sorts, slices; `page.total` is the sum.
+      - Refetched on SSE `booking.*`, `order.status_changed`, `transaction.status_changed`.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+      - name: asset
+        in: query
+        schema:
+          $ref: "../components/orders.yaml#/RecordAsset"
+      - name: clientId
+        in: query
+        schema:
+          type: string
+      - name: bucket
+        in: query
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            $ref: "../components/orders.yaml#/StatusBucket"
+      - name: status
+        in: query
+        description: A tab's own status words (needs `asset`).
+        schema:
+          type: string
+          enum: [MATCHED, PARTIAL, PENDING, CANCELLED, PROCESSING, COMPLETED, PROPOSED]
+      - name: side
+        in: query
+        description: Trades only — excludes bookings and offers.
+        schema:
+          type: string
+          enum: [BUY, SELL, SWITCH]
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum: [-at, at, client, -client, product, -product, amount, -amount]
+          default: -at
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          enum: [10, 12, 25, 50, 100]
+          default: 10
+      - $ref: "../../common/parameters.yaml#/Offset"
+    responses:
+      "200":
+        description: A page of records.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/orders.yaml#/OrderRecordPage"
+            example:
+              data:
+                - kind: BOOKING
+                  id: bk-1005
+                  at: "2026-12-14T04:02:11Z"
+                  clientId: "110004"
+                  clientName: Nattaporn Chaiwong
+                  accountNo: "11000455"
+                  asset: FIXED_INCOME
+                  productId: fi-mqdc482b-0
+                  productName: MQDC482B
+                  couponPct: 4.25
+                  mode: QUOTA
+                  amount: 500000
+                  currency: THB
+                  phase: PENDING
+                  bucket: PROCESSING
+                  orderId: ord-2207
+                  orderStatus: SENT
+                  backendRef: null
+                  placedVia: IC
+                  cancellable: true
+                - kind: PROPOSAL
+                  id: prp-1002
+                  at: "2026-12-14T03:30:00Z"
+                  clientId: "110002"
+                  clientName: Malee Pongpipat
+                  asset: FIXED_INCOME
+                  productId: fi-mqdc482b-0
+                  symbol: MQDC482B
+                  name: MQDC482B
+                  channels: [APP, EMAIL]
+                - kind: TRADE
+                  id: tx-30411
+                  at: "2026-12-14T03:05:00Z"
+                  clientId: "110001"
+                  clientName: Thanakorn Wattana
+                  accountNo: "11000122"
+                  asset: STOCK
+                  symbol: PTT
+                  name: PTT PCL
+                  side: BUY
+                  quantity: 20000
+                  price: 33.25
+                  amount: 665000
+                  currency: THB
+                  channel: Streaming
+                  status: MATCHED
+              page: { nextCursor: null, total: 212 }
+      "400":
+        $ref: "../../common/responses.yaml#/BadRequest"
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "503":
+        $ref: "../../common/responses.yaml#/ServiceUnavailable"
+
+orderActivities:
+  get:
+    tags: [Orders]
+    operationId: listOrderActivityViews
+    summary: Order rows of the notification bell
+    description: |
+      Upstream `GET /v1/order-activities?since=` (last 30 days) + names. Replaces
+      `useOrderNotificationFeed`. Refetched on SSE `requirement.completed`,
+      `order.status_changed`, `order_book.updated`. Read/unread is kept in the browser.
+    parameters:
+      - $ref: "../../common/parameters.yaml#/XRequestId"
+    responses:
+      "200":
+        description: Newest first.
+        content:
+          application/json:
+            schema:
+              $ref: "../components/orders.yaml#/OrderActivityViewList"
+            example:
+              data:
+                - id: act-9013
+                  type: ORDER_SETTLED
+                  occurredAt: "2026-12-14T06:40:00Z"
+                  productId: fi-mqdc482b-0
+                  productName: MQDC482B
+                  clientId: null
+                  clientName: null
+                  requirementKeys: []
+                  order: { orderId: ord-2201, status: COMPLETED, backendRef: BO-88213 }
+                - id: act-9012
+                  type: REQUIREMENT_COMPLETED
+                  occurredAt: "2026-12-14T05:10:00Z"
+                  productId: ko-wmt
+                  productName: Autocallable KO — WMT
+                  clientId: "110002"
+                  clientName: Malee Pongpipat
+                  requirementKeys: [WEALTH, RISK_PROFILE]
+                  order: null
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"
+      "503":
+        $ref: "../../common/responses.yaml#/ServiceUnavailable"
+
+events:
+  get:
+    tags: [Events]
+    operationId: streamEvents
+    summary: Live updates (Server-Sent Events)
+    description: |
+      One long-lived connection per tab (`new EventSource("/api/v1/events")`).
+      The BFF forwards webhooks it received from the backend: only events whose
+      `icId` is the signed-in IC, plus `order_book.updated` to everyone.
+
+      - Each message: `id:` (event id), `event:` (type), `data:` (JSON `PortalEvent`).
+      - A comment line `: ping` every 25 s keeps proxies from closing the stream.
+      - On reconnect the browser sends `Last-Event-ID`; the BFF replays what it
+        still holds (≥ 5 minutes), else sends `event: resync` → the screen
+        refetches everything it shows.
+      - The screen calls `queryClient.invalidateQueries` for the keys in the
+        `PortalEvent` table. While the stream is down, `useEndpoint` polls every 60 s.
+      - Several BFF instances: events fan out through Redis pub/sub (Q-OR-16).
+    parameters:
+      - name: Last-Event-ID
+        in: header
+        required: false
+        description: Set by the browser on reconnect.
+        schema:
+          type: string
+    responses:
+      "200":
+        description: An event stream (never ends on its own).
+        content:
+          text/event-stream:
+            schema:
+              type: string
+              description: SSE frames; each `data:` line is a JSON `PortalEvent` (see components).
+            example: |
+              id: evt_01JFA2K9Q8
+              event: booking.created
+              data: {"id":"evt_01JFA2K9Q8","type":"booking.created","occurredAt":"2026-12-14T04:02:11Z","productId":"fi-mqdc482b-0","clientId":"110004","asset":null}
+
+              id: evt_01JFA7J0K6
+              event: order_book.updated
+              data: {"id":"evt_01JFA7J0K6","type":"order_book.updated","occurredAt":"2026-12-14T04:02:12Z","productId":"fi-mqdc482b-0","clientId":null,"asset":null}
+
+              : ping
+      "401":
+        $ref: "../../common/responses.yaml#/Unauthorized"

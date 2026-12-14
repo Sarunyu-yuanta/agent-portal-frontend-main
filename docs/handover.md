@@ -333,12 +333,13 @@ filter อื่นรีเซ็ตทุก refresh โดยตั้งใ�
 
 ## เอกสารอื่น
 
-| ไฟล์                                                  | เนื้อหา                                                            |
-| ---------------------------------------------------- | ---------------------------------------------------------------- |
-| [`architecture.md`](architecture.md)                 | **โครงสร้างโค้ด ชั้นข้อมูล และวิธีต่อ API** — อ่านคู่กับไฟล์นี้                  |
-| [`api-by-page.md`](api-by-page.md)                   | **แต่ละหน้า แต่ละส่วน ต้องการข้อมูลอะไรจาก API** — เริ่มที่นี่ถ้าจะออกแบบ API  |
-| [`mock-data-inventory.md`](mock-data-inventory.md)   | รายการข้อมูลทุกชุด — **ใช้อ้างอิงตอนออกแบบ API**                        |
-| [`order-booking.md`](order-booking.md)               | ฟีเจอร์จองคำสั่งซื้อ และจุดที่ต้องต่อ backend                               |
-| [`phase-scope.md`](phase-scope.md)                   | ขอบเขตแต่ละเฟส และอะไรถูกซ่อน                                       |
-| [`system-one-i18n-spec.md`](system-one-i18n-spec.md) | prop ที่ต้องเพิ่มใน design system เพื่อให้แปลภาษาได้ครบ (Step 6 — ยังไม่ทำ) |
-| [`mock-json/`](mock-json/)                           | ข้อมูล mock แบบ JSON ล้วน                                           |
+| ไฟล์                                                  | เนื้อหา                                                                                                     |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [`architecture.md`](architecture.md)                 | **โครงสร้างโค้ด ชั้นข้อมูล และวิธีต่อ API** — อ่านคู่กับไฟล์นี้                                                           |
+| [`api-by-page.md`](api-by-page.md)                   | **แต่ละหน้า แต่ละส่วน ต้องการข้อมูลอะไรจาก API** — เริ่มที่นี่ถ้าจะออกแบบ API                                           |
+| [`api/README.md`](api/README.md)                     | **API Requirement + Contract (OpenAPI) ที่ตกลงกับ Backend**, conventions, template, Swagger UI ที่ `/api-docs` |
+| [`mock-data-inventory.md`](mock-data-inventory.md)   | รายการข้อมูลทุกชุด — **ใช้อ้างอิงตอนออกแบบ API**                                                                 |
+| [`order-booking.md`](order-booking.md)               | ฟีเจอร์จองคำสั่งซื้อ และจุดที่ต้องต่อ backend                                                                        |
+| [`phase-scope.md`](phase-scope.md)                   | ขอบเขตแต่ละเฟส และอะไรถูกซ่อน                                                                                |
+| [`system-one-i18n-spec.md`](system-one-i18n-spec.md) | prop ที่ต้องเพิ่มใน design system เพื่อให้แปลภาษาได้ครบ (Step 6 — ยังไม่ทำ)                                          |
+| [`mock-json/`](mock-json/)                           | ข้อมูล mock แบบ JSON ล้วน                                                                                    |

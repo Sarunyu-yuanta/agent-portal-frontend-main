@@ -15,8 +15,10 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run typecheck && npm run lint && npm run test",
+    "check": "npm run typecheck && npm run lint && npm run api:lint && npm run test",
     "check:bundle": "node scripts/check-client-bundle.mjs",
+    "api:lint": "redocly lint",
+    "api:bundle": "redocly bundle",
     "prepare": "husky",
     "logos": "node scripts/generate-underlying-logos.mjs",
     "covers": "node scripts/generate-campaign-covers.mjs",
@@ -44,6 +46,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@redocly/cli": "^2.91.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -60,6 +63,7 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "shadcn": "^4.8.2",
     "sharp": "^0.34.5",
+    "swagger-ui-dist": "^5.36.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.1.1"

@@ -1,0 +1,127 @@
+# BFF paths — Command Center. Next Best Actions are out of scope (not reachable in the UI).
+
+riskAlerts:
+  get:
+    tags:
+      - Command Center
+    operationId: listRiskAlerts
+    summary: Open risk & compliance alerts for the IC's book
+    description: >-
+      Upstream: `GET /v1/risk-alerts`, plus `GET /v1/clients` for `clientName` (a failed join is listed in `unavailable` as `clientNames`;
+      names are then null).
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: category
+        in: query
+        description: Comma-separated `RiskAlertCategory`. The portal filters in the browser today; optional.
+        schema:
+          type: string
+      - name: severity
+        in: query
+        description: Comma-separated `RiskSeverity`. Optional.
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/command-center.yaml#/RiskAlertViewList
+            examples:
+              default:
+                $ref: ../examples/command-center.yaml#/riskAlertViews
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+riskAlertAcknowledgements:
+  post:
+    tags:
+      - Command Center
+    operationId: acknowledgeRiskAlert
+    summary: Acknowledge a risk alert
+    description: "Upstream: `POST /v1/risk-alerts/{alertId}/acknowledgements` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: alertId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: ra-16
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../../upstream/components/command-center.yaml#/AcknowledgeRiskAlertRequest
+          examples:
+            default:
+              $ref: ../../upstream/examples/command-center.yaml#/acknowledgeRequest
+    responses:
+      "201":
+        description: Acknowledged.
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/command-center.yaml#/RiskAcknowledgement
+            examples:
+              default:
+                $ref: ../../upstream/examples/command-center.yaml#/acknowledgement
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "422":
+        $ref: ../../common/responses.yaml#/UnprocessableEntity
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+callLogs:
+  get:
+    tags:
+      - Call logs
+    operationId: listIcCallLogs
+    summary: Calls across the IC's whole book, newest first
+    description: "Upstream: `GET /v1/call-logs`, plus `GET /v1/clients` for `clientName`."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: clientId
+        in: query
+        description: Only this client's calls.
+        schema:
+          type: string
+      - name: limit
+        in: query
+        description: Page size the IC picked (10 / 25 / 50 / 100).
+        schema:
+          type: integer
+          enum:
+            - 10
+            - 25
+            - 50
+            - 100
+          default: 10
+      - $ref: ../../common/parameters.yaml#/Offset
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/command-center.yaml#/CallLogViewPage
+            examples:
+              default:
+                $ref: ../examples/command-center.yaml#/callLogViews
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "403":
+        $ref: ../../common/responses.yaml#/Forbidden
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable

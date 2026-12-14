@@ -1,0 +1,1267 @@
+# Upstream paths — Product Catalog (read-only). Every list omits CLOSED products unless asked.
+
+productSearch:
+  get:
+    tags:
+      - Catalog
+    operationId: searchProducts
+    summary: Search bookable products across desks
+    description: Catalog search box. Covers Global/Thai structured, Thai fixed income and global bonds (what the UI searches today). Closed products excluded. Max 20 rows. Tier **On type** (debounced).
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: q
+        in: query
+        description: |
+          Name, ticker, symbol or underlying. Omit (the overlay sends nothing under 2 characters)
+          to browse: the first 20 open products of `category`, by name.
+        schema:
+          type: string
+          minLength: 2
+      - name: category
+        in: query
+        schema:
+          $ref: ../../upstream/components/catalog.yaml#/SearchCategory
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/SearchResultList
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/searchResults
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+productRankings:
+  get:
+    tags:
+      - Catalog
+    operationId: listProductRankings
+    summary: Best sellers per category (Recommended tab, product-trending page)
+    description: "SALES groups: 7-day sales, order count, change vs previous 7 days. FILL groups: bookable products in rank order; the BFF adds fill from Orders. `highlight` / `cioView` are editorial flags (today faked). Tier **Daily**."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: category
+        in: query
+        description: Omit for every group.
+        schema:
+          $ref: ../../upstream/components/catalog.yaml#/RankingCategory
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/RankingGroupList
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/rankingGroups
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+structuredProducts:
+  get:
+    tags:
+      - Structured products
+    operationId: listStructuredProducts
+    summary: FCN list (Global / Thai)
+    description: Numbered pages (`offset`, `page.total` always set). Replaces `useStructuredProducts`, `useThaiStructuredProduct` rows. Coupon filter moves to the server (today parsed from strings). `ids` lets the BFF fetch a theme's products in one call. Tier **Poll 1–5 min**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: desk
+        in: query
+        schema:
+          type: string
+          enum:
+            - GLOBAL_STRUCTURED
+            - THAI_STRUCTURED
+      - name: couponMin
+        in: query
+        description: Percent, inclusive.
+        schema:
+          type: number
+      - name: couponMax
+        in: query
+        description: Percent, exclusive.
+        schema:
+          type: number
+      - name: ids
+        in: query
+        description: Fetch these product ids (max 50).
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+            - OPEN
+            - UPCOMING
+            - ALL
+          default: OPEN
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Offset
+      - name: topPick
+        in: query
+        schema:
+          type: boolean
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/StructuredProductPage
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/structuredProductPage
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+structuredProduct:
+  get:
+    tags:
+      - Structured products
+    operationId: getStructuredProduct
+    summary: One FCN (term sheet)
+    description: Replaces `useStructuredProduct(id)`. Booked/confirmed amounts come from Orders. Tier **On page open**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/StructuredProduct
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/structuredProduct
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+topIdeas:
+  get:
+    tags:
+      - Structured products
+    operationId: listTopIdeas
+    summary: Top Idea themes
+    description: Replaces `useTopIdeas`. Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/TopIdeaList
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/topIdeas
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+topIdea:
+  get:
+    tags:
+      - Structured products
+    operationId: getTopIdea
+    summary: One Top Idea with its product ids
+    description: Today every theme shows the same products — `productIds` makes the link explicit. Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: ideaId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/TopIdea
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/topIdea
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+investmentSolutions:
+  get:
+    tags:
+      - Structured products
+    operationId: listInvestmentSolutions
+    summary: Investment Solution packages
+    description: Catalog-home cards. Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/InvestmentSolutionList
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/investmentSolutions
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+investmentSolution:
+  get:
+    tags:
+      - Structured products
+    operationId: getInvestmentSolution
+    summary: One Investment Solution with its product ids
+    description: Replaces `useInvestmentSolution(id)`. Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: solutionId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/InvestmentSolution
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/investmentSolution
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+fixedIncomeBonds:
+  get:
+    tags:
+      - Bonds
+    operationId: listFixedIncomeBonds
+    summary: Thai bonds (catalog tab, company page)
+    description: "Numbered pages (`offset`, `page.total` always set). Replaces `useFixedIncomeBonds`. Filters move to the server: company, coupon, offer type (contains, so PO matches PO/HNW), risk level, market. Tier **Poll 1–5 min**."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: market
+        in: query
+        schema:
+          type: string
+          enum:
+            - PRIMARY
+            - SECONDARY
+      - name: issuerId
+        in: query
+        description: Any of (the company filter is multi-select).
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: status
+        in: query
+        description: "Default: OPEN and UPCOMING."
+        schema:
+          type: string
+          enum:
+            - OPEN
+            - UPCOMING
+            - ALL
+          default: ALL
+      - name: offerType
+        in: query
+        description: Any of.
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: riskLevel
+        in: query
+        description: Any of (1–8).
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: couponBand
+        in: query
+        description: |
+          Any of: LT_2 (< 2 %), FROM_2_TO_4 (2–4 %), FROM_5_TO_7 (5–7 %), GT_7 (> 7 %), bounds inclusive.
+        schema:
+          type: array
+          items:
+            type: string
+            enum: [LT_2, FROM_2_TO_4, FROM_5_TO_7, GT_7]
+        style: form
+        explode: false
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Offset
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/FixedIncomeBondPage
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/fixedIncomeBondPage
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+fixedIncomeBond:
+  get:
+    tags:
+      - Bonds
+    operationId: getFixedIncomeBond
+    summary: One Thai bond
+    description: Replaces `useFixedIncomeBond(id)`. Tier **On page open**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: bondId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/FixedIncomeBond
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/fixedIncomeBond
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+fixedIncomeIssuers:
+  get:
+    tags:
+      - Bonds
+    operationId: listFixedIncomeIssuers
+    summary: Bond issuers (Fixed Income filter → company options)
+    description: Every issuer with an open or upcoming bond. Replaces deriving the options from the whole bond list. Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/FixedIncomeIssuerList
+            example:
+              data:
+                - issuerId: mqdc
+                  shortName: MQDC
+                  fullName: Magnolia Quality Development Corporation Limited
+                  logoUrl: /bond-logos/fi-1.jpg
+                  description: null
+                  offerTypes: [PO, PO/HNW]
+                  minSubscription: { amount: "100000.00", currency: THB }
+                  subscriptionIncrement: { amount: "100000.00", currency: THB }
+                  updatedAt: "2026-12-14T02:00:00Z"
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+fixedIncomeIssuer:
+  get:
+    tags:
+      - Bonds
+    operationId: getFixedIncomeIssuer
+    summary: Bond issuer (company page)
+    description: Replaces `useFixedIncomeCompanyDetail(id)`. Needed for EVERY issuer (today 5 of 8 are built from bond rows). Tier **On page open**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: issuerId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/FixedIncomeIssuer
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/fixedIncomeIssuer
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+globalBonds:
+  get:
+    tags:
+      - Bonds
+    operationId: listGlobalBonds
+    summary: Global bonds (top picks, all bonds, issuer page)
+    description: Numbered pages (`offset`, `page.total` always set). Replaces `useOverseasBonds`, `TOP_PICK_ROWS`. Server-side filter + paging (today 100 rows made from 15). Tier **Poll 1–5 min**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: issuerId
+        in: query
+        schema:
+          type: string
+      - name: topPick
+        in: query
+        schema:
+          type: boolean
+      - name: q
+        in: query
+        description: Ticker or name.
+        schema:
+          type: string
+      - name: couponMin
+        in: query
+        schema:
+          type: number
+      - name: couponMax
+        in: query
+        schema:
+          type: number
+      - name: yieldMin
+        in: query
+        schema:
+          type: number
+      - name: yieldMax
+        in: query
+        schema:
+          type: number
+      - name: maturityFrom
+        in: query
+        description: Year.
+        schema:
+          type: integer
+      - name: maturityTo
+        in: query
+        description: Year.
+        schema:
+          type: integer
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Offset
+      - name: durationMin
+        in: query
+        description: Years, inclusive ("long" = durationMin just above 3).
+        schema:
+          type: number
+      - name: durationMax
+        in: query
+        description: Years, inclusive ("short" = durationMax 3).
+        schema:
+          type: number
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/GlobalBondPage
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/globalBondPage
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+globalBondIssuers:
+  get:
+    tags:
+      - Bonds
+    operationId: listGlobalBondIssuers
+    summary: Global bond issuers
+    description: Recommended issuers on the catalog tab and issuer page. Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: recommended
+        in: query
+        schema:
+          type: boolean
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/GlobalBondIssuerList
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/globalBondIssuers
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+globalBondIssuer:
+  get:
+    tags:
+      - Bonds
+    operationId: getGlobalBondIssuer
+    summary: One global bond issuer
+    description: Replaces `useGlobalBondIssuer(id)`. Tier **On page open**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: issuerId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/GlobalBondIssuer
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/globalBondIssuer
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+funds:
+  get:
+    tags:
+      - Mutual funds
+    operationId: listFunds
+    summary: Funds (top performers, theme, screener, tax planner)
+    description: Replaces `useMutualFundCatalog` lists and `getAllMutualFunds`. Every screener attribute must be real data (today hash-generated). Tier **Daily** (after NAV publication).
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: q
+        in: query
+        description: Symbol or name.
+        schema:
+          type: string
+      - name: ids
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: category
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: taxSavingType
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: dividendPolicy
+        in: query
+        schema:
+          type: string
+          enum:
+            - PAY
+            - NO_PAY
+      - name: investmentStyle
+        in: query
+        schema:
+          type: string
+          enum:
+            - ACTIVE
+            - PASSIVE
+      - name: amcId
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: riskLevel
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: tag
+        in: query
+        description: PICK, VIEW, HIGHLIGHT — any of.
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: false
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+            - "-return1y"
+            - symbol
+          default: symbol
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/FundPage
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/fundPage
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+fund:
+  get:
+    tags:
+      - Mutual funds
+    operationId: getFund
+    summary: One fund (detail page)
+    description: Replaces `useMutualFund(id)`. Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: fundId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/FundDetail
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/fundDetail
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+fundNavHistory:
+  get:
+    tags:
+      - Mutual funds
+    operationId: getFundNavHistory
+    summary: NAV history (chart)
+    description: New — today `getNavHistory()` is called directly and only one fund has data. Ranges YTD/1W/1M/3M/6M/1Y/5Y/MAX are cut by the portal. Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: fundId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: from
+        in: query
+        description: "Default: inception."
+        schema:
+          type: string
+          format: date
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/NavHistory
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/navHistory
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+fundThemes:
+  get:
+    tags:
+      - Mutual funds
+    operationId: listFundThemes
+    summary: Fund themes (catalog tab carousel)
+    description: Title and description are hard-coded today. Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/FundThemeList
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/fundThemes
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+fundTheme:
+  get:
+    tags:
+      - Mutual funds
+    operationId: getFundTheme
+    summary: One fund theme
+    description: Replaces `useMutualFundTheme(id)`. Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: themeId
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/FundTheme
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/fundTheme
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+fundFilterOptions:
+  get:
+    tags:
+      - Mutual funds
+    operationId: getFundFilterOptions
+    summary: Screener options (categories, AMCs)
+    description: Replaces the 18 hard-coded AMCs. Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/FundFilterOptions
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/fundFilterOptions
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+taxSavingRules:
+  get:
+    tags:
+      - Mutual funds
+    operationId: listTaxSavingRules
+    summary: Deduction caps per tax-saving fund type
+    description: "Tax planner. Eligible funds: `GET /v1/funds?taxSavingType=`. Tier **Yearly**."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: taxYear
+        in: query
+        schema:
+          type: integer
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/TaxSavingRuleList
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/taxSavingRules
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+marketOverview:
+  get:
+    tags:
+      - Market data
+    operationId: getMarketOverview
+    summary: "Stock tab: status, indices, movers, picks, sectors, DR/ETF"
+    description: "Replaces `useMarketCatalog(th|us)`. Tier **Poll 30 s while the tab is open** (Q-PC-13: streaming feed?)."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: market
+        in: path
+        required: true
+        schema:
+          $ref: ../../upstream/components/catalog.yaml#/Market
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/MarketOverview
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/marketOverview
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+indexConstituents:
+  get:
+    tags:
+      - Market data
+    operationId: listIndexConstituents
+    summary: "Index page: index + members"
+    description: Replaces `useMarketIndexPage`. Sort and paging on the server (today client-side, never-ending scroll). Tier **Poll 30 s**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: indexId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+            - symbol
+            - "-changePct"
+            - changePct
+          default: symbol
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/ConstituentPage
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/indexConstituents
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+sectorConstituents:
+  get:
+    tags:
+      - Market data
+    operationId: listSectorConstituents
+    summary: "Sector page: sector + members"
+    description: Replaces `useIndustrySectorPage`. Tier **Poll 30 s**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: sectorId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+            - symbol
+            - "-changePct"
+            - changePct
+          default: symbol
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/ConstituentPage
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/sectorConstituents
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+security:
+  get:
+    tags:
+      - Market data
+    operationId: getSecurity
+    summary: "Stock detail: quote and stats"
+    description: Replaces `useStockProductDetail` (today every symbol shows CPALL's data). Tier **Poll 5 s while open**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/SecurityDetail
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/securityDetail
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+securityPriceSeries:
+  get:
+    tags:
+      - Market data
+    operationId: getSecurityPriceSeries
+    summary: Price chart
+    description: "Replaces `getStockQuoteHistory` (generated today). Tier: 1D **Poll 60 s**, others **On open**."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: range
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+            - 1D
+            - 5D
+            - 1M
+            - 6M
+            - YTD
+            - 1Y
+            - 5Y
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/PriceSeries
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/priceSeries
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+securityDepth:
+  get:
+    tags:
+      - Market data
+    operationId: getSecurityDepth
+    summary: Order book, time & sales, volume by price
+    description: Tier **Poll 5 s while open** (Q-PC-13).
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: tradesLimit
+        in: query
+        schema:
+          type: integer
+          maximum: 200
+          default: 50
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/MarketDepth
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/marketDepth
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+securityRelatedProducts:
+  get:
+    tags:
+      - Market data
+    operationId: getSecurityRelatedProducts
+    summary: Products that reference a stock
+    description: Replaces `useStockRelatedProducts`. Futures quotes **Poll 30 s**; ids resolved by the BFF.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/RelatedProducts
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/relatedProducts
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+securityCorporateActions:
+  get:
+    tags:
+      - Market data
+    operationId: listSecurityCorporateActions
+    summary: Company events (XD, XW …) for the calendar
+    description: Replaces `useStockCompanyInfo` events (identical for every stock today). Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/CorporateActionList
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/corporateActions
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+depositaryReceipts:
+  get:
+    tags:
+      - Market data
+    operationId: listDepositaryReceipts
+    summary: DR list (/stock/dr)
+    description: Today DR and ETF pages show the same list and the filter does nothing. Tier **Poll 30 s**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: issuer
+        in: query
+        schema:
+          type: string
+      - name: country
+        in: query
+        schema:
+          type: string
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/ListedProductPage
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/listedProductPage
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+etfs:
+  get:
+    tags:
+      - Market data
+    operationId: listEtfs
+    summary: ETF list (/stock/etf)
+    description: Tier **Poll 30 s**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: issuer
+        in: query
+        schema:
+          type: string
+      - name: country
+        in: query
+        schema:
+          type: string
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/ListedProductPage
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/listedProductPage
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError
+advisoryPlans:
+  get:
+    tags:
+      - Advisory
+    operationId: listAdvisoryPlans
+    summary: Robo / Definit plans, with suitability for a client
+    description: Replaces `useRoboAdvisoryPlans`, `useDefinitPlans` and the hard-coded `RISK_PROFILE_CEILING` — with `clientId`, the backend says whether each plan suits the client (Q-PC-15). Open account / change plan stay external links. Tier **Daily**.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: type
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+            - ROBO
+            - DEFINIT
+      - name: clientId
+        in: query
+        schema:
+          type: string
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/catalog.yaml#/AdvisoryPlanList
+            examples:
+              default:
+                $ref: ../examples/catalog.yaml#/advisoryPlans
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "403":
+        $ref: ../../common/responses.yaml#/Forbidden
+      "500":
+        $ref: ../../common/responses.yaml#/InternalError

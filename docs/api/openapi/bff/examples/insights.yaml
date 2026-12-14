@@ -1,0 +1,194 @@
+# Named examples — Insights BFF aggregates. GENERATED from upstream/examples/{insights,catalog}.yaml
+# by composing the upstream examples; regenerate instead of editing by hand.
+
+strategyView:
+  summary: Article s1 with resolved products and analysts
+  value:
+    strategy:
+      id: s1
+      name: "AI Capex Cycle: Semiconductor Equipment และ Memory Upcycle ยังไม่จบ — Supply Tight ลากยาวถึงปี 2028"
+      category: HOT_ISSUE
+      editionId: hv-2026-07
+      period: MONTHLY
+      publishedDate: "2026-07-01"
+      subtitle: บทวิเคราะห์ประเด็นร้อนประจำเดือน กรกฎาคม 2569
+      aiSummary: >-
+        Memory shortage ที่ลากยาวถึงปี 2028 ประกอบกับ Micron SCA 16 ฉบับที่สร้าง margin floor สูงกว่า peak cycle เดิม ทำให้ risk/reward
+        ของกลุ่ม Semiconductor และ Memory Equipment กลับมาน่าสนใจหลังปรับฐาน
+      sections:
+        - heading: "Memory Upcycle ยังไม่จบ: Valuation Reset คือโอกาส ไม่ใช่สัญญาณ End-of-Cycle"
+          content: >-
+            ในเดือนกรกฎาคม 2569 ภาพการลงทุนในกลุ่ม Semiconductor และ Memory ยังคงน่าสนใจอย่างมีนัยสำคัญ โดย Yuanta CIO
+            มองว่าการปรับฐานของหุ้น memory ล่าสุดเป็น valuation reset มากกว่าสัญญาณจบ cycle
+          imageUrl: https://files.example.com/insights/s1-profitability.svg
+        - heading: "Revenue Growth by Segment / Technology: อุปสงค์กระจายตัวกว้างกว่าที่ตลาดคาด"
+          content: >-
+            แรงหนุนหลักยังคงมาจากกลุ่ม HBM ที่ demand จาก AI accelerator เติบโตก้าวกระโดด ขณะที่ DRAM commodity และ NAND เริ่มฟื้นตัวตามหลัง
+            supply ที่ตึงตัวต่อเนื่อง
+          imageUrl: https://files.example.com/insights/s1-revenue-growth.svg
+      analystIds:
+        - a01
+        - a02
+        - a03
+      relatedProducts:
+        - type: STRUCTURED_PRODUCT
+          id: ko-wmt
+        - type: FIXED_INCOME_BOND
+          id: mqdc482b-0
+        - type: FUND
+          id: mf-ugisfx-n
+    analysts:
+      - id: a01
+        name: ธนกร ศิริวัฒน์
+        title: หัวหน้าฝ่ายวิเคราะห์หลักทรัพย์
+        photoUrl: https://files.example.com/avatars/analyst-01.jpg
+      - id: a02
+        name: ปิยะ เจริญสุข
+        title: นักกลยุทธ์การลงทุน และนักวิเคราะห์ปัจจัยพื้นฐาน กลุ่มธนาคารและอสังหาริมทรัพย์
+        photoUrl: https://files.example.com/avatars/analyst-02.jpg
+      - id: a03
+        name: วรากร ทองสุข
+        title: นักวิเคราะห์ปัจจัยทางเทคนิค
+        photoUrl: https://files.example.com/avatars/analyst-03.jpg
+    relatedProducts:
+      structuredProducts:
+        - productId: ko-wmt
+          desk: GLOBAL_STRUCTURED
+          productName: Global FCN
+          productType: Yield Enhancement
+          theme: null
+          underlyings:
+            - ticker: KO US
+              name: The Coca-Cola Company
+              sector: Consumer Staples
+              logoUrl: /logos/ko.png
+            - ticker: WMT US
+              name: Walmart Inc.
+              sector: Consumer Staples
+              logoUrl: /logos/wmt.png
+          issuer: Nomura
+          couponPa: 28.33
+          couponFrequencyMonths: 3
+          tenorMonths: 6
+          koType: null
+          koPct: 100
+          strikePct: 80
+          kiPct: 60
+          currency: USD
+          minInvestment:
+            amount: "10000.00"
+            currency: USD
+          notional:
+            amount: "100000.00"
+            currency: USD
+          offerDate: "2026-12-18"
+          status: OPEN
+          tags:
+            - ALMOST_FULL
+            - PRINCIPAL_PROTECTED
+          documents:
+            - documentId: doc-ko-wmt-presentation
+              kind: PRESENTATION
+              fileName: FCN_Presentation_ko-wmt.pdf
+              mediaType: application/pdf
+              sizeBytes: 1258291
+            - documentId: doc-ko-wmt-term-sheet
+              kind: TERM_SHEET
+              fileName: Term_Sheet_ko-wmt.pdf
+              mediaType: application/pdf
+              sizeBytes: 838861
+            - documentId: doc-ko-wmt-prospectus
+              kind: PROSPECTUS
+              fileName: Prospectus_ko-wmt.pdf
+              mediaType: application/pdf
+              sizeBytes: 3565158
+            - documentId: doc-ko-wmt-risk
+              kind: RISK_DISCLOSURE
+              fileName: Risk_Disclosure_ko-wmt.pdf
+              mediaType: application/pdf
+              sizeBytes: 524288
+            - documentId: doc-ko-wmt-kfs
+              kind: KEY_FACT_STATEMENT
+              fileName: KFS_ko-wmt.pdf
+              mediaType: application/pdf
+              sizeBytes: 314573
+            - documentId: doc-ko-wmt-subscription
+              kind: SUBSCRIPTION_FORM
+              fileName: Subscription_Form_ko-wmt.xlsx
+              mediaType: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+              sizeBytes: 104858
+          updatedAt: "2026-12-14T02:00:00Z"
+      fixedIncomeBonds:
+        - bondId: mqdc482b-0
+          productId: fi-mqdc482b-0
+          symbol: MQDC482B
+          issuerId: mqdc
+          issuerName: บริษัท แมกโนเลีย ควอลิตี้ ดีเวล็อปเม้นต์ คอร์ปอเรชั่น จำกัด
+          logoUrl: /bond-logos/fi-1.jpg
+          market: PRIMARY
+          status: OPEN
+          ytmPct: 6.75
+          couponPct: 5.14
+          couponFrequencyMonths: 3
+          maturityDate: "2029-02-10"
+          issuerRating:
+            rating: BBB+
+            outlook: STABLE
+          bondRating:
+            rating: AA+
+            outlook: null
+          riskLevel: 5
+          secured: true
+          offerTypes:
+            - PO
+            - HNW
+          subscription:
+            start: "2026-03-16"
+            end: "2026-03-18"
+          documents:
+            - documentId: doc-mqdc482b-factsheet
+              kind: FACTSHEET
+              fileName: MQDC482B-Factsheet.pdf
+              mediaType: application/pdf
+              sizeBytes: 402432
+            - documentId: doc-mqdc482b-presentation
+              kind: PRESENTATION
+              fileName: MQDC482B-Presentation.pdf
+              mediaType: application/pdf
+              sizeBytes: 1835008
+          updatedAt: "2026-12-14T02:00:00Z"
+      globalBondIssuers: []
+      funds:
+        - fundId: mf-ugisfx-n
+          productId: fund-UGISFX-N
+          symbol: UGISFX-N
+          name: UOB Global Income Strategic FX Fund
+          riskLevel: "4"
+          nav: "10.3208"
+          currency: THB
+          navDate: "2026-12-11"
+          navChange: "0.0548"
+          navChangePct: 0.53
+          return1yPct: 6.47
+          sparkline:
+            - 9.69
+            - 9.81
+            - 9.95
+            - 10.02
+            - 10.11
+            - 10.3208
+          tags:
+            - PICK
+          category: GLOBAL_FIXED_INCOME
+          taxSavingType: null
+          dividendPolicy: PAY
+          investmentStyle: ACTIVE
+          amc:
+            amcId: uobam
+            name: UOBAM
+    samePeriod:
+      - id: s2
+        name: "Inflation Inflection: Fed มีโอกาส 'คงดอกเบี้ย' มากกว่า 'ขึ้น' — กุญแจอยู่ที่กำไร ไม่ใช่ Yield ต่ำ"
+        category: HOT_ISSUE
+        rationale: Core CPI ต่ำกว่าคาด 3 เดือนติด ตลาดยังไม่ price in โอกาสที่ Fed หยุดรอแทนที่จะขึ้น
+    unavailable: []

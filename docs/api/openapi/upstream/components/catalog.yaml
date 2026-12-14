@@ -1,0 +1,1621 @@
+# Upstream schemas — Product Catalog (Backend → BFF).
+# Only what the portal's screens render (audited 2026-12-14). Rates and
+# percentages are `Percent` numbers (28.33 = 28.33 %); prices are `Decimal`
+# strings; money is `Money`. No pre-formatted display strings ("28.33%",
+# "1 ปี 6 เดือน", "ทุก 3 เดือน") — the portal formats per language.
+# `productId` is the SAME id the Orders domain uses (ko-wmt, thai-big-data,
+# fi-mqdc482b-0, gb-a1), so a catalog row can open the booking form directly.
+
+# ── Shared ───────────────────────────────────────────────────────────────────
+
+ProductStatus:
+  type: string
+  description: "`OPEN` takes bookings · `UPCOMING` not yet open · `CLOSED` no longer offered (the list endpoints omit it by default)."
+  enum: [OPEN, UPCOMING, CLOSED]
+
+PercentRange:
+  type: object
+  required: [min, max]
+  properties:
+    min:
+      $ref: "../../common/schemas.yaml#/Percent"
+    max:
+      $ref: "../../common/schemas.yaml#/Percent"
+
+Sparkline:
+  type: array
+  description: Close values, oldest first, for the small line on a card (≈ 30 points). Numbers — display only.
+  items:
+    type: number
+
+ProductRef:
+  type: object
+  description: What a row links to. The portal builds the route from `type` + `id`.
+  required: [type, id]
+  properties:
+    type:
+      type: string
+      enum: [STRUCTURED_PRODUCT, FIXED_INCOME_BOND, GLOBAL_BOND, GLOBAL_BOND_ISSUER, FUND, SECURITY]
+    id:
+      type: string
+
+# ── Search & rankings (catalog home) ─────────────────────────────────────────
+
+SearchCategory:
+  type: string
+  description: The categories the catalog search covers today.
+  enum: [GLOBAL_STRUCTURED, THAI_STRUCTURED, FIXED_INCOME, GLOBAL_BOND]
+
+SearchResult:
+  type: object
+  required: [category, title, subtitle, target]
+  properties:
+    category:
+      $ref: "#/SearchCategory"
+    title:
+      type: string
+      example: KO - WMT
+    subtitle:
+      type: string
+      example: Global FCN
+    target:
+      $ref: "#/ProductRef"
+
+SearchResultList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      maxItems: 20
+      items:
+        $ref: "#/SearchResult"
+
+RankingCategory:
+  type: string
+  enum: [STOCK, MUTUAL_FUND, GLOBAL_STRUCTURED, THAI_STRUCTURED, GLOBAL_BOND, FIXED_INCOME]
+
+RankingItem:
+  type: object
+  required: [rank, target, title, subtitle, highlight, cioView]
+  properties:
+    rank:
+      type: integer
+    target:
+      $ref: "#/ProductRef"
+    title:
+      type: string
+    subtitle:
+      type: string
+      description: Second line (company name, underlying …). Plain text, no figures.
+    sales:
+      description: SALES groups — sales in the last 7 days.
+      oneOf:
+        - $ref: "../../common/schemas.yaml#/Money"
+        - type: "null"
+    orderCount:
+      type: [integer, "null"]
+    salesChangePct:
+      description: SALES groups — sales vs the previous 7 days.
+      oneOf:
+        - $ref: "../../common/schemas.yaml#/Percent"
+        - type: "null"
+    highlight:
+      type: boolean
+      description: Yuanta Highlight.
+    cioView:
+      type: boolean
+      description: In the CIO View list.
+    productId:
+      type: [string, "null"]
+      description: |
+        Orders id to join the live book (FILL groups). For FIXED_INCOME_BOND / GLOBAL_BOND the
+        `target` is the catalog bond / issuer, so this names the bookable bond. Null if not bookable.
+
+RankingGroup:
+  type: object
+  required: [category, measure, items, asOf]
+  properties:
+    category:
+      $ref: "#/RankingCategory"
+    measure:
+      type: string
+      description: "`SALES` — ranked by 7-day sales · `FILL` — bookable products ranked by booking fill (the BFF adds the fill from Orders)."
+      enum: [SALES, FILL]
+    items:
+      type: array
+      items:
+        $ref: "#/RankingItem"
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+RankingGroupList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/RankingGroup"
+
+# ── Structured products ──────────────────────────────────────────────────────
+
+Underlying:
+  type: object
+  required: [ticker, name]
+  properties:
+    ticker:
+      type: string
+      description: Bloomberg-style ticker.
+      example: KO US
+    name:
+      type: string
+      example: The Coca-Cola Company
+    sector:
+      type: [string, "null"]
+      example: Consumer Staples
+    logoUrl:
+      type: [string, "null"]
+      format: uri-reference
+
+StructuredProduct:
+  type: object
+  description: |
+    One FCN — Global (`GLOBAL_STRUCTURED`) or Thai (`THAI_STRUCTURED`). The
+    booked / confirmed amounts are NOT here: they come from Orders (`order-books`).
+  required:
+    [
+      productId,
+      desk,
+      productName,
+      productType,
+      underlyings,
+      couponPa,
+      tenorMonths,
+      koPct,
+      strikePct,
+      kiPct,
+      currency,
+      minInvestment,
+      notional,
+      status,
+      tags,
+      updatedAt,
+    ]
+  properties:
+    productId:
+      type: string
+      example: ko-wmt
+    desk:
+      type: string
+      enum: [GLOBAL_STRUCTURED, THAI_STRUCTURED]
+    productName:
+      type: string
+      example: Global FCN
+    productType:
+      type: string
+      example: Yield Enhancement
+    theme:
+      type: [string, "null"]
+      description: THAI_STRUCTURED only — the investment theme the Thai table groups by.
+      example: null
+    underlyings:
+      type: array
+      minItems: 1
+      items:
+        $ref: "#/Underlying"
+    issuer:
+      type: [string, "null"]
+      description: Shown on the FCN presentation (today a hard-coded fallback "NOMURA").
+      example: Nomura
+    couponPa:
+      $ref: "../../common/schemas.yaml#/Percent"
+    couponFrequencyMonths:
+      type: [integer, "null"]
+      description: Coupon paid every N months.
+      example: 3
+    tenorMonths:
+      type: integer
+      description: One tenor. The mock shows 6 on the card and 12 on the detail page — Q-PC-03.
+      example: 6
+    koType:
+      type: [string, "null"]
+      description: THAI_STRUCTURED — e.g. "Period End". Q-PC-04.
+      example: null
+    koPct:
+      $ref: "../../common/schemas.yaml#/Percent"
+    strikePct:
+      $ref: "../../common/schemas.yaml#/Percent"
+    kiPct:
+      $ref: "../../common/schemas.yaml#/Percent"
+    currency:
+      $ref: "../../common/schemas.yaml#/CurrencyCode"
+    minInvestment:
+      $ref: "../../common/schemas.yaml#/Money"
+    notional:
+      $ref: "../../common/schemas.yaml#/Money"
+      description: The basket's target (Request / Notional Size).
+    offerDate:
+      type: [string, "null"]
+      format: date
+    status:
+      $ref: "#/ProductStatus"
+    tags:
+      type: array
+      items:
+        type: string
+        enum: [ALMOST_FULL, PRINCIPAL_PROTECTED]
+    documents:
+      type: array
+      description: |
+        Package files (Presentation, Term Sheet, Prospectus, Risk Disclosure, KFS, subscription form).
+        Only in `GET /v1/structured-products/{productId}` — omitted from lists.
+      items:
+        $ref: "../../common/schemas.yaml#/DocumentRef"
+    updatedAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+    topPick:
+      type: boolean
+      default: false
+      description: In the desk's curated "Top pick" shelf (catalog home, 3 cards).
+
+StructuredProductPage:
+  type: object
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/StructuredProduct"
+    page:
+      $ref: "../../common/schemas.yaml#/CountedPageInfo"
+
+TopIdea:
+  type: object
+  description: A sector theme with the structured products picked for it.
+  required: [ideaId, sector, theme, maxCouponPa, productIds, updatedAt]
+  properties:
+    ideaId:
+      type: string
+      example: energy
+    sector:
+      type: string
+      example: Energy
+    theme:
+      type: string
+      example: สงครามน้ำมันแพง
+    subtitle:
+      type: [string, "null"]
+    maxCouponPa:
+      $ref: "../../common/schemas.yaml#/Percent"
+      description: '"Up to …" on the card and the hero.'
+    productIds:
+      type: array
+      items:
+        type: string
+    updatedAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+
+TopIdeaList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/TopIdea"
+
+InvestmentSolution:
+  type: object
+  required: [solutionId, name, description, productIds, updatedAt]
+  properties:
+    solutionId:
+      type: string
+      example: high-conviction
+    name:
+      type: string
+      example: High Conviction
+    description:
+      type: string
+    heroImageUrl:
+      type: [string, "null"]
+      format: uri-reference
+    couponRange:
+      description: Shown only when set.
+      oneOf:
+        - $ref: "#/PercentRange"
+        - type: "null"
+    tenorMonths:
+      type: [integer, "null"]
+      description: On the catalog-home card only.
+    productIds:
+      type: array
+      items:
+        type: string
+    updatedAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+
+InvestmentSolutionList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/InvestmentSolution"
+
+# ── Thai fixed income ────────────────────────────────────────────────────────
+
+CreditRating:
+  type: object
+  required: [rating]
+  properties:
+    rating:
+      type: string
+      example: BBB+
+    outlook:
+      type: [string, "null"]
+      enum: [POSITIVE, STABLE, NEGATIVE, DEVELOPING, null]
+      example: STABLE
+
+FixedIncomeBond:
+  type: object
+  required:
+    [
+      bondId,
+      productId,
+      symbol,
+      issuerId,
+      issuerName,
+      market,
+      status,
+      ytmPct,
+      couponPct,
+      couponFrequencyMonths,
+      maturityDate,
+      bondRating,
+      riskLevel,
+      secured,
+      offerTypes,
+      updatedAt,
+    ]
+  properties:
+    bondId:
+      type: string
+      example: mqdc482b-0
+    productId:
+      type: string
+      description: Id in Orders.
+      example: fi-mqdc482b-0
+    symbol:
+      type: string
+      example: MQDC482B
+    issuerId:
+      type: string
+      example: mqdc
+    issuerName:
+      type: string
+      example: บริษัท แมกโนเลีย ควอลิตี้ ดีเวล็อปเม้นต์ คอร์ปอเรชั่น จำกัด
+    logoUrl:
+      type: [string, "null"]
+      format: uri-reference
+    market:
+      type: string
+      enum: [PRIMARY, SECONDARY]
+    status:
+      $ref: "#/ProductStatus"
+    ytmPct:
+      $ref: "../../common/schemas.yaml#/Percent"
+    couponPct:
+      $ref: "../../common/schemas.yaml#/Percent"
+    couponFrequencyMonths:
+      type: integer
+      example: 3
+    maturityDate:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: The portal shows the remaining tenor computed from this date.
+    issuerRating:
+      oneOf:
+        - $ref: "#/CreditRating"
+        - type: "null"
+    bondRating:
+      $ref: "#/CreditRating"
+    riskLevel:
+      type: integer
+      minimum: 1
+      maximum: 8
+    secured:
+      type: boolean
+      description: มีประกัน / ไม่มีประกัน.
+    offerTypes:
+      type: array
+      description: Investor types the issue is offered to (PO = public, HNW = high-net-worth …) — Q-PC-07.
+      items:
+        type: string
+      example: [PO, HNW]
+    subscription:
+      description: Sale window (PRIMARY). Null on the secondary market.
+      oneOf:
+        - type: object
+          required: [start, end]
+          properties:
+            start:
+              $ref: "../../common/schemas.yaml#/BusinessDate"
+            end:
+              $ref: "../../common/schemas.yaml#/BusinessDate"
+        - type: "null"
+    documents:
+      type: array
+      description: Fact sheet, presentation … (document buttons on the bond page). Downloaded via `/v1/documents/{id}/content`.
+      items:
+        $ref: "../../common/schemas.yaml#/DocumentRef"
+    updatedAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+
+FixedIncomeBondPage:
+  type: object
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/FixedIncomeBond"
+    page:
+      $ref: "../../common/schemas.yaml#/CountedPageInfo"
+
+FixedIncomeIssuer:
+  type: object
+  required:
+    [issuerId, shortName, fullName, offerTypes, minSubscription, subscriptionIncrement, updatedAt]
+  properties:
+    issuerId:
+      type: string
+      example: mqdc
+    shortName:
+      type: string
+      example: MQDC
+    fullName:
+      type: string
+    logoUrl:
+      type: [string, "null"]
+      format: uri-reference
+    description:
+      type: [string, "null"]
+    offerTypes:
+      type: array
+      items:
+        type: string
+    minSubscription:
+      $ref: "../../common/schemas.yaml#/Money"
+    subscriptionIncrement:
+      $ref: "../../common/schemas.yaml#/Money"
+      description: '"ทวีคูณครั้งละ …".'
+    updatedAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+
+# ── Global bonds ─────────────────────────────────────────────────────────────
+
+GlobalBond:
+  type: object
+  required:
+    [
+      bondId,
+      productId,
+      name,
+      issuerId,
+      isin,
+      currency,
+      couponPct,
+      price,
+      yieldPct,
+      maturityDate,
+      durationYears,
+      topPick,
+      updatedAt,
+    ]
+  properties:
+    bondId:
+      type: string
+      example: a1
+    productId:
+      type: string
+      description: Id in Orders. Every bond is bookable (today 9 of 15 rows fall back to an external link).
+      example: gb-a1
+    name:
+      type: string
+      example: AAPL 1 3/8 05/05/26
+    issuerId:
+      type: string
+      example: apple
+    logoUrl:
+      type: [string, "null"]
+      format: uri-reference
+    isin:
+      type: string
+      pattern: "^[A-Z]{2}[A-Z0-9]{9}[0-9]$"
+      example: US037833CF61
+    currency:
+      $ref: "../../common/schemas.yaml#/CurrencyCode"
+    couponPct:
+      $ref: "../../common/schemas.yaml#/Percent"
+    price:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    yieldPct:
+      $ref: "../../common/schemas.yaml#/Percent"
+    maturityDate:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    durationYears:
+      type: number
+      example: 1.7
+    topPick:
+      type: boolean
+    documents:
+      type: array
+      description: Factsheet (list rows) and Term Sheet (issuer page bond list).
+      items:
+        $ref: "../../common/schemas.yaml#/DocumentRef"
+    updatedAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+      description: Price / yield as of (the "updated at" line).
+
+GlobalBondPage:
+  type: object
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/GlobalBond"
+    page:
+      $ref: "../../common/schemas.yaml#/CountedPageInfo"
+
+GlobalBondIssuer:
+  type: object
+  required:
+    [
+      issuerId,
+      name,
+      ticker,
+      currency,
+      ratings,
+      couponRange,
+      yieldRange,
+      maturityYears,
+      recommended,
+      updatedAt,
+      fullName,
+    ]
+  properties:
+    issuerId:
+      type: string
+      example: apple
+    name:
+      type: string
+      example: Apple Overseas Bonds
+    ticker:
+      type: string
+      example: AAPL
+    logoUrl:
+      type: [string, "null"]
+      format: uri-reference
+    heroImageUrl:
+      type: [string, "null"]
+      format: uri-reference
+    currency:
+      $ref: "../../common/schemas.yaml#/CurrencyCode"
+    description:
+      type: [string, "null"]
+    ratings:
+      type: object
+      required: [sp, moodys, fitch]
+      properties:
+        sp:
+          type: [string, "null"]
+        moodys:
+          type: [string, "null"]
+        fitch:
+          type: [string, "null"]
+    couponRange:
+      $ref: "#/PercentRange"
+    yieldRange:
+      $ref: "#/PercentRange"
+      description: Estimated yield.
+    maturityYears:
+      type: object
+      required: [from, to]
+      properties:
+        from:
+          type: integer
+        to:
+          type: integer
+    recommended:
+      type: boolean
+      description: Listed in "Recommended issuers" (catalog tab and issuer page).
+    updatedAt:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+    fullName:
+      type: string
+      description: Legal name (recommended-issuers table); `name` is the short title on the issuer page.
+      example: Apple Inc.
+
+GlobalBondIssuerList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/GlobalBondIssuer"
+
+# ── Mutual funds ─────────────────────────────────────────────────────────────
+
+FundRiskLevel:
+  type: string
+  description: SEC risk level 1–8, or 8+ (complex).
+  enum: ["1", "2", "3", "4", "5", "6", "7", "8", "8+"]
+
+FundCategory:
+  type: string
+  enum:
+    [
+      FIXED_INCOME,
+      GLOBAL_FIXED_INCOME,
+      THAI_EQUITY,
+      FOREIGN_EQUITY,
+      COMMODITIES,
+      TAX_SAVING,
+      OTHERS,
+    ]
+
+TaxSavingType:
+  type: string
+  enum: [RMF, TESG, TESGX]
+
+FundSummary:
+  type: object
+  description: A fund on a list card (catalog tab, top performers, theme, screener).
+  required:
+    [
+      fundId,
+      symbol,
+      name,
+      riskLevel,
+      nav,
+      currency,
+      navDate,
+      navChange,
+      navChangePct,
+      return1yPct,
+      sparkline,
+      tags,
+      category,
+      dividendPolicy,
+      investmentStyle,
+      amc,
+    ]
+  properties:
+    fundId:
+      type: string
+      example: mf-ugisfx-n
+    productId:
+      type: string
+      description: Id used by Orders → proposals.
+      example: fund-UGISFX-N
+    symbol:
+      type: string
+      example: UGISFX-N
+    name:
+      type: string
+    riskLevel:
+      $ref: "#/FundRiskLevel"
+    nav:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    currency:
+      $ref: "../../common/schemas.yaml#/CurrencyCode"
+    navDate:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    navChange:
+      $ref: "../../common/schemas.yaml#/Decimal"
+      description: Change from the previous NAV.
+    navChangePct:
+      $ref: "../../common/schemas.yaml#/Percent"
+    return1yPct:
+      description: The figure the top-performer card shows (today mislabelled as the day's change — Q-PC-10).
+      oneOf:
+        - $ref: "../../common/schemas.yaml#/Percent"
+        - type: "null"
+    sparkline:
+      $ref: "#/Sparkline"
+    tags:
+      type: array
+      items:
+        type: string
+        enum: [PICK, VIEW, HIGHLIGHT]
+    category:
+      $ref: "#/FundCategory"
+    taxSavingType:
+      oneOf:
+        - $ref: "#/TaxSavingType"
+        - type: "null"
+    dividendPolicy:
+      type: string
+      enum: [PAY, NO_PAY]
+    investmentStyle:
+      type: string
+      enum: [ACTIVE, PASSIVE]
+    amc:
+      type: object
+      required: [amcId, name]
+      properties:
+        amcId:
+          type: string
+          example: uobam
+        name:
+          type: string
+          example: UOBAM
+
+FundPage:
+  type: object
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/FundSummary"
+    page:
+      $ref: "../../common/schemas.yaml#/CountedPageInfo"
+
+ReturnPeriod:
+  type: string
+  enum: [1W, 1M, 3M, 6M, YTD, 1Y, 3Y, 5Y, SI]
+
+FundDetail:
+  allOf:
+    - $ref: "#/FundSummary"
+    - type: object
+      required:
+        [
+          fxRiskPolicy,
+          acceptsCreditCard,
+          investmentPolicy,
+          fees,
+          feeTable,
+          returns,
+          dividends,
+          topHoldings,
+          assetAllocation,
+          facts,
+          trading,
+        ]
+      properties:
+        fxRiskPolicy:
+          type: string
+          description: Currency-hedging policy shown as a tag.
+          enum: [NONE, FULL, PARTIAL, DISCRETIONARY, NOT_APPLICABLE]
+        acceptsCreditCard:
+          type: boolean
+        investmentPolicy:
+          type: string
+        fees:
+          type: object
+          description: The three fee tiles on Overview.
+          required: [frontEndPct, backEndPct, managementPct]
+          properties:
+            frontEndPct:
+              $ref: "../../common/schemas.yaml#/Percent"
+            backEndPct:
+              $ref: "../../common/schemas.yaml#/Percent"
+            managementPct:
+              $ref: "../../common/schemas.yaml#/Percent"
+        feeTable:
+          type: array
+          description: Fund info tab — actual vs maximum per fee.
+          items:
+            type: object
+            required: [label, actualPct, maxPct]
+            properties:
+              label:
+                type: string
+              actualPct:
+                oneOf:
+                  - $ref: "../../common/schemas.yaml#/Percent"
+                  - type: "null"
+              maxPct:
+                oneOf:
+                  - $ref: "../../common/schemas.yaml#/Percent"
+                  - type: "null"
+        returns:
+          type: array
+          description: One row per period; the Overview tiles use 1W–1Y.
+          items:
+            type: object
+            required: [period, returnPct, volatilityPct, maxDrawdownPct]
+            properties:
+              period:
+                $ref: "#/ReturnPeriod"
+              returnPct:
+                type: [number, "null"]
+              volatilityPct:
+                type: [number, "null"]
+              maxDrawdownPct:
+                type: [number, "null"]
+        dividends:
+          type: array
+          description: Newest first.
+          items:
+            type: object
+            required: [bookCloseDate, paymentDate, amountPerUnit]
+            properties:
+              bookCloseDate:
+                $ref: "../../common/schemas.yaml#/BusinessDate"
+              paymentDate:
+                $ref: "../../common/schemas.yaml#/BusinessDate"
+              amountPerUnit:
+                $ref: "../../common/schemas.yaml#/Decimal"
+        topHoldings:
+          type: array
+          items:
+            $ref: "#/WeightedItem"
+        assetAllocation:
+          type: array
+          items:
+            $ref: "#/WeightedItem"
+        facts:
+          type: object
+          description: The "Fund details" rows.
+          required:
+            [fundType, foreignInvestment, registrationDate, netAssetValue, minimumInvestment]
+          properties:
+            fundType:
+              type: string
+            foreignInvestment:
+              type: boolean
+            registrationDate:
+              $ref: "../../common/schemas.yaml#/BusinessDate"
+            netAssetValue:
+              $ref: "../../common/schemas.yaml#/Money"
+            minimumInvestment:
+              $ref: "../../common/schemas.yaml#/Money"
+        trading:
+          type: object
+          required:
+            [
+              minInitialPurchase,
+              minSubsequentPurchase,
+              minRedemption,
+              purchaseCutoff,
+              redemptionCutoff,
+              settlementDays,
+            ]
+          properties:
+            minInitialPurchase:
+              $ref: "../../common/schemas.yaml#/Money"
+            minSubsequentPurchase:
+              $ref: "../../common/schemas.yaml#/Money"
+            minRedemption:
+              $ref: "../../common/schemas.yaml#/Money"
+            purchaseCutoff:
+              type: string
+              pattern: "^\\d{2}:\\d{2}$"
+              description: Bangkok time.
+              example: "15:30"
+            redemptionCutoff:
+              type: string
+              pattern: "^\\d{2}:\\d{2}$"
+              example: "15:30"
+            settlementDays:
+              type: integer
+              description: T+n for redemption proceeds.
+              example: 3
+
+WeightedItem:
+  type: object
+  required: [label, pct]
+  properties:
+    label:
+      type: string
+    pct:
+      $ref: "../../common/schemas.yaml#/Percent"
+
+NavHistory:
+  type: object
+  required: [fundId, currency, points]
+  properties:
+    fundId:
+      type: string
+    currency:
+      $ref: "../../common/schemas.yaml#/CurrencyCode"
+    points:
+      type: array
+      description: Oldest first, one per NAV date. `[date, nav]`.
+      items:
+        type: array
+        prefixItems:
+          - $ref: "../../common/schemas.yaml#/BusinessDate"
+          - type: number
+        minItems: 2
+        maxItems: 2
+
+FundTheme:
+  type: object
+  required: [themeId, title, description, fundIds, heroTitle]
+  properties:
+    themeId:
+      type: string
+      example: ai-chips
+    title:
+      type: string
+      example: AI & ชิป
+    description:
+      type: string
+    iconUrl:
+      type: [string, "null"]
+      format: uri-reference
+    fundIds:
+      type: array
+      items:
+        type: string
+    heroTitle:
+      type: string
+      description: Heading on the theme card and theme page (e.g. "Semiconductor & Memory"); `title` is the tab label.
+      example: Semiconductor & Memory
+
+FundThemeList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/FundTheme"
+
+FundFilterOptions:
+  type: object
+  description: Values for the screener (today the AMC list is hard-coded).
+  required: [categories, amcs]
+  properties:
+    categories:
+      type: array
+      items:
+        type: object
+        required: [category, label]
+        properties:
+          category:
+            $ref: "#/FundCategory"
+          label:
+            type: string
+    amcs:
+      type: array
+      items:
+        type: object
+        required: [amcId, name]
+        properties:
+          amcId:
+            type: string
+          name:
+            type: string
+
+TaxSavingRule:
+  type: object
+  description: Deduction cap per type (today one hard-coded 30 % for all three) — Q-PC-12.
+  required: [type, capPctOfIncome, capAmount, taxYear]
+  properties:
+    type:
+      $ref: "#/TaxSavingType"
+    capPctOfIncome:
+      $ref: "../../common/schemas.yaml#/Percent"
+    capAmount:
+      $ref: "../../common/schemas.yaml#/Money"
+    taxYear:
+      type: integer
+      example: 2026
+
+TaxSavingRuleList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/TaxSavingRule"
+
+# ── Market data (Stock tab, index/sector pages, stock detail, DR/ETF) ────────
+
+Market:
+  type: string
+  enum: [TH, US]
+
+Quote:
+  type: object
+  required: [symbol, name, price, currency, change, changePct]
+  properties:
+    symbol:
+      type: string
+      example: CPALL
+    name:
+      type: string
+      example: CP ALL PUBLIC COMPANY LIMITED
+    logoUrl:
+      type: [string, "null"]
+      format: uri-reference
+    price:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    currency:
+      $ref: "../../common/schemas.yaml#/CurrencyCode"
+    change:
+      $ref: "../../common/schemas.yaml#/Decimal"
+      description: Signed.
+    changePct:
+      $ref: "../../common/schemas.yaml#/Percent"
+      description: Signed.
+    sparkline:
+      $ref: "#/Sparkline"
+
+IndexQuote:
+  type: object
+  required: [indexId, code, price, change, changePct, sparkline]
+  properties:
+    indexId:
+      type: string
+      example: index-th-set
+    code:
+      type: string
+      example: SET
+    name:
+      type: [string, "null"]
+    description:
+      type: [string, "null"]
+    price:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    change:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    changePct:
+      $ref: "../../common/schemas.yaml#/Percent"
+    sparkline:
+      $ref: "#/Sparkline"
+
+SectorQuote:
+  type: object
+  required: [sectorId, name, change, changePct]
+  properties:
+    sectorId:
+      type: string
+      example: resources
+    name:
+      type: string
+      example: Resources
+    description:
+      type: [string, "null"]
+    change:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    changePct:
+      $ref: "../../common/schemas.yaml#/Percent"
+    weightPct:
+      type: [number, "null"]
+      description: Share of the market's capitalisation, 0–100 — sizes the heatmap tile.
+      example: 18.4
+
+MarketStatus:
+  type: string
+  enum: [PRE_OPEN, OPEN, INTERMISSION, PRE_CLOSE, CLOSED]
+
+MarketOverview:
+  type: object
+  description: Everything the Stock tab shows for one market.
+  required: [market, status, indices, topGainers, topLosers, topPicks, sectors, asOf]
+  properties:
+    market:
+      $ref: "#/Market"
+    status:
+      $ref: "#/MarketStatus"
+    indices:
+      type: array
+      items:
+        $ref: "#/IndexQuote"
+    topGainers:
+      type: array
+      maxItems: 5
+      items:
+        $ref: "#/Quote"
+    topLosers:
+      type: array
+      maxItems: 5
+      items:
+        $ref: "#/Quote"
+    topPicks:
+      type: array
+      maxItems: 5
+      description: Yuanta picks (sparkle icon).
+      items:
+        $ref: "#/Quote"
+    sectors:
+      type: array
+      items:
+        $ref: "#/SectorQuote"
+    drs:
+      type: array
+      description: TH — DR cards.
+      items:
+        $ref: "#/Quote"
+    etfs:
+      type: array
+      description: TH — ETF cards.
+      items:
+        $ref: "#/Quote"
+    etfGainers:
+      type: array
+      description: US — ETF gainers.
+      items:
+        $ref: "#/Quote"
+    etfLosers:
+      type: array
+      description: US — ETF losers.
+      items:
+        $ref: "#/Quote"
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+ConstituentPage:
+  type: object
+  description: An index or sector with a page of its members.
+  required: [header, data, page, asOf]
+  properties:
+    header:
+      oneOf:
+        - $ref: "#/IndexQuote"
+        - $ref: "#/SectorQuote"
+    data:
+      type: array
+      items:
+        $ref: "#/Quote"
+    page:
+      $ref: "../../common/schemas.yaml#/CountedPageInfo"
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+SecurityDetail:
+  type: object
+  description: Stock detail — header, quote and the "Advance" stats.
+  required:
+    [symbol, name, market, tradingStatus, quote, dayLow, dayHigh, volume, value, stats, lastUpdated]
+  properties:
+    symbol:
+      type: string
+    name:
+      type: string
+    market:
+      type: string
+      description: Board / exchange shown with its icon.
+      example: SET
+    featured:
+      type: boolean
+    tradingStatus:
+      type: string
+      description: Trading state of the security. Q-PC-14 — the real list (9 values in the UI today).
+      example: OPEN
+    quote:
+      $ref: "#/Quote"
+    dayLow:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    dayHigh:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    volume:
+      type: integer
+      description: Shares.
+    value:
+      $ref: "../../common/schemas.yaml#/Money"
+    marketCap:
+      oneOf:
+        - $ref: "../../common/schemas.yaml#/Money"
+        - type: "null"
+    stats:
+      type: object
+      properties:
+        open:
+          $ref: "../../common/schemas.yaml#/Decimal"
+        prevClose:
+          $ref: "../../common/schemas.yaml#/Decimal"
+        floor:
+          $ref: "../../common/schemas.yaml#/Decimal"
+        ceiling:
+          $ref: "../../common/schemas.yaml#/Decimal"
+        avgVolume10d:
+          type: integer
+        week52Low:
+          $ref: "../../common/schemas.yaml#/Decimal"
+        week52High:
+          $ref: "../../common/schemas.yaml#/Decimal"
+        turnoverRatioPct:
+          type: [number, "null"]
+        freeFloatPct:
+          type: [number, "null"]
+        freeFloatShares:
+          type: [integer, "null"]
+          description: Free float, shares (Advance Data "Free float").
+        turnover:
+          description: Turnover value (Advance Data; differs from the day's `value`). Q-PC-18.
+          oneOf:
+            - $ref: "../../common/schemas.yaml#/Money"
+            - type: "null"
+        lotSize:
+          type: integer
+        totalShares:
+          type: integer
+        pe:
+          type: [number, "null"]
+        pb:
+          type: [number, "null"]
+        dividendPerShare:
+          oneOf:
+            - $ref: "../../common/schemas.yaml#/Decimal"
+            - type: "null"
+        dividendYieldPct:
+          type: [number, "null"]
+        marginRatePct:
+          type: [number, "null"]
+    lastUpdated:
+      $ref: "../../common/schemas.yaml#/Timestamp"
+
+PriceSeries:
+  type: object
+  required: [symbol, range, points]
+  properties:
+    symbol:
+      type: string
+    range:
+      type: string
+      enum: [1D, 5D, 1M, 6M, YTD, 1Y, 5Y]
+    points:
+      type: array
+      items:
+        type: object
+        required: [t, price]
+        properties:
+          t:
+            $ref: "../../common/schemas.yaml#/Timestamp"
+          price:
+            type: number
+
+PriceLevel:
+  type: object
+  required: [price, volume]
+  properties:
+    price:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    volume:
+      type: integer
+
+MarketDepth:
+  type: object
+  description: Order book (10 levels each side), recent trades and volume by price — the stock detail's right-hand panel.
+  required: [symbol, bids, offers, trades, volumeByPrice, asOf]
+  properties:
+    symbol:
+      type: string
+    bids:
+      type: array
+      maxItems: 10
+      items:
+        $ref: "#/PriceLevel"
+    offers:
+      type: array
+      maxItems: 10
+      items:
+        $ref: "#/PriceLevel"
+    trades:
+      type: array
+      description: Newest first.
+      items:
+        type: object
+        required: [at, price, volume, side]
+        properties:
+          at:
+            $ref: "../../common/schemas.yaml#/Timestamp"
+          price:
+            $ref: "../../common/schemas.yaml#/Decimal"
+          volume:
+            type: integer
+          side:
+            type: string
+            enum: [BUY, SELL]
+    volumeByPrice:
+      type: array
+      items:
+        type: object
+        required: [price, buyVolume, sellVolume, otherVolume]
+        properties:
+          price:
+            $ref: "../../common/schemas.yaml#/Decimal"
+          buyVolume:
+            type: integer
+          sellVolume:
+            type: integer
+          otherVolume:
+            type: integer
+            description: Volume not classed as buy or sell (e.g. auction).
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+Future:
+  type: object
+  required:
+    [symbol, initialMargin, lastPrice, change, changePct, lastTradingDay, volume, openInterest]
+  properties:
+    symbol:
+      type: string
+      example: CPALLZ26
+    initialMargin:
+      $ref: "../../common/schemas.yaml#/Money"
+    lastPrice:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    change:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    changePct:
+      $ref: "../../common/schemas.yaml#/Percent"
+    lastTradingDay:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    open:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    high:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    low:
+      $ref: "../../common/schemas.yaml#/Decimal"
+    volume:
+      type: integer
+    openInterest:
+      type: integer
+    settlementPrice:
+      oneOf:
+        - $ref: "../../common/schemas.yaml#/Decimal"
+        - type: "null"
+
+RelatedProducts:
+  type: object
+  description: Products that reference this security. Only non-empty categories get a chip.
+  required:
+    [symbol, drs, futures, structuredProductIds, fixedIncomeBondIds, globalBondIds, fundIds, asOf]
+  properties:
+    symbol:
+      type: string
+    drs:
+      type: array
+      items:
+        $ref: "#/RelatedDr"
+    futures:
+      type: array
+      items:
+        $ref: "#/Future"
+    structuredProductIds:
+      type: array
+      items:
+        type: string
+    fixedIncomeBondIds:
+      type: array
+      items:
+        type: string
+    globalBondIds:
+      type: array
+      items:
+        type: string
+    fundIds:
+      type: array
+      items:
+        type: string
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+
+CorporateAction:
+  type: object
+  required: [type, exDate, record]
+  properties:
+    type:
+      type: string
+      description: SET sign — XD, XW, XR, XM, XT … (the calendar filters on it).
+      example: XD
+    exDate:
+      $ref: "../../common/schemas.yaml#/BusinessDate"
+    recordDate:
+      type: [string, "null"]
+      format: date
+    paymentDate:
+      type: [string, "null"]
+      format: date
+    dividendPerShare:
+      oneOf:
+        - $ref: "../../common/schemas.yaml#/Money"
+        - type: "null"
+    ratio:
+      type: [string, "null"]
+      description: XR / XW ratio as published, e.g. "4:1".
+    note:
+      type: [string, "null"]
+    name:
+      type: [string, "null"]
+      description: Event title on the record sheet.
+    record:
+      type: array
+      description: |
+        The record sheet, section by section (rows of label/value as published — Announce Date,
+        Board Date, Book Closing Date; XD adds Adjusted DPS, Operation Period, Source of Dividend,
+        Price before / on X-Date, Dividend Yield, Par). Same shape as the calendar's `CorporateActionItem.record`.
+      items:
+        type: array
+        items:
+          $ref: "./calendar.yaml#/LabelValue"
+
+CorporateActionList:
+  type: object
+  required: [symbol, data]
+  properties:
+    symbol:
+      type: string
+    data:
+      type: array
+      items:
+        $ref: "#/CorporateAction"
+
+ListedProduct:
+  allOf:
+    - $ref: "#/Quote"
+    - type: object
+      required: [issuer, country]
+      properties:
+        issuer:
+          type: string
+          description: DR issuer / ETF manager (filter).
+        country:
+          type: string
+          description: Underlying market (filter), ISO 3166 alpha-2.
+          example: CN
+
+ListedProductPage:
+  type: object
+  required: [data, page]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/ListedProduct"
+    page:
+      $ref: "../../common/schemas.yaml#/PageInfo"
+
+# ── Portfolio advisory (Robo / Definit) ──────────────────────────────────────
+
+AdvisoryRiskTier:
+  type: string
+  enum: [LOW, LOW_MEDIUM, MEDIUM, HIGH, SUPER_HIGH]
+
+AdvisoryPlan:
+  type: object
+  required: [planId, type, name, riskTier, seats, minInvestment, maxDrawdownPct, allocation, fees]
+  properties:
+    planId:
+      type: string
+      example: alpha-wealth-growth
+    type:
+      type: string
+      enum: [ROBO, DEFINIT]
+    provider:
+      type: [string, "null"]
+      description: ROBO only.
+      example: Alpha Wealth
+    name:
+      type: string
+    description:
+      type: [string, "null"]
+    intro:
+      type: [string, "null"]
+      description: DEFINIT only.
+    factors:
+      type: array
+      description: DEFINIT only — the strategy's factors.
+      items:
+        type: string
+    riskTier:
+      $ref: "#/AdvisoryRiskTier"
+    seats:
+      type: object
+      description: '"10/20" — seats left of the total.'
+      required: [available, total]
+      properties:
+        available:
+          type: integer
+        total:
+          type: integer
+    minInvestment:
+      $ref: "../../common/schemas.yaml#/Money"
+    topUpMin:
+      oneOf:
+        - $ref: "../../common/schemas.yaml#/Money"
+        - type: "null"
+    holdingPeriodYears:
+      oneOf:
+        - type: object
+          required: [min, max]
+          properties:
+            min:
+              type: integer
+            max:
+              type: [integer, "null"]
+        - type: "null"
+    dividendPerYearPct:
+      type: [number, "null"]
+      description: ROBO only.
+    maxDrawdownPct:
+      $ref: "../../common/schemas.yaml#/Percent"
+    tradingStyle:
+      type: [string, "null"]
+    marketTiming:
+      type: [string, "null"]
+      description: ROBO only.
+    rebalancing:
+      type: [string, "null"]
+      description: '"Timing" row — how often the portfolio is rebalanced.'
+    knowledgeStyles:
+      type: array
+      items:
+        type: string
+    targetInvestors:
+      type: array
+      items:
+        type: string
+    allocation:
+      type: array
+      items:
+        $ref: "#/WeightedItem"
+    fees:
+      type: array
+      items:
+        type: object
+        required: [label, value]
+        properties:
+          label:
+            type: string
+          value:
+            type: string
+            description: As the provider publishes it (e.g. "0.75% ต่อปี") — fee structures vary too much to type.
+    feeFootnote:
+      type: [string, "null"]
+    accountOpeningNote:
+      type: [string, "null"]
+    suitability:
+      description: Present when `clientId` was sent — whether the plan's risk fits the client's profile (rule — Q-PC-15).
+      oneOf:
+        - type: string
+          enum: [SUITABLE, EXCEEDS_PROFILE]
+        - type: "null"
+    documents:
+      type: array
+      description: Plan documents ("Download documents" in the plan sheet). The portal offers them one by one.
+      items:
+        $ref: "../../common/schemas.yaml#/DocumentRef"
+
+AdvisoryPlanList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/AdvisoryPlan"
+
+FixedIncomeIssuerList:
+  type: object
+  required: [data]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/FixedIncomeIssuer"
+
+RelatedDr:
+  description: A DR on this stock. The Related Product tab shows Yuanta's in its own block.
+  allOf:
+    - $ref: "#/Quote"
+    - type: object
+      required: [issuer, issuedByYuanta]
+      properties:
+        issuer:
+          type: string
+        issuedByYuanta:
+          type: boolean

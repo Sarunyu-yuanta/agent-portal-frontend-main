@@ -1,0 +1,121 @@
+# BFF paths — Documents. The browser opens these URLs directly (new tab / download link);
+# the session cookie authorises them, so no token or public file URL reaches the browser.
+
+document:
+  get:
+    tags:
+      - Documents
+    operationId: getDocument
+    summary: Open or download a document
+    description: |
+      Upstream: `GET /v1/documents/{documentId}/content`, streamed through (the BFF does not
+      store files). `disposition=inline` opens the PDF in the browser (research reports);
+      `attachment` saves it (House View "Download PDF", product documents). `Range` is passed through.
+      Replaces `RESEARCH_PDF_URL` / the sample PDF.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: documentId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: doc-r24
+      - name: disposition
+        in: query
+        schema:
+          type: string
+          enum: [inline, attachment]
+          default: attachment
+      - name: Range
+        in: header
+        required: false
+        schema:
+          type: string
+    responses:
+      "200":
+        description: The file. `Content-Disposition` uses the requested disposition and the document's `fileName`.
+        headers:
+          Content-Disposition:
+            schema:
+              type: string
+          Cache-Control:
+            description: "`private, max-age=300`"
+            schema:
+              type: string
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+              contentMediaType: application/pdf
+          application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+            schema:
+              type: string
+              format: binary
+              contentMediaType: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+      "206":
+        description: Byte range.
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+              contentMediaType: application/pdf
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "403":
+        $ref: ../../common/responses.yaml#/Forbidden
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+documentPackage:
+  get:
+    tags:
+      - Documents
+    operationId: downloadDocumentPackage
+    summary: Several documents as one ZIP ("Download all" / "Download documents")
+    description: |
+      Built by the BFF: fetches `GET /v1/documents/{id}/content` for each id and streams them
+      into one ZIP. Used by the structured-product package sheet (all of `documents`) and the
+      Robo / Definit plan sheet. Every file is authorised by the backend as usual. Fails (503)
+      if any file cannot be fetched — a package with a missing Term Sheet must not look complete.
+      Replaces the `alert()` in `PackageFilesModal` and the inert "Download documents" button.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: ids
+        in: query
+        required: true
+        description: Comma-separated `documentId`s, at most 20.
+        schema:
+          type: string
+        example: doc-ko-wmt-presentation,doc-ko-wmt-term-sheet,doc-ko-wmt-kfs
+      - name: fileName
+        in: query
+        description: ZIP name without extension.
+        schema:
+          type: string
+          pattern: "^[A-Za-z0-9._-]{1,80}$"
+        example: ko-wmt_Package
+    responses:
+      "200":
+        description: ZIP of the files.
+        headers:
+          Content-Disposition:
+            schema:
+              type: string
+            example: attachment; filename="ko-wmt_Package.zip"
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
+              contentMediaType: application/zip
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable

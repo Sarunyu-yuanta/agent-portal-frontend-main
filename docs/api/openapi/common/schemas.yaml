@@ -1,0 +1,179 @@
+# Shared schemas used by BOTH contracts (upstream and bff).
+# Rules behind them: docs/api/conventions.md
+
+Problem:
+  type: object
+  description: |
+    Error body for every 4xx/5xx response — RFC 9457 Problem Details
+    (`Content-Type: application/problem+json`). `code` is the stable,
+    machine-readable value clients branch on; `title`/`detail` are for humans
+    and may change wording at any time.
+  required: [type, title, status, code]
+  properties:
+    type:
+      type: string
+      format: uri-reference
+      description: URI identifying the problem type. `about:blank` is acceptable.
+      example: https://errors.example.com/auth/invalid-credentials
+    title:
+      type: string
+      description: Short, human-readable summary of the problem type.
+      example: Invalid credentials
+    status:
+      type: integer
+      description: The HTTP status code, repeated for convenience.
+      example: 401
+    detail:
+      type: string
+      description: Human-readable explanation specific to this occurrence. Never contains PII.
+      example: Employee ID or password is incorrect.
+    instance:
+      type: string
+      description: The request path that produced the problem.
+      example: /v1/auth/token
+    code:
+      type: string
+      description: Stable error code from the error catalog in conventions.md (UPPER_SNAKE_CASE).
+      example: AUTH_INVALID_CREDENTIALS
+    requestId:
+      type: string
+      description: Echo of `X-Request-Id`, for support tickets and log search.
+      example: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+    errors:
+      type: array
+      description: Field-level validation issues (400/422 only).
+      items:
+        $ref: "#/ValidationIssue"
+
+ValidationIssue:
+  type: object
+  required: [field, code, message]
+  properties:
+    field:
+      type: string
+      description: JSON Pointer-ish path of the offending field.
+      example: newPassword
+    code:
+      type: string
+      example: TOO_SHORT
+    message:
+      type: string
+      example: Password must be at least 8 characters.
+
+Money:
+  type: object
+  description: |
+    A monetary amount. `amount` is a decimal STRING (never a float) with up to
+    4 decimal places, so no precision is lost between systems.
+  required: [amount, currency]
+  properties:
+    amount:
+      type: string
+      pattern: '^-?\d+(\.\d{1,4})?$'
+      example: "450000000.00"
+    currency:
+      $ref: "#/CurrencyCode"
+
+CurrencyCode:
+  type: string
+  description: ISO 4217 currency code.
+  pattern: "^[A-Z]{3}$"
+  example: THB
+
+Decimal:
+  type: string
+  description: A non-money decimal number (quantity, price, rate) sent as a string to keep precision.
+  pattern: '^-?\d+(\.\d+)?$'
+  example: "657.0000"
+
+Percent:
+  type: number
+  description: Percentage on a 0–100 scale (12.4 means 12.4 %), not a 0–1 fraction. May be negative for changes.
+  example: 12.4
+
+BusinessDate:
+  type: string
+  format: date
+  description: Calendar date in Thailand (Asia/Bangkok), `YYYY-MM-DD`, Gregorian year (no Buddhist Era).
+  example: "2026-12-15"
+
+Timestamp:
+  type: string
+  format: date-time
+  description: Instant in ISO-8601 UTC with `Z` suffix.
+  example: "2026-11-18T02:00:00Z"
+
+AsOf:
+  type: string
+  format: date-time
+  description: When the SOURCE system last refreshed this data (not when the response was built).
+  example: "2026-12-14T10:30:00Z"
+
+PageInfo:
+  type: object
+  description: Cursor pagination metadata. `nextCursor` is null on the last page.
+  required: [nextCursor]
+  properties:
+    nextCursor:
+      type: [string, "null"]
+      description: Opaque cursor to pass as `cursor` for the next page.
+      example: eyJpZCI6IjExMDAyMCJ9
+    total:
+      type: integer
+      description: Total number of matching items, when cheap to compute (optional).
+      example: 128
+
+DocumentKind:
+  type: string
+  description: What the file is. The portal translates it into the label shown on the button / row.
+  enum:
+    [
+      HOUSE_VIEW,
+      RESEARCH_REPORT,
+      FACTSHEET,
+      PRESENTATION,
+      TERM_SHEET,
+      PROSPECTUS,
+      RISK_DISCLOSURE,
+      KEY_FACT_STATEMENT,
+      SUBSCRIPTION_FORM,
+    ]
+
+DocumentRef:
+  type: object
+  description: |
+    A downloadable file (PDF, or XLSX for subscription forms). The bytes are served by
+    `GET /v1/documents/{documentId}/content` — never a public URL (conventions §15).
+  required: [documentId, kind, fileName, mediaType, sizeBytes]
+  properties:
+    documentId:
+      type: string
+      example: doc-hv-2026-07
+    kind:
+      $ref: "#/DocumentKind"
+    fileName:
+      type: string
+      description: Name for the saved file (`Content-Disposition`).
+      example: House-View-Monthly-2026-07.pdf
+    mediaType:
+      type: string
+      enum: [application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet]
+    sizeBytes:
+      type: integer
+      minimum: 0
+      description: Shown in the package file list ("1.2 MB").
+      example: 1258291
+
+CountedPageInfo:
+  type: object
+  description: |
+    `PageInfo` whose `total` is always set — for screens that print a count
+    ("N funds", "1–10 of 84") or numbered pages (conventions §4).
+  required: [nextCursor, total]
+  properties:
+    nextCursor:
+      type: [string, "null"]
+      description: Null on the last page; null on every page of offset-paged lists.
+    total:
+      type: integer
+      example: 84

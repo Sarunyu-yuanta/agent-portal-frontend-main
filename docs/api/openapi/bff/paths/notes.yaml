@@ -1,0 +1,171 @@
+# BFF paths — Notes & reminders.
+
+notes:
+  get:
+    tags:
+      - Notes
+    operationId: listNotes
+    summary: The signed-in IC's notes
+    description: |
+      Upstream: `GET /v1/notes`, same shape. With no `limit` the BFF follows the upstream cursors and
+      returns every note in one page (`nextCursor` null, `page.total` set): the `/notes` sidebar searches
+      title, body and client names and filters All / With clients / With reminder in the browser.
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: clientId
+        in: query
+        description: Notes that mention this client.
+        schema:
+          type: string
+      - name: reminderFrom
+        in: query
+        description: Notes with `reminderDate` ≥ this day.
+        schema:
+          type: string
+          format: date
+      - name: reminderTo
+        in: query
+        description: Notes with `reminderDate` ≤ this day.
+        schema:
+          type: string
+          format: date
+      - $ref: ../../common/parameters.yaml#/Limit
+      - $ref: ../../common/parameters.yaml#/Cursor
+    responses:
+      "200":
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/notes.yaml#/NotePage
+            examples:
+              default:
+                $ref: ../../upstream/examples/notes.yaml#/notePage
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "403":
+        $ref: ../../common/responses.yaml#/Forbidden
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+  post:
+    tags:
+      - Notes
+    operationId: createNote
+    summary: Create a note (optionally with clients and a reminder day)
+    description: "Upstream: `POST /v1/notes` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - $ref: ../../common/parameters.yaml#/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../../upstream/components/notes.yaml#/CreateNoteRequest
+          examples:
+            calendar:
+              $ref: ../../upstream/examples/notes.yaml#/createNoteFromCalendar
+            clientTab:
+              $ref: ../../upstream/examples/notes.yaml#/createNoteFromClientTab
+    responses:
+      "201":
+        description: Created.
+        headers:
+          Location:
+            description: …/notes/{noteId}
+            schema:
+              type: string
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/notes.yaml#/Note
+            examples:
+              default:
+                $ref: ../../upstream/examples/notes.yaml#/note
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "403":
+        $ref: ../../common/responses.yaml#/Forbidden
+      "409":
+        $ref: ../../common/responses.yaml#/Conflict
+      "422":
+        $ref: ../../common/responses.yaml#/UnprocessableEntity
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+note:
+  patch:
+    tags:
+      - Notes
+    operationId: updateNote
+    summary: Update part of a note (auto-save)
+    description: "Upstream: `PATCH /v1/notes/{noteId}` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: nt-8f21c0
+    requestBody:
+      required: true
+      content:
+        application/merge-patch+json:
+          schema:
+            $ref: ../../upstream/components/notes.yaml#/UpdateNoteRequest
+          examples:
+            text:
+              $ref: ../../upstream/examples/notes.yaml#/updateNoteText
+            reminder:
+              $ref: ../../upstream/examples/notes.yaml#/updateNoteReminder
+            clear:
+              $ref: ../../upstream/examples/notes.yaml#/clearNoteAttributes
+    responses:
+      "200":
+        description: Updated note.
+        content:
+          application/json:
+            schema:
+              $ref: ../../upstream/components/notes.yaml#/Note
+            examples:
+              default:
+                $ref: ../../upstream/examples/notes.yaml#/note
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "403":
+        $ref: ../../common/responses.yaml#/Forbidden
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "422":
+        $ref: ../../common/responses.yaml#/UnprocessableEntity
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable
+  delete:
+    tags:
+      - Notes
+    operationId: deleteNote
+    summary: Delete a note
+    description: "Upstream: `DELETE /v1/notes/{noteId}` — passed through unchanged."
+    parameters:
+      - $ref: ../../common/parameters.yaml#/XRequestId
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: nt-8f21c0
+    responses:
+      "204":
+        description: Deleted.
+      "401":
+        $ref: ../../common/responses.yaml#/Unauthorized
+      "404":
+        $ref: ../../common/responses.yaml#/NotFound
+      "503":
+        $ref: ../../common/responses.yaml#/ServiceUnavailable

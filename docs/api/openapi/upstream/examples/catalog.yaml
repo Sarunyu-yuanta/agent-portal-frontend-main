@@ -1,0 +1,844 @@
+# Named examples — Product Catalog. Shared by the upstream and BFF specs
+# (the BFF passes catalog reads through unchanged — see contracts/product-catalog.md).
+# Values follow src/mocks where the mock is real; ids match the Orders domain.
+
+searchResults:
+  summary: Search "wmt"
+  value:
+    data:
+      - category: GLOBAL_STRUCTURED
+        title: KO - WMT
+        subtitle: Global FCN
+        target: { type: STRUCTURED_PRODUCT, id: ko-wmt }
+      - category: GLOBAL_BOND
+        title: WMT 4.1 04/15/33
+        subtitle: WMT
+        target: { type: GLOBAL_BOND_ISSUER, id: walmart }
+
+rankingGroups:
+  summary: Recommended tab — one SALES and one FILL group
+  value:
+    data:
+      - category: STOCK
+        measure: SALES
+        items:
+          - rank: 1
+            target: { type: SECURITY, id: BBL }
+            title: BBL
+            subtitle: BANGKOK BANK PUBLIC COMPANY LIMITED
+            sales: { amount: "518000000.00", currency: THB }
+            orderCount: 3142
+            salesChangePct: 21.3
+            highlight: true
+            cioView: true
+        asOf: "2026-12-14T02:00:00Z"
+      - category: GLOBAL_STRUCTURED
+        measure: FILL
+        items:
+          - rank: 1
+            target: { type: STRUCTURED_PRODUCT, id: ko-wmt }
+            title: KO - WMT
+            subtitle: Global FCN
+            sales: null
+            orderCount: null
+            salesChangePct: null
+            highlight: true
+            cioView: false
+        asOf: "2026-12-14T02:00:00Z"
+
+structuredProduct:
+  summary: Global FCN ko-wmt
+  value:
+    productId: ko-wmt
+    desk: GLOBAL_STRUCTURED
+    productName: Global FCN
+    productType: Yield Enhancement
+    theme: null
+    underlyings:
+      - {
+          ticker: KO US,
+          name: The Coca-Cola Company,
+          sector: Consumer Staples,
+          logoUrl: /logos/ko.png,
+        }
+      - { ticker: WMT US, name: Walmart Inc., sector: Consumer Staples, logoUrl: /logos/wmt.png }
+    issuer: Nomura
+    couponPa: 28.33
+    couponFrequencyMonths: 3
+    tenorMonths: 6
+    koType: null
+    koPct: 100
+    strikePct: 80
+    kiPct: 60
+    currency: USD
+    minInvestment: { amount: "10000.00", currency: USD }
+    notional: { amount: "100000.00", currency: USD }
+    offerDate: "2026-12-18"
+    status: OPEN
+    tags: [ALMOST_FULL, PRINCIPAL_PROTECTED]
+    documents:
+      - {
+          documentId: doc-ko-wmt-presentation,
+          kind: PRESENTATION,
+          fileName: FCN_Presentation_ko-wmt.pdf,
+          mediaType: application/pdf,
+          sizeBytes: 1258291,
+        }
+      - {
+          documentId: doc-ko-wmt-term-sheet,
+          kind: TERM_SHEET,
+          fileName: Term_Sheet_ko-wmt.pdf,
+          mediaType: application/pdf,
+          sizeBytes: 838861,
+        }
+      - {
+          documentId: doc-ko-wmt-prospectus,
+          kind: PROSPECTUS,
+          fileName: Prospectus_ko-wmt.pdf,
+          mediaType: application/pdf,
+          sizeBytes: 3565158,
+        }
+      - {
+          documentId: doc-ko-wmt-risk,
+          kind: RISK_DISCLOSURE,
+          fileName: Risk_Disclosure_ko-wmt.pdf,
+          mediaType: application/pdf,
+          sizeBytes: 524288,
+        }
+      - {
+          documentId: doc-ko-wmt-kfs,
+          kind: KEY_FACT_STATEMENT,
+          fileName: KFS_ko-wmt.pdf,
+          mediaType: application/pdf,
+          sizeBytes: 314573,
+        }
+      - {
+          documentId: doc-ko-wmt-subscription,
+          kind: SUBSCRIPTION_FORM,
+          fileName: Subscription_Form_ko-wmt.xlsx,
+          mediaType: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,
+          sizeBytes: 104858,
+        }
+    updatedAt: "2026-12-14T02:00:00Z"
+
+structuredProductPage:
+  summary: Global FCN list
+  value:
+    data:
+      - productId: ko-wmt
+        desk: GLOBAL_STRUCTURED
+        productName: Global FCN
+        productType: Yield Enhancement
+        theme: null
+        underlyings:
+          - {
+              ticker: KO US,
+              name: The Coca-Cola Company,
+              sector: Consumer Staples,
+              logoUrl: /logos/ko.png,
+            }
+          - {
+              ticker: WMT US,
+              name: Walmart Inc.,
+              sector: Consumer Staples,
+              logoUrl: /logos/wmt.png,
+            }
+        issuer: Nomura
+        couponPa: 28.33
+        couponFrequencyMonths: 3
+        tenorMonths: 6
+        koType: null
+        koPct: 100
+        strikePct: 80
+        kiPct: 60
+        currency: USD
+        minInvestment: { amount: "10000.00", currency: USD }
+        notional: { amount: "100000.00", currency: USD }
+        offerDate: "2026-12-18"
+        status: OPEN
+        tags: [ALMOST_FULL, PRINCIPAL_PROTECTED]
+        updatedAt: "2026-12-14T02:00:00Z"
+      - productId: thai-chips
+        desk: THAI_STRUCTURED
+        productName: Thai FCN
+        productType: Yield Enhancement
+        theme: Chips
+        underlyings:
+          - { ticker: AMD US, name: Advanced Micro Devices, sector: Semiconductors, logoUrl: null }
+          - { ticker: NVDA US, name: NVIDIA Corp, sector: Semiconductors, logoUrl: null }
+          - { ticker: QCOM US, name: Qualcomm Inc, sector: Semiconductors, logoUrl: null }
+        issuer: null
+        couponPa: 24.17
+        couponFrequencyMonths: null
+        tenorMonths: 6
+        koType: Period End
+        koPct: 100
+        strikePct: 80
+        kiPct: 60
+        currency: USD
+        minInvestment: { amount: "10000.00", currency: USD }
+        notional: { amount: "100000.00", currency: USD }
+        offerDate: null
+        status: OPEN
+        tags: []
+        updatedAt: "2026-12-14T02:00:00Z"
+    page: { nextCursor: eyJpZCI6InRoYWktY2hpcHMifQ, total: 328 }
+
+topIdeas:
+  summary: Top Idea cards
+  value:
+    data:
+      - ideaId: energy
+        sector: Energy
+        theme: สงครามน้ำมันแพง
+        subtitle: หุ้นพลังงานได้ประโยชน์จากราคาน้ำมันที่สูงขึ้น
+        maxCouponPa: 30.5
+        productIds: [ko-wmt, sp-msft-orcl]
+        updatedAt: "2026-12-14T02:00:00Z"
+
+topIdea:
+  summary: One Top Idea
+  value:
+    ideaId: energy
+    sector: Energy
+    theme: สงครามน้ำมันแพง
+    subtitle: หุ้นพลังงานได้ประโยชน์จากราคาน้ำมันที่สูงขึ้น
+    maxCouponPa: 30.5
+    productIds: [ko-wmt, sp-msft-orcl]
+    updatedAt: "2026-12-14T02:00:00Z"
+
+investmentSolutions:
+  summary: Investment Solution cards
+  value:
+    data:
+      - solutionId: high-conviction
+        name: High Conviction
+        description: FCN on the house's highest-conviction names.
+        heroImageUrl: /images/solutions/high-conviction.jpg
+        couponRange: { min: 35, max: 40 }
+        tenorMonths: 6
+        productIds: [ko-wmt]
+        updatedAt: "2026-12-14T02:00:00Z"
+      - solutionId: secure-income
+        name: Secure Income
+        description: Steady coupons with a principal-protected core.
+        heroImageUrl: /images/solutions/secure-income.jpg
+        couponRange: null
+        tenorMonths: 12
+        productIds: [sp-msft-orcl]
+        updatedAt: "2026-12-14T02:00:00Z"
+
+investmentSolution:
+  summary: One Investment Solution
+  value:
+    solutionId: high-conviction
+    name: High Conviction
+    description: FCN on the house's highest-conviction names.
+    heroImageUrl: /images/solutions/high-conviction.jpg
+    couponRange: { min: 35, max: 40 }
+    tenorMonths: 6
+    productIds: [ko-wmt]
+    updatedAt: "2026-12-14T02:00:00Z"
+
+fixedIncomeBond:
+  summary: MQDC482B (primary market, open)
+  value:
+    bondId: mqdc482b-0
+    productId: fi-mqdc482b-0
+    symbol: MQDC482B
+    issuerId: mqdc
+    issuerName: บริษัท แมกโนเลีย ควอลิตี้ ดีเวล็อปเม้นต์ คอร์ปอเรชั่น จำกัด
+    logoUrl: /bond-logos/fi-1.jpg
+    market: PRIMARY
+    status: OPEN
+    ytmPct: 6.75
+    couponPct: 5.14
+    couponFrequencyMonths: 3
+    maturityDate: "2029-02-10"
+    issuerRating: { rating: BBB+, outlook: STABLE }
+    bondRating: { rating: AA+, outlook: null }
+    riskLevel: 5
+    secured: true
+    offerTypes: [PO, HNW]
+    subscription: { start: "2026-03-16", end: "2026-03-18" }
+    documents:
+      - {
+          documentId: doc-mqdc482b-factsheet,
+          kind: FACTSHEET,
+          fileName: MQDC482B-Factsheet.pdf,
+          mediaType: application/pdf,
+          sizeBytes: 402432,
+        }
+      - {
+          documentId: doc-mqdc482b-presentation,
+          kind: PRESENTATION,
+          fileName: MQDC482B-Presentation.pdf,
+          mediaType: application/pdf,
+          sizeBytes: 1835008,
+        }
+    updatedAt: "2026-12-14T02:00:00Z"
+
+fixedIncomeBondPage:
+  summary: Fixed Income tab
+  value:
+    data:
+      - bondId: mqdc482b-0
+        productId: fi-mqdc482b-0
+        symbol: MQDC482B
+        issuerId: mqdc
+        issuerName: บริษัท แมกโนเลีย ควอลิตี้ ดีเวล็อปเม้นต์ คอร์ปอเรชั่น จำกัด
+        logoUrl: /bond-logos/fi-1.jpg
+        market: PRIMARY
+        status: OPEN
+        ytmPct: 6.75
+        couponPct: 5.14
+        couponFrequencyMonths: 3
+        maturityDate: "2029-02-10"
+        issuerRating: { rating: BBB+, outlook: STABLE }
+        bondRating: { rating: AA+, outlook: null }
+        riskLevel: 5
+        secured: true
+        offerTypes: [PO, HNW]
+        subscription: { start: "2026-03-16", end: "2026-03-18" }
+        documents: []
+        updatedAt: "2026-12-14T02:00:00Z"
+      - bondId: tmn934b-0
+        productId: fi-tmn934b-0
+        symbol: TMN934B
+        issuerId: tmn
+        issuerName: บริษัท ทีเอ็มเอ็น จำกัด
+        logoUrl: null
+        market: PRIMARY
+        status: UPCOMING
+        ytmPct: 4.5
+        couponPct: 4.25
+        couponFrequencyMonths: 3
+        maturityDate: "2030-03-15"
+        issuerRating: { rating: CCC+, outlook: null }
+        bondRating: { rating: BB+, outlook: null }
+        riskLevel: 5
+        secured: true
+        offerTypes: [PO]
+        subscription: { start: "2026-12-18", end: "2026-12-20" }
+        documents: []
+        updatedAt: "2026-12-14T02:00:00Z"
+    page: { nextCursor: null, total: 2 }
+
+fixedIncomeIssuer:
+  summary: MQDC
+  value:
+    issuerId: mqdc
+    shortName: MQDC
+    fullName: บริษัท แมกโนเลีย ควอลิตี้ ดีเวล็อปเม้นต์ คอร์ปอเรชั่น จำกัด
+    logoUrl: /bond-logos/fi-1.jpg
+    description: Property developer.
+    offerTypes: [PO, HNW]
+    minSubscription: { amount: "100000.00", currency: THB }
+    subscriptionIncrement: { amount: "100000.00", currency: THB }
+    updatedAt: "2026-12-14T02:00:00Z"
+
+globalBondPage:
+  summary: Global bonds
+  value:
+    data:
+      - bondId: a1
+        productId: gb-a1
+        name: AAPL 1 3/8 05/05/26
+        issuerId: apple
+        logoUrl: /logos/aapl.png
+        isin: US037833CF61
+        currency: USD
+        couponPct: 1.375
+        price: "98.4500"
+        yieldPct: 2.05
+        maturityDate: "2026-05-05"
+        durationYears: 1.7
+        topPick: true
+        updatedAt: "2026-12-14T02:00:00Z"
+        documents:
+          - {
+              documentId: doc-gb-a1-factsheet,
+              kind: FACTSHEET,
+              fileName: AAPL-1.375-2026-Factsheet.pdf,
+              mediaType: application/pdf,
+              sizeBytes: 356352,
+            }
+          - {
+              documentId: doc-gb-a1-term-sheet,
+              kind: TERM_SHEET,
+              fileName: AAPL-1.375-2026-Term-Sheet.pdf,
+              mediaType: application/pdf,
+              sizeBytes: 512000,
+            }
+    page: { nextCursor: null, total: 1 }
+
+globalBondIssuers:
+  summary: Recommended issuers
+  value:
+    data:
+      - issuerId: apple
+        name: Apple Overseas Bonds
+        fullName: Apple Inc.
+        ticker: AAPL
+        logoUrl: /logos/aapl.png
+        heroImageUrl: null
+        currency: USD
+        description: Apple Inc. senior unsecured notes.
+        ratings: { sp: AA+, moodys: Aaa, fitch: AAA }
+        couponRange: { min: 1.4, max: 4.7 }
+        yieldRange: { min: 2.0, max: 4.7 }
+        maturityYears: { from: 2026, to: 2041 }
+        recommended: true
+        updatedAt: "2026-12-14T02:00:00Z"
+
+globalBondIssuer:
+  summary: Apple
+  value:
+    issuerId: apple
+    name: Apple Overseas Bonds
+    fullName: Apple Inc.
+    ticker: AAPL
+    logoUrl: /logos/aapl.png
+    heroImageUrl: null
+    currency: USD
+    description: Apple Inc. senior unsecured notes.
+    ratings: { sp: AA+, moodys: Aaa, fitch: AAA }
+    couponRange: { min: 1.4, max: 4.7 }
+    yieldRange: { min: 2.0, max: 4.7 }
+    maturityYears: { from: 2026, to: 2041 }
+    recommended: true
+    updatedAt: "2026-12-14T02:00:00Z"
+
+fundPage:
+  summary: Top performers / screener
+  value:
+    data:
+      - fundId: mf-ugisfx-n
+        productId: fund-UGISFX-N
+        symbol: UGISFX-N
+        name: UOB Global Income Strategic FX Fund
+        riskLevel: "4"
+        nav: "10.3208"
+        currency: THB
+        navDate: "2026-12-11"
+        navChange: "0.0548"
+        navChangePct: 0.53
+        return1yPct: 6.47
+        sparkline: [9.69, 9.81, 9.95, 10.02, 10.11, 10.3208]
+        tags: [PICK]
+        category: GLOBAL_FIXED_INCOME
+        taxSavingType: null
+        dividendPolicy: PAY
+        investmentStyle: ACTIVE
+        amc: { amcId: uobam, name: UOBAM }
+    page: { nextCursor: null, total: 1 }
+
+fundDetail:
+  summary: UGISFX-N
+  value:
+    fundId: mf-ugisfx-n
+    productId: fund-UGISFX-N
+    symbol: UGISFX-N
+    name: UOB Global Income Strategic FX Fund
+    riskLevel: "4"
+    nav: "10.3208"
+    currency: THB
+    navDate: "2026-12-11"
+    navChange: "0.0548"
+    navChangePct: 0.53
+    return1yPct: 6.47
+    sparkline: [9.69, 9.81, 9.95, 10.02, 10.11, 10.3208]
+    tags: [PICK]
+    category: GLOBAL_FIXED_INCOME
+    taxSavingType: null
+    dividendPolicy: PAY
+    investmentStyle: ACTIVE
+    amc: { amcId: uobam, name: UOBAM }
+    fxRiskPolicy: FULL
+    acceptsCreditCard: true
+    investmentPolicy: Invests in global fixed income with currency hedging.
+    fees: { frontEndPct: 0, backEndPct: 1, managementPct: 0.75 }
+    feeTable:
+      - { label: Front-end fee, actualPct: 0, maxPct: 1.5 }
+      - { label: Management fee, actualPct: 0.75, maxPct: 1.07 }
+    returns:
+      - { period: 1W, returnPct: 0.21, volatilityPct: null, maxDrawdownPct: null }
+      - { period: 1Y, returnPct: 6.47, volatilityPct: 3.12, maxDrawdownPct: -1.84 }
+      - { period: SI, returnPct: 22.73, volatilityPct: 4.05, maxDrawdownPct: -6.9 }
+    dividends:
+      - { bookCloseDate: "2026-05-31", paymentDate: "2026-06-15", amountPerUnit: "0.2500" }
+    topHoldings:
+      - { label: US Treasury 4.25% 2030, pct: 8.2 }
+    assetAllocation:
+      - { label: Government bonds, pct: 55 }
+      - { label: Corporate bonds, pct: 40 }
+      - { label: Cash, pct: 5 }
+    facts:
+      fundType: Feeder fund
+      foreignInvestment: true
+      registrationDate: "2024-07-11"
+      netAssetValue: { amount: "2932246830.39", currency: THB }
+      minimumInvestment: { amount: "1.00", currency: THB }
+    trading:
+      minInitialPurchase: { amount: "1.00", currency: THB }
+      minSubsequentPurchase: { amount: "1.00", currency: THB }
+      minRedemption: { amount: "0.01", currency: THB }
+      purchaseCutoff: "15:30"
+      redemptionCutoff: "15:30"
+      settlementDays: 3
+
+navHistory:
+  summary: NAV history (trimmed)
+  value:
+    fundId: mf-ugisfx-n
+    currency: THB
+    points:
+      - ["2021-07-09", 8.4102]
+      - ["2026-12-10", 10.266]
+      - ["2026-12-11", 10.3208]
+
+fundThemes:
+  summary: Fund themes
+  value:
+    data:
+      - themeId: ai-chips
+        title: AI & ชิป
+        heroTitle: Semiconductor & Memory
+        description: Funds riding the AI and semiconductor cycle.
+        iconUrl: null
+        fundIds: [mf-ugisfx-n]
+
+fundTheme:
+  summary: One fund theme
+  value:
+    themeId: ai-chips
+    title: AI & ชิป
+    heroTitle: Semiconductor & Memory
+    description: Funds riding the AI and semiconductor cycle.
+    iconUrl: null
+    fundIds: [mf-ugisfx-n]
+
+fundFilterOptions:
+  summary: Screener options
+  value:
+    categories:
+      - { category: GLOBAL_FIXED_INCOME, label: Global Fixed Income }
+      - { category: TAX_SAVING, label: Tax Saving }
+    amcs:
+      - { amcId: uobam, name: UOBAM }
+      - { amcId: kasset, name: KAsset }
+
+taxSavingRules:
+  summary: Deduction caps 2026
+  value:
+    data:
+      - {
+          type: RMF,
+          capPctOfIncome: 30,
+          capAmount: { amount: "500000.00", currency: THB },
+          taxYear: 2026,
+        }
+      - {
+          type: TESG,
+          capPctOfIncome: 30,
+          capAmount: { amount: "300000.00", currency: THB },
+          taxYear: 2026,
+        }
+      - {
+          type: TESGX,
+          capPctOfIncome: 30,
+          capAmount: { amount: "300000.00", currency: THB },
+          taxYear: 2026,
+        }
+
+marketOverview:
+  summary: TH market
+  value:
+    market: TH
+    status: OPEN
+    indices:
+      - {
+          indexId: index-th-set,
+          code: SET,
+          name: SET Index,
+          description: null,
+          price: "1320.45",
+          change: "8.05",
+          changePct: 0.61,
+          sparkline: [1301.2, 1308.4, 1312.4, 1320.45],
+        }
+    topGainers:
+      - {
+          symbol: BBL,
+          name: BANGKOK BANK,
+          logoUrl: null,
+          price: "200.50",
+          currency: THB,
+          change: "3.50",
+          changePct: 1.78,
+          sparkline: [195, 197, 200.5],
+        }
+    topLosers:
+      - {
+          symbol: CPALL,
+          name: CP ALL PUBLIC COMPANY LIMITED,
+          logoUrl: null,
+          price: "50.50",
+          currency: THB,
+          change: "-0.50",
+          changePct: -0.98,
+          sparkline: [51.5, 51, 50.5],
+        }
+    topPicks: []
+    sectors:
+      - { sectorId: resources, name: Resources, description: null, change: "2.10", changePct: 0.45 }
+    drs:
+      - {
+          symbol: XIAOMI19,
+          name: DR on XIAOMI,
+          logoUrl: null,
+          price: "1.92",
+          currency: THB,
+          change: "0.04",
+          changePct: 2.13,
+          sparkline: [1.86, 1.88, 1.92],
+        }
+    etfs: []
+    asOf: "2026-12-14T03:30:00Z"
+
+indexConstituents:
+  summary: SET constituents
+  value:
+    header:
+      {
+        indexId: index-th-set,
+        code: SET,
+        name: SET Index,
+        description: All stocks on the SET main board.,
+        price: "1320.45",
+        change: "8.05",
+        changePct: 0.61,
+        sparkline: [1301.2, 1308.4, 1312.4, 1320.45],
+      }
+    data:
+      - {
+          symbol: BBL,
+          name: BANGKOK BANK,
+          logoUrl: null,
+          price: "200.50",
+          currency: THB,
+          change: "3.50",
+          changePct: 1.78,
+          sparkline: [195, 197, 200.5],
+        }
+    page: { nextCursor: eyJvZmZzZXQiOjUwfQ, total: 620 }
+    asOf: "2026-12-14T03:30:00Z"
+
+sectorConstituents:
+  summary: Resources sector
+  value:
+    header:
+      {
+        sectorId: resources,
+        name: Resources,
+        description: Energy and utilities.,
+        change: "2.10",
+        changePct: 0.45,
+      }
+    data:
+      - {
+          symbol: PTT,
+          name: PTT PCL,
+          logoUrl: null,
+          price: "33.25",
+          currency: THB,
+          change: "0.25",
+          changePct: 0.76,
+          sparkline: [32.75, 33, 33.25],
+        }
+    page: { nextCursor: null, total: 1 }
+    asOf: "2026-12-14T03:30:00Z"
+
+securityDetail:
+  summary: CPALL
+  value:
+    symbol: CPALL
+    name: CP ALL PUBLIC COMPANY LIMITED
+    market: SET
+    featured: true
+    tradingStatus: OPEN
+    quote:
+      {
+        symbol: CPALL,
+        name: CP ALL PUBLIC COMPANY LIMITED,
+        logoUrl: null,
+        price: "50.50",
+        currency: THB,
+        change: "-0.50",
+        changePct: -0.98,
+        sparkline: [51.5, 51, 50.5],
+      }
+    dayLow: "50.25"
+    dayHigh: "51.25"
+    volume: 31100000
+    value: { amount: "1572000000.00", currency: THB }
+    marketCap: { amount: "458130000000.00", currency: THB }
+    stats:
+      open: "51.00"
+      prevClose: "51.00"
+      floor: "35.75"
+      ceiling: "66.25"
+      avgVolume10d: 28400000
+      week52Low: "44.75"
+      week52High: "62.00"
+      turnoverRatioPct: 0.35
+      freeFloatPct: 59.2
+      lotSize: 100
+      totalShares: 8983101348
+      pe: 21.4
+      pb: 4.1
+      dividendPerShare: "1.0000"
+      dividendYieldPct: 1.98
+      marginRatePct: 50
+    lastUpdated: "2026-12-14T03:30:12Z"
+
+priceSeries:
+  summary: CPALL 1D
+  value:
+    symbol: CPALL
+    range: 1D
+    points:
+      - { t: "2026-12-14T03:00:00Z", price: 50.75 }
+      - { t: "2026-12-14T03:30:00Z", price: 50.5 }
+
+marketDepth:
+  summary: CPALL depth
+  value:
+    symbol: CPALL
+    bids:
+      - { price: "50.50", volume: 3129800 }
+      - { price: "50.25", volume: 2210400 }
+    offers:
+      - { price: "50.75", volume: 1984300 }
+      - { price: "51.00", volume: 2547100 }
+    trades:
+      - { at: "2026-12-14T03:30:11Z", price: "50.50", volume: 1200, side: SELL }
+    volumeByPrice:
+      - { price: "50.50", buyVolume: 8200000, sellVolume: 9100000, otherVolume: 400000 }
+    asOf: "2026-12-14T03:30:12Z"
+
+relatedProducts:
+  summary: CPALL related
+  value:
+    symbol: CPALL
+    drs: []
+    futures:
+      - {
+          symbol: CPALLZ26,
+          initialMargin: { amount: "1515.00", currency: THB },
+          lastPrice: "50.60",
+          change: "-0.40",
+          changePct: -0.78,
+          lastTradingDay: "2026-12-29",
+          open: "51.00",
+          high: "51.20",
+          low: "50.40",
+          volume: 18420,
+          openInterest: 96320,
+          settlementPrice: null,
+        }
+    structuredProductIds: []
+    fixedIncomeBondIds: []
+    globalBondIds: []
+    fundIds: []
+    asOf: "2026-12-14T03:30:12Z"
+
+corporateActions:
+  summary: BBL dividend
+  value:
+    symbol: BBL
+    data:
+      - type: XD
+        exDate: "2026-12-22"
+        recordDate: "2026-12-23"
+        paymentDate: "2027-01-09"
+        dividendPerShare: { amount: "0.70", currency: THB }
+        ratio: null
+        note: null
+        name: Cash dividend (XD)
+        record:
+          - - { label: Announce Date, value: 18 Nov 2026 }
+            - { label: Board Date, value: 17 Nov 2026 }
+            - { label: Book Closing Date, value: 23 Dec 2026 }
+          - - { label: Adjusted DPS, value: "0.70" }
+            - { label: Operation Period, value: 01 Jan 2026 – 30 Jun 2026 }
+            - { label: Source of Dividend, value: Net profit }
+            - { label: Price before X-Date, value: "152.50" }
+            - { label: Dividend Yield, value: 0.46% }
+            - { label: Par, value: "10.00" }
+
+listedProductPage:
+  summary: DRs
+  value:
+    data:
+      - {
+          symbol: XIAOMI19,
+          name: DR on XIAOMI,
+          logoUrl: null,
+          price: "1.92",
+          currency: THB,
+          change: "0.04",
+          changePct: 2.13,
+          sparkline: [1.86, 1.88, 1.92],
+          issuer: Yuanta,
+          country: CN,
+        }
+    page: { nextCursor: null, total: 1 }
+
+advisoryPlans:
+  summary: Robo plans for client 110001
+  value:
+    data:
+      - planId: alpha-wealth-growth
+        type: ROBO
+        provider: Alpha Wealth
+        name: Growth
+        description: Global multi-asset growth portfolio.
+        intro: null
+        factors: []
+        riskTier: MEDIUM
+        seats: { available: 10, total: 20 }
+        minInvestment: { amount: "500000.00", currency: THB }
+        topUpMin: { amount: "10000.00", currency: THB }
+        holdingPeriodYears: { min: 3, max: 5 }
+        dividendPerYearPct: 5
+        maxDrawdownPct: -10
+        tradingStyle: Systematic
+        marketTiming: Monthly review
+        rebalancing: Quarterly
+        knowledgeStyles: [Hands-off]
+        targetInvestors: [Long-term growth]
+        allocation:
+          - { label: Thai Equity, pct: 35 }
+          - { label: Foreign Equity, pct: 20 }
+          - { label: Fixed Income, pct: 45 }
+        fees:
+          - { label: Management fee, value: 0.75% ต่อปี }
+        feeFootnote: null
+        accountOpeningNote: Opened on the Yuanta website.
+        suitability: SUITABLE
+        documents:
+          - {
+              documentId: doc-robo-growth-factsheet,
+              kind: FACTSHEET,
+              fileName: Robo-Growth-Factsheet.pdf,
+              mediaType: application/pdf,
+              sizeBytes: 421888,
+            }
+          - {
+              documentId: doc-robo-growth-risk,
+              kind: RISK_DISCLOSURE,
+              fileName: Robo-Growth-Risk-Disclosure.pdf,
+              mediaType: application/pdf,
+              sizeBytes: 268288,
+            }
