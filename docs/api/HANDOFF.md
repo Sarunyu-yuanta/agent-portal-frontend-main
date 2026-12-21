@@ -48,29 +48,19 @@ Auth/Session, Clients, Orders (รวม webhook + SSE), Product Catalog, Insigh
 - `npm run format:check`
 - `npm run check` (29 tests)
 
-## 2. ⚠️ ยังไม่ได้ commit
+## 2. สถานะ commit
 
-งานทั้งหมดอยู่ใน working tree ของ branch `refactor/clean-code` ยังไม่ได้ commit หรือ push
-ต้อง commit + push (หรือ copy ไฟล์) ก่อน จึงจะเห็นบนเครื่องอื่น
+งานทั้งหมดอยู่บน branch `feat/bff`:
 
-ไฟล์ที่เกี่ยวข้อง:
-
-```
-?? docs/api/            ← ทั้งโฟลเดอร์ (รวมไฟล์นี้)
-?? redocly.yaml
-?? src/app/api-docs/
-?? src/lib/api-docs/
- M .env.example         ← API_DOCS_ENABLED
- M .gitignore
- M package.json / package-lock.json   ← @redocly/cli, script api:lint / api:bundle, swagger-ui
- M docs/api-by-page.md, docs/handover.md, docs/mock-data-inventory.md
-```
+- `90d1dc7` docs(api): requirement, contract, OpenAPI และ Swagger UI
+- `19b32f7` feat(bff): BFF route handlers, mock upstream และโหมด http ทุกโดเมน (push แล้ว)
+- `8f55bd7` feat(http): กลุ่ม 1 รอบ 1–2 (breadcrumb, account identities, สินค้าที่จองได้) — commit แล้ว ยังไม่ push
 
 ## 3. งานที่เหลือ
 
 ### 3.1 งานเก็บเล็กเก็บน้อย (ทำได้ทันที)
 
-1. **Commit + push** งานข้างบน (ถามผู้ใช้ก่อนทุกครั้ง)
+1. **Push** commit ที่ยังไม่ push (ถามผู้ใช้ก่อนทุกครั้ง)
 2. ✅ (2026-12-15) **Sync `docs/api-by-page.md`** กับ endpoint ที่เพิ่มในรอบตรวจ: เติมความต้องการในหน้าที่เกี่ยวข้อง
    และเพิ่ม "ภาคผนวก: หน้า → endpoint ใน contract" ท้ายไฟล์ (ครบ 75 operations ของ BFF) ถ้าเพิ่ม endpoint ต้องเพิ่มในตารางนั้นด้วย
    รายการที่ sync ในรอบนี้:
