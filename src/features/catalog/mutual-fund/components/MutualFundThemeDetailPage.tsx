@@ -27,7 +27,7 @@ import {
   MutualFundTabbedListGridSkeleton,
   MutualFundTabbedListHeroSkeleton,
 } from "./MutualFundListPageSkeletons";
-import { useMutualFundTheme, useMutualFundUniverse } from "@/features/catalog/hooks/use-catalog";
+import { useFundTheme, useFundThemes } from "@/features/catalog/hooks/use-catalog";
 import { TabsSkeleton } from "@/components/ui/skeleton";
 import {
   filterFundsByTag,
@@ -35,12 +35,10 @@ import {
   fundHasViewTag,
   MUTUAL_FUND_THEME_IDS,
   MOBILE_PERFORMANCE_PERIODS,
-  TOP_PERFORMERS_LIST_UPDATED_AT,
-  getMutualFundTheme,
   getThemeDescription,
-  getThemeGridFunds,
   getThemeHeroTitle,
   type MobilePerformancePeriod,
+  type MutualFund,
   type MutualFundTheme,
   type MutualFundThemeId,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
@@ -49,9 +47,11 @@ import { useT } from "@/i18n/I18nProvider";
 function MutualFundThemeHero({
   themeId,
   theme,
+  asOf,
 }: {
   themeId: MutualFundThemeId;
   theme: MutualFundTheme;
+  asOf: string;
 }) {
   // Falls back to no icon for a key the app doesn't know, rather than crashing.
   const t = useT();
@@ -62,9 +62,9 @@ function MutualFundThemeHero({
       icon={
         Icon ? <Icon size={24} weight="fill" style={{ color: THEME_HERO_COLOR.title }} /> : null
       }
-      title={getThemeHeroTitle(themeId)}
-      description={getThemeDescription(themeId)}
-      meta={t.fund.list.asOf(TOP_PERFORMERS_LIST_UPDATED_AT)}
+      title={theme.heroTitle ?? getThemeHeroTitle(themeId)}
+      description={theme.description ?? getThemeDescription(themeId)}
+      meta={t.fund.list.asOf(asOf)}
       trailing={<ThemeHeroGraphic themeId={themeId} scale={1.15} />}
     />
   );
@@ -102,6 +102,8 @@ function PerformancePeriodTabs({
   );
 }
 
+const NO_FUNDS: MutualFund[] = [];
+
 /** Figma 39839:525396 — mutual fund theme detail page ("ดูเพิ่มเติม" destination). */
 export function MutualFundThemeDetailPage({
   themeId: initialThemeId,
@@ -121,14 +123,16 @@ export function MutualFundThemeDetailPage({
 
   useCatalogDetailScrollTop([themeId]);
 
-  const { data: theme, isLoading: themeLoading } = useMutualFundTheme(themeId);
-  const { isLoading: universeLoading } = useMutualFundUniverse();
+  const { data: page, isLoading: themeLoading } = useFundTheme(themeId);
+  const { data: themes, isLoading: themesLoading } = useFundThemes();
+  const theme = page?.theme ?? null;
+  const funds = page?.funds ?? NO_FUNDS;
+  const asOf = page?.asOf ?? "";
 
   const themeTabItems = useMemo(
-    () => MUTUAL_FUND_THEME_IDS.map((id) => ({ id, label: getMutualFundTheme(id).title })),
-    [],
+    () => themes.map((item) => ({ id: item.id, label: item.title })),
+    [themes],
   );
-  const funds = useMemo(() => getThemeGridFunds(themeId, false, 16), [themeId]);
   const bothOrNeitherTag = viewActive === highlightActive;
   const showViewTag = bothOrNeitherTag || viewActive;
   const showHighlightTag = bothOrNeitherTag || highlightActive;
@@ -138,8 +142,8 @@ export function MutualFundThemeDetailPage({
   // page is skeleton, theme tabs included. After that, switching theme only
   // waits on that theme — the real tabs stay live and only the hero, list
   // controls and grid below them are skeleton.
-  const isPageLoading = universeLoading;
-  const isLoading = themeLoading || universeLoading;
+  const isPageLoading = themesLoading;
+  const isLoading = themeLoading || themesLoading;
 
   return (
     <>
@@ -147,6 +151,9 @@ export function MutualFundThemeDetailPage({
         <MutualFundThemeDetailMobile
           themeId={themeId}
           theme={theme}
+          themes={themes}
+          funds={funds}
+          asOf={asOf}
           isLoading={isLoading}
           isPageLoading={isPageLoading}
           onThemeChange={setThemeId}
@@ -162,7 +169,10 @@ export function MutualFundThemeDetailPage({
             onBack={onBack}
             className="!pt-8"
           />
-          <TabsSkeleton count={themeTabItems.length} className={CATALOG_DETAIL_WIDTH.narrow} />
+          <TabsSkeleton
+            count={themeTabItems.length || MUTUAL_FUND_THEME_IDS.length}
+            className={CATALOG_DETAIL_WIDTH.narrow}
+          />
           <MutualFundTabbedListHeroSkeleton />
           <div
             className="relative z-10 w-full rounded-xl"
@@ -191,7 +201,7 @@ export function MutualFundThemeDetailPage({
             isLoading || !theme ? (
               <MutualFundTabbedListHeroSkeleton />
             ) : (
-              <MutualFundThemeHero themeId={themeId} theme={theme} />
+              <MutualFundThemeHero themeId={themeId} theme={theme} asOf={asOf} />
             )
           }
           listControls={

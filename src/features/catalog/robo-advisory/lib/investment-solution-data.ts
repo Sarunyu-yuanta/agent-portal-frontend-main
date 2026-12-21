@@ -38,18 +38,28 @@ export type HeroBannerImage = {
   anchorLeftPx?: number;
 };
 
+/**
+ * One package as the card and its page read it: the catalogue's business data
+ * (name, text, coupon range, tenor, image, stamp) merged with the portal's own
+ * presentation for that package ({@link solutionPresentation}).
+ */
 export type InvestmentSolution = {
-  id: InvestmentSolutionId;
+  /** The route's segment; one of {@link InvestmentSolutionId} in the mock, any string from the backend. */
+  id: string;
   name: string;
   desc: string;
+  /** "12%-15%"; `""` when the backend sets none. */
   couponRange: string;
+  /** "12 เดือน"; `"-"` when the backend sets none. */
   tenor: string;
   heroGradient: string;
   heroGradientMobile: string;
   heroGradientTablet: string;
   heroImage: string;
   heroBannerImage: HeroBannerImage;
+  /** Whether the page hero prints the coupon range — the portal's call, per package. */
   showCoupon: boolean;
+  updatedAt: { long: string; short: string };
 };
 
 // ─── UI-only: gradient backgrounds (SVG data URIs) ────────────────────────────
@@ -146,19 +156,56 @@ const BANNER_UI: Record<InvestmentSolutionId, BannerUIData> = {
   },
 };
 
-// ─── Merge business data (JSON) with UI constants ─────────────────────────────
+// ─── Presentation per package ────────────────────────────────────────────────
 
-export const INVESTMENT_SOLUTIONS: InvestmentSolution[] = (
-  investmentSolutionsRaw as Array<
-    Omit<
-      InvestmentSolution,
-      "heroGradient" | "heroGradientMobile" | "heroGradientTablet" | "heroBannerImage"
-    >
-  >
-).map((s) => ({ ...s, ...BANNER_UI[s.id] }));
+type SolutionPresentation = BannerUIData & {
+  /** The artwork drawn when the backend sends no `heroImageUrl`. */
+  heroImage: string;
+  showCoupon: boolean;
+};
+
+type SolutionJson = {
+  id: InvestmentSolutionId;
+  name: string;
+  desc: string;
+  couponRange: string;
+  tenor: string;
+  heroImage: string;
+  showCoupon: boolean;
+};
+
+const SOLUTIONS_JSON = investmentSolutionsRaw as SolutionJson[];
+
+const PRESENTATION = new Map<string, SolutionPresentation>(
+  SOLUTIONS_JSON.map((s) => [
+    s.id,
+    { ...BANNER_UI[s.id], heroImage: s.heroImage, showCoupon: s.showCoupon },
+  ]),
+);
+
+/**
+ * How the portal draws a package — gradients, the hero image's placement, and
+ * whether the hero prints the coupon range. The catalogue owns none of this, so
+ * it stays here, keyed by id; a package the portal has no design for is drawn
+ * like Secure Income, without the coupon.
+ */
+export function solutionPresentation(id: string): SolutionPresentation {
+  return PRESENTATION.get(id) ?? { ...PRESENTATION.get("secure-income")!, showCoupon: false };
+}
 
 export const INVESTMENT_SOLUTION_UPDATED_AT = "10 September 2026 - 09:00";
 export const INVESTMENT_SOLUTION_UPDATED_AT_MOBILE = "10 Sep 2026 - 09:00";
+
+// ─── Merge business data (JSON) with UI constants ─────────────────────────────
+
+export const INVESTMENT_SOLUTIONS: InvestmentSolution[] = SOLUTIONS_JSON.map((s) => ({
+  ...s,
+  ...BANNER_UI[s.id],
+  updatedAt: {
+    long: INVESTMENT_SOLUTION_UPDATED_AT,
+    short: INVESTMENT_SOLUTION_UPDATED_AT_MOBILE,
+  },
+}));
 
 /** `undefined` for an id that isn't a solution — the route shows not-found. */
 export function getInvestmentSolution(id: string): InvestmentSolution | undefined {

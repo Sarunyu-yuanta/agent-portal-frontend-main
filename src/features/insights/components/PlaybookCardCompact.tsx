@@ -20,7 +20,7 @@ export function PlaybookCardCompact({
   noBorder?: boolean;
 }) {
   const cat = getCategory(strategy);
-  const rationale = STRATEGY_DETAIL[strategy.id]?.rationale;
+  const rationale = strategy.rationale ?? STRATEGY_DETAIL[strategy.id]?.rationale;
   const router = useLocalizedRouter();
   const t = useT();
   return (

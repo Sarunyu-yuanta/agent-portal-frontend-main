@@ -10,12 +10,11 @@ import { mutualFundDetailHref, RiskBadge } from "./MutualFundCard";
 import { MF_ASSETS } from "@/features/catalog/mutual-fund/lib/mutual-fund-assets";
 import { MutualFundTaxPlanningSkeleton } from "./MutualFundListPageSkeletons";
 import { MutualFundSectionEmpty } from "./mutual-fund-ui";
-import { useMutualFundUniverse } from "@/features/catalog/hooks/use-catalog";
+import { useTaxSavingFunds, useTaxSavingRules } from "@/features/catalog/hooks/use-catalog";
+import { taxSavingMaxInvestment } from "@/features/catalog/api/funds.api";
 import { useT } from "@/i18n/I18nProvider";
 import {
   TAX_SAVING_FUND_TYPES,
-  getTaxSavingFunds,
-  taxSavingMaxInvestment,
   type MutualFund,
   type TaxSavingFundType,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
@@ -257,15 +256,21 @@ export function MutualFundTaxPlanningPage({
     () => readStoredIncomeState().calculatedIncome,
   );
 
-  // The recommended funds are a slice of the fund universe; the page waits on that.
-  const { isLoading } = useMutualFundUniverse();
+  // The deduction caps and each type's recommended funds; the page waits on all of them.
+  const rules = useTaxSavingRules();
+  const rmf = useTaxSavingFunds("RMF");
+  const tesg = useTaxSavingFunds("TESG");
+  const tesgx = useTaxSavingFunds("TESGX");
+  const fundsByType: Record<TaxSavingFundType, MutualFund[]> = {
+    RMF: rmf.data,
+    TESG: tesg.data,
+    TESGX: tesgx.data,
+  };
+  const isLoading = [rules, rmf, tesg, tesgx].some((r) => r.isLoading);
 
   useEffect(() => {
     navWrite(INCOME_STATE_KEY, JSON.stringify({ incomeInput, calculatedIncome }));
   }, [incomeInput, calculatedIncome]);
-
-  const maxInvestment = calculatedIncome !== null ? taxSavingMaxInvestment(calculatedIncome) : 0;
-  const recommendedFunds = getTaxSavingFunds(false, 10);
 
   const handleBack = () => {
     navRemove(INCOME_STATE_KEY);
@@ -373,8 +378,12 @@ export function MutualFundTaxPlanningPage({
                 <TaxSavingFundCard
                   key={fundType}
                   fundType={fundType}
-                  maxInvestment={maxInvestment}
-                  funds={recommendedFunds}
+                  maxInvestment={
+                    calculatedIncome !== null
+                      ? taxSavingMaxInvestment(calculatedIncome, rules.data[fundType])
+                      : 0
+                  }
+                  funds={fundsByType[fundType]}
                   onFundSelect={onFundSelect}
                 />
               ))}

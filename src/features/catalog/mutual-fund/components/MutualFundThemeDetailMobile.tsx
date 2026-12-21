@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, useIsMobile } from "@sarunyu/system-one";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { MutualFundListCardMobile } from "./MutualFundCard";
@@ -19,29 +19,29 @@ import {
   fundHasHighlightTag,
   fundHasViewTag,
   MUTUAL_FUND_THEME_IDS,
-  TOP_PERFORMERS_LIST_UPDATED_AT,
-  getMutualFundTheme,
   getThemeDescription,
-  getThemeGridFunds,
   getThemeHeroTitle,
   type MobilePerformancePeriod,
+  type MutualFund,
   type MutualFundTheme,
   type MutualFundThemeId,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import { useT } from "@/i18n/I18nProvider";
 
 function MobileThemeTabs({
+  themes,
   activeId,
   onSelect,
 }: {
+  themes: MutualFundTheme[];
   activeId: MutualFundThemeId;
   onSelect: (id: MutualFundThemeId) => void;
 }) {
   return (
     <div className="w-full overflow-x-auto">
       <div className="flex w-max min-w-full">
-        {MUTUAL_FUND_THEME_IDS.map((themeId) => {
-          const theme = getMutualFundTheme(themeId);
+        {themes.map((theme) => {
+          const themeId = theme.id;
           const active = themeId === activeId;
           return (
             <button
@@ -64,9 +64,11 @@ function MobileThemeTabs({
 function MobileThemeHero({
   themeId,
   theme,
+  asOf,
 }: {
   themeId: MutualFundThemeId;
   theme: MutualFundTheme;
+  asOf: string;
 }) {
   const t = useT();
   // Falls back to no icon for a key the app doesn't know, rather than crashing.
@@ -85,14 +87,14 @@ function MobileThemeHero({
               className="min-w-0 flex-1 truncate text-xl leading-[34px] font-bold"
               style={{ color: THEME_HERO_COLOR.title }}
             >
-              {getThemeHeroTitle(themeId)}
+              {theme.heroTitle ?? getThemeHeroTitle(themeId)}
             </p>
           </div>
           <p className="text-sm leading-[24px] font-normal text-neutral-600">
-            {getThemeDescription(themeId)}
+            {theme.description ?? getThemeDescription(themeId)}
           </p>
           <p className="text-micro leading-[18px] font-normal text-neutral-500">
-            {t.fund.list.asOf(TOP_PERFORMERS_LIST_UPDATED_AT)}
+            {t.fund.list.asOf(asOf)}
           </p>
         </div>
         <ThemeHeroGraphic themeId={themeId} />
@@ -105,6 +107,9 @@ function MobileThemeHero({
 export function MutualFundThemeDetailMobile({
   themeId,
   theme,
+  themes,
+  funds,
+  asOf,
   isLoading = false,
   isPageLoading = false,
   onThemeChange,
@@ -114,6 +119,12 @@ export function MutualFundThemeDetailMobile({
   themeId: MutualFundThemeId;
   /** The active theme, read by the page through `useMutualFundTheme`; `null` until it loads. */
   theme: MutualFundTheme | null;
+  /** Every theme, for the tabs. */
+  themes: MutualFundTheme[];
+  /** The active theme's funds. */
+  funds: MutualFund[];
+  /** The list's "as of" date. */
+  asOf: string;
   /** While the active theme loads, the back header and theme tabs stay live; everything below is skeleton. */
   isLoading?: boolean;
   /** First load of the page (fund universe): the theme tabs are skeleton too. */
@@ -138,7 +149,6 @@ export function MutualFundThemeDetailMobile({
     }
   }, [themeId]);
 
-  const funds = useMemo(() => getThemeGridFunds(themeId, false, 16), [themeId]);
   const bothOrNeitherTag = viewActive === highlightActive;
   const showViewTag = bothOrNeitherTag || viewActive;
   const showHighlightTag = bothOrNeitherTag || highlightActive;
@@ -163,15 +173,15 @@ export function MutualFundThemeDetailMobile({
       </div>
 
       {isPageLoading ? (
-        <TabsSkeleton count={MUTUAL_FUND_THEME_IDS.length} className="px-4" />
+        <TabsSkeleton count={themes.length || MUTUAL_FUND_THEME_IDS.length} className="px-4" />
       ) : (
-        <MobileThemeTabs activeId={themeId} onSelect={onThemeChange} />
+        <MobileThemeTabs themes={themes} activeId={themeId} onSelect={onThemeChange} />
       )}
       {isLoading || isPageLoading || !theme ? (
         <MutualFundTabbedListMobileBodySkeleton />
       ) : (
         <>
-          <MobileThemeHero themeId={themeId} theme={theme} />
+          <MobileThemeHero themeId={themeId} theme={theme} asOf={asOf} />
 
           <div className="flex w-full flex-col gap-3 pt-4 pb-6">
             <MutualFundTagLegend

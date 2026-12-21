@@ -8,7 +8,13 @@ import type { TagVariant } from "@sarunyu/system-one";
 import type { Dictionary } from "@/i18n/dictionaries/th";
 import { REQUIREMENT_CATALOG } from "./order-requirements";
 import { submissionFor } from "./order-book";
-import type { Booking, OrderBook, RequirementItem, RequirementKey } from "@/types/order";
+import type {
+  Booking,
+  OrderBook,
+  OrderSubmissionStatus,
+  RequirementItem,
+  RequirementKey,
+} from "@/types/order";
 
 /** The four, in the order every surface lists them — see `productRequirementKeys`. */
 const CHECK_ORDER: RequirementKey[] = ["wealth", "acknowledge", "kyc", "risk-profile"];
@@ -27,15 +33,25 @@ export const CLOSED_TAG = { text: "", variant: "gray" } as const;
  * booking does, because creating one sends it.
  */
 export function dealStatus(booking: Booking, book: OrderBook, t: Dictionary): BookingStatusTag {
-  if (booking.status === "cancelled") return { text: t.orders.deal.cancelled, variant: "gray" };
-  const submission = submissionFor(booking, book);
-  if (submission?.status === "completed")
-    return { text: t.orders.deal.completed, variant: "green" };
-  if (submission?.status === "rejected") return { text: t.orders.deal.rejected, variant: "red" };
+  return dealTagFor(booking.status, submissionFor(booking, book)?.status ?? null, t);
+}
+
+/**
+ * {@link dealStatus} from the two facts it reads — the booking's own status and
+ * its order's — for a row that has those without the book (`/orders/records`).
+ */
+export function dealTagFor(
+  status: Booking["status"],
+  orderStatus: OrderSubmissionStatus | null,
+  t: Dictionary,
+): BookingStatusTag {
+  if (status === "cancelled") return { text: t.orders.deal.cancelled, variant: "gray" };
+  if (orderStatus === "completed") return { text: t.orders.deal.completed, variant: "green" };
+  if (orderStatus === "rejected") return { text: t.orders.deal.rejected, variant: "red" };
   // `sent` reads the same as `processing` — see `BookingPhase`. The difference
   // between them is whether the IC can still pull it, and the cancel button's
   // presence is where that is said.
-  if (submission) return { text: t.orders.deal.processing, variant: "yellow" };
+  if (orderStatus) return { text: t.orders.deal.processing, variant: "yellow" };
   // No order carries it, which on a basket is the normal first step and on a
   // bond cannot happen — `placeOrder` creates the two together. `lime` to
   // match `BOOKING_PHASE_VARIANT.pending`, which is where the choice is made.

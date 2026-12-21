@@ -136,6 +136,12 @@ export type OrderEvidence = {
   /** The IC's own words about it. Optional on every channel. */
   note?: string;
   attachedAt: string;
+  /**
+   * The file itself, in the browser only and only until the booking is placed:
+   * http mode uploads it (`POST /order-evidence`) and the booking keeps the
+   * fields above. Never stored, never sent as JSON.
+   */
+  file?: File;
 };
 
 /** One Call Log entry, as an {@link OrderEvidence} keeps it. */
@@ -239,6 +245,12 @@ export type OrderSubmission = {
   backendRef: string;
   /** Set once that system answers; `null` while it is `sent` or `processing`. */
   settledAt: string | null;
+  /**
+   * The order's total across every IC. Only set when served by the BFF, whose
+   * `bookingIds` lists this IC's bookings alone; absent, the total is the sum
+   * of the bookings `bookingIds` names.
+   */
+  amount?: number;
 };
 
 /** A nudge sent to a client to go and complete what they are missing. */
@@ -353,6 +365,13 @@ export type OrderBook = {
   allBookings: Booking[];
   /** Sum of `openBookings` — progress towards {@link OrderBook.targetAmount}. */
   bookedAmount: number;
+  /**
+   * Every live booking on the deal, all ICs and all rounds — the "ยอดจองทั้งดีล"
+   * figure. On the book rather than summed off {@link OrderBook.bookings} at each
+   * call site: served by the BFF, `bookings` holds only this IC's, and the
+   * other ICs' share arrives as an aggregate.
+   */
+  dealBookedAmount: number;
   /** Sum of the bookings carried by submissions that came back `completed`. */
   confirmedAmount: number;
   /**
@@ -375,6 +394,21 @@ export type OrderBook = {
   submissions: OrderSubmission[];
   /** Newest first. */
   logs: OrderLogEntry[];
+  /**
+   * Every other IC's bookings, counted per phase — set only when served by the
+   * BFF, which never sends those bookings themselves (Q-OR-12). Absent, they are
+   * in {@link OrderBook.allBookings} and counted from there.
+   */
+  otherIcs?: OtherIcsGroup[];
+};
+
+/** Other ICs' bookings at one phase — see {@link OrderBook.otherIcs}. */
+export type OtherIcsGroup = {
+  phase: "pending" | "processing" | "completed" | "cancelled";
+  /** The bookings were cancelled, rather than their order rejected. */
+  cancelled: boolean;
+  count: number;
+  amount: number;
 };
 
 /**

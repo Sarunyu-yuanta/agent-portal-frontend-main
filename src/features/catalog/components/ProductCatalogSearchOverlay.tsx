@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Chip, SearchInput, Tag } from "@sarunyu/system-one";
 import { ArrowUpLeftIcon } from "@phosphor-icons/react";
 import { ChipScroller } from "@/components/ui/chip-scroller";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PRODUCT_CATEGORIES } from "@/features/catalog/lib/product-catalog-routes";
 import { clearRecentSearches } from "@/features/catalog/lib/recent-product-searches";
 import {
@@ -55,6 +56,7 @@ export function ProductCatalogSearchOverlay({
     recentSearches,
     setRecentSearches,
     searchResults,
+    searchLoading,
     closeSearch,
     handleSearchSelect,
     modalSearchWrapRef,
@@ -159,7 +161,19 @@ export function ProductCatalogSearchOverlay({
             ))}
           </ChipScroller>
           <div className="flex max-h-[420px] flex-col overflow-y-auto py-2">
-            {searchResults.length === 0 ? (
+            {searchResults.length === 0 && searchLoading ? (
+              <div className="flex flex-col" aria-busy="true">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <Skeleton className="h-5 w-40" />
+                      <Skeleton className="h-4 w-56 max-w-full" />
+                    </div>
+                    <Skeleton className="h-5 w-24 shrink-0 rounded-full" />
+                  </div>
+                ))}
+              </div>
+            ) : searchResults.length === 0 ? (
               <p className="type-caption px-4 py-8 text-center text-muted-foreground">
                 {searchValue.trim() ? labels.noMatchFor(searchValue) : labels.noneInCategory}
               </p>

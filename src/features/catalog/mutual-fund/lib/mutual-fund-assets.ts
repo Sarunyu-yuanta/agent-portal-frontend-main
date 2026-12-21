@@ -1,8 +1,4 @@
-import type {
-  MobileFundGroupId,
-  MutualFundCategoryId,
-  MutualFundThemeId,
-} from "./mutual-fund-data";
+import type { MobileFundGroupId, MutualFundCategoryId } from "./mutual-fund-data";
 
 /** Figma-exported assets for the Mutual Fund catalog tab. */
 export const MF_ASSETS = {
@@ -75,7 +71,7 @@ export const MF_ASSETS = {
     tech: "/products/mutual-fund/theme-hero/tech.png",
     energy: "/products/mutual-fund/theme-hero/energy.png",
     health: "/products/mutual-fund/theme-hero/health.png",
-  } satisfies Record<MutualFundThemeId, string>,
+  },
   /** Figma 39910:727252 — "บริษัทจัดการกองทุน" filter chip logos. */
   amcLogo: {
     kasset: "/products/mutual-fund/amc/kasset.png",

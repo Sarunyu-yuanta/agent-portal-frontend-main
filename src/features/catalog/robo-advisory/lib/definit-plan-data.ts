@@ -1,5 +1,5 @@
 import type { RoboRiskTier } from "./robo-risk-level";
-import type { RoboPlanDetail } from "./robo-advisory-plan-data";
+import type { AdvisoryPlanExtras, RoboPlanDetail } from "./robo-advisory-plan-data";
 
 /** Figma 34315:85739 / 34315:85740 — Definit x Yuanta plan cards. */
 export type DefinitPlan = {
@@ -14,7 +14,7 @@ export type DefinitPlan = {
   maxDrawdown: string;
   /** Figma 34315:86458 — plan detail modal. */
   detail: RoboPlanDetail;
-};
+} & AdvisoryPlanExtras;
 
 const DEFINIT_KNOWLEDGE_STYLES = ["Quantamental", "Factor model", "Systematic trading"] as const;
 

@@ -33,7 +33,10 @@ export function ProductDetailDrawer({
   const { isPrivate } = usePrivacy();
   const { data: subProducts } = useAssetClassProducts(product.label);
   const hasSub = subProducts.length > 0;
-  const [tab, setTab] = useState<"sub" | "clients">(hasSub ? "sub" : "clients");
+  // Until the IC picks a tab: products when there are any. Derived, not the
+  // initial state, because in http mode the products arrive after mount.
+  const [picked, setTab] = useState<"sub" | "clients" | null>(null);
+  const tab = picked ?? (hasSub ? "sub" : "clients");
   const [expandedSubIds, setExpandedSubIds] = useState<Set<string>>(new Set());
   const push = useSlideOver<Client>();
   const { toasts, addToast, removeToast } = useToasts();
@@ -122,8 +125,9 @@ export function ProductDetailDrawer({
             </div>
             {subProducts.map((sub) => {
               const isExpanded = expandedSubIds.has(sub.id);
-              // Use first N holders as mock client data for this sub-product
-              const subHolders = product.holders.slice(0, sub.clientCount);
+              // http mode lists each product's own holders; the mock fixture has
+              // none, so it keeps showing the class's first N holders.
+              const subHolders = sub.holders ?? product.holders.slice(0, sub.clientCount);
               return (
                 <div
                   key={sub.id}

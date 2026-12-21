@@ -225,27 +225,6 @@ const orders = {
     client: "ลูกค้า",
   },
 
-  clientPage: {
-    noBookingsInDesk: "หมวดนี้ไม่มีรายการจอง",
-    backToOrders: "กลับไป Order Management",
-    subtitle: (clientId: string, accountNo: string, desk: string) =>
-      `${clientId} · บัญชี ${accountNo} · ${desk}`,
-    clientTotal: "ยอดรวมของลูกค้า",
-    products: "สินค้า",
-    productCount: (n: number) => `${n} รายการ`,
-    emptyTitle: "ยังไม่มีรายการจองในหมวดนี้",
-    emptyBody: (name: string, desk: string) =>
-      `${name} ยังไม่มีการจอง ${desk} — เริ่มจองได้จากหน้าสินค้าใน Product Catalog`,
-    col: {
-      product: "สินค้า",
-      booked: "ยอดจอง",
-      deal: "สถานะดีล",
-      payment: "ชำระเงิน",
-      updated: "อัปเดตล่าสุด",
-    },
-    openDealAria: (product: string) => `ดูดีล ${product}`,
-  },
-
   /** `ProductTermsModal`. */
   terms: {
     title: "รายละเอียดสินค้า",

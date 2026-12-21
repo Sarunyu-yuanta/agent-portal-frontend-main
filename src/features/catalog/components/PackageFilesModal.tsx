@@ -5,6 +5,13 @@ import { DownloadSimpleIcon, FilePdfIcon, FileXlsIcon } from "@phosphor-icons/re
 import type { StructuredProduct } from "@/features/catalog/structured-product/lib/structured-product-data";
 import { useT } from "@/i18n/I18nProvider";
 import type { Dictionary } from "@/i18n/dictionaries/th";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useEndpoint } from "@/lib/api/endpoint";
+import { documentPackageHref, downloadFrom, fileSizeText } from "@/lib/api/documents";
+import {
+  packageDocumentsEndpoint,
+  type PackageDocument,
+} from "@/features/catalog/api/structured-products.api";
 
 type PackageFile = {
   name: string;
@@ -38,6 +45,49 @@ function getPackageFiles(slug: string, t: Dictionary): PackageFile[] {
       size: "0.1 MB",
     },
   ];
+}
+
+/** The row label for each kind of package file. */
+function kindLabel(kind: string, t: Dictionary): string {
+  const docs = t.products.packageFiles.docs;
+  const labels: Record<string, string> = {
+    PRESENTATION: docs.presentation,
+    TERM_SHEET: docs.termSheet,
+    PROSPECTUS: docs.prospectus,
+    RISK_DISCLOSURE: docs.riskDisclosure,
+    KEY_FACT_STATEMENT: docs.kfs,
+    SUBSCRIPTION_FORM: docs.subscriptionForm,
+  };
+  return labels[kind] ?? kind;
+}
+
+/** A backend file as the sheet lists it (http mode). */
+function toPackageFile(d: PackageDocument, t: Dictionary): PackageFile {
+  return {
+    name: d.fileName,
+    type: d.mediaType === "application/pdf" ? "pdf" : "xlsx",
+    description: kindLabel(d.kind, t),
+    size: fileSizeText(d.sizeBytes),
+  };
+}
+
+/** Stands in for the file rows while the list loads (http mode). */
+function FileListSkeleton() {
+  return (
+    <div className="flex flex-col gap-1" aria-busy="true">
+      <Skeleton className="mb-3 h-4 w-56" />
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className="flex items-center gap-3 rounded-xl px-3 py-3">
+          <Skeleton className="size-10 shrink-0 rounded-lg" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <Skeleton className="h-4 w-48" />
+            <Skeleton className="h-3 w-32" />
+          </div>
+          <Skeleton className="h-3 w-12 shrink-0" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function FileIcon({ type }: { type: PackageFile["type"] }) {
@@ -105,12 +155,41 @@ export function PackageFilesModal({ product, open, onClose }: PackageFilesModalP
   const labels = t.products.packageFiles;
   const isMobile = useIsMobile();
   const slug = product.underlying.replace(/ - /g, "-");
-  const files = getPackageFiles(slug, t);
+  // http mode: the product's own files from the backend, read when the sheet
+  // opens; mock mode lists the fixed six (and its download is the old notice).
+  const isMock = packageDocumentsEndpoint.isMock;
+  const { data: documents, error } = useEndpoint(packageDocumentsEndpoint, [product.id], {
+    fallback: null,
+    enabled: open && !isMock,
+  });
+  const files = isMock
+    ? getPackageFiles(slug, t)
+    : (documents ?? []).map((d) => toPackageFile(d, t));
 
   const handleDownload = () => {
     onClose();
-    alert(labels.downloading(`${slug}_Package.zip`, files.length));
+    if (isMock) {
+      alert(labels.downloading(`${slug}_Package.zip`, files.length));
+      return;
+    }
+    if (documents?.length) {
+      downloadFrom(
+        documentPackageHref(
+          documents.map((d) => d.documentId),
+          `${slug}_Package`,
+        ),
+      );
+    }
   };
+
+  const body =
+    isMock || (documents && documents.length > 0) ? (
+      <FileList files={files} slug={slug} />
+    ) : error || documents ? (
+      <p className="py-6 text-center text-sm text-neutral-500">{labels.unavailable}</p>
+    ) : (
+      <FileListSkeleton />
+    );
 
   if (isMobile) {
     return (
@@ -128,7 +207,7 @@ export function PackageFilesModal({ product, open, onClose }: PackageFilesModalP
         showHandle
         contentClassName="flex flex-col gap-0 overflow-y-auto pb-4 px-2"
       >
-        <FileList files={files} slug={slug} />
+        {body}
       </BottomSheet>
     );
   }
@@ -153,7 +232,7 @@ export function PackageFilesModal({ product, open, onClose }: PackageFilesModalP
           onPrimaryClick={handleDownload}
           className="w-[calc(var(--vw)*100-2rem)] max-w-[480px]"
         >
-          <FileList files={files} slug={slug} />
+          {body}
         </Modal>
       </div>
     </div>

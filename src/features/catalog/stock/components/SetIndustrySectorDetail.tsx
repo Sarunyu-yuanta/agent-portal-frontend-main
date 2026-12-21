@@ -16,8 +16,8 @@ import {
 const NARROW = CATALOG_DETAIL_WIDTH.narrow;
 import {
   getSectorStockBatch,
-  industrySectorHref,
   localizeSector,
+  sectorHref,
   SECTOR_STOCK_PAGE_SIZE,
   type IndustrySectorPage,
 } from "@/features/catalog/stock/lib/stock-industry-sector-data";
@@ -134,7 +134,9 @@ export function SetIndustrySectorDetail({
           // The strip is about to be torn down with the rest of the page; say
           // so, or it comes back at the default offset mid-click.
           preserveTabStripScroll();
-          navigateWithoutFlicker(() => router.push(industrySectorHref(id, page.market)));
+          const target = page.sectors.find((s) => s.id === id);
+          if (!target) return;
+          navigateWithoutFlicker(() => router.push(sectorHref(target, page.market)));
         }}
         fill={false}
         scrollButtons
@@ -146,6 +148,7 @@ export function SetIndustrySectorDetail({
         resetKey={sectorId}
         initialStocks={page.stocks}
         loadBatch={(offset) => getSectorStockBatch(offset, SECTOR_STOCK_PAGE_SIZE, page.market)}
+        members={page.members}
         totalCount={page.totalCount}
         updatedAt={t.stock.latestUpdate(page.updatedAt)}
         onSelect={(row) => router.push(stockProductHref(row.symbol))}

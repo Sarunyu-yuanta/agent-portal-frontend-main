@@ -5,12 +5,19 @@ import { MutualFundInsightsSection } from "./MutualFundInsightsSection";
 import { MutualFundQuickActions } from "./MutualFundQuickActions";
 import { MutualFundThemesSection } from "./MutualFundThemesSection";
 import { MutualFundTopPerformersSection } from "./MutualFundTopPerformersSection";
-import {
-  getMobileGroupFunds,
-  type MobileFundGroupId,
-  type MutualFundThemeId,
+import type {
+  MobileFundGroupId,
+  MutualFundInsight,
+  MutualFundThemeId,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
-import { useMutualFundCatalog } from "@/features/catalog/hooks/use-catalog";
+import {
+  useFundGroup,
+  useFundThemes,
+  useMutualFundCatalog,
+  useMutualFundInsights,
+} from "@/features/catalog/hooks/use-catalog";
+
+const NO_INSIGHTS: MutualFundInsight[] = [];
 
 export function MutualFundTab({
   onFundSelect,
@@ -24,8 +31,11 @@ export function MutualFundTab({
   onThemeSeeAll?: (themeId: MutualFundThemeId) => void;
 }) {
   const { data } = useMutualFundCatalog();
+  // The carousel is the insights list's first page (`GET /insights/fund-insights` in http mode).
+  const { data: insightsPage } = useMutualFundInsights(1);
+  const { data: themes } = useFundThemes();
   const [groupId, setGroupId] = useState<MobileFundGroupId>("all");
-  const funds = getMobileGroupFunds(groupId);
+  const { data: funds } = useFundGroup(groupId);
 
   // Rendered under the catalog page's own loading gate; nothing to show until the catalog arrives.
   if (!data) return null;
@@ -41,7 +51,10 @@ export function MutualFundTab({
   );
 
   const insights = (
-    <MutualFundInsightsSection insights={data.insights} onSeeAll={onInsightsSeeAll} />
+    <MutualFundInsightsSection
+      insights={insightsPage?.items ?? NO_INSIGHTS}
+      onSeeAll={onInsightsSeeAll}
+    />
   );
 
   return (
@@ -49,7 +62,7 @@ export function MutualFundTab({
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-3 px-4 pt-8 md:px-8 lg:px-6 lg:pt-10">
         <MutualFundQuickActions />
         <MutualFundThemesSection
-          themes={data.themes}
+          themes={themes}
           onFundSelect={onFundSelect}
           onThemeSeeAll={onThemeSeeAll}
         />

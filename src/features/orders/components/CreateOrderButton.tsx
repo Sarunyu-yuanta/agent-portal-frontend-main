@@ -22,7 +22,7 @@
  *   proposed.
  */
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button, SearchInput, useIsMobile } from "@sarunyu/system-one";
 import { CaretRightIcon, PaperPlaneTiltIcon, PlusIcon } from "@phosphor-icons/react";
 import { ORDER_BOOKING_ENABLED } from "@/config/feature-flags";
@@ -33,8 +33,7 @@ import {
   type Desk,
 } from "@/features/orders/lib/bookable-products";
 import { offeredProductId, type OfferedAsset } from "@/features/orders/lib/offered-products";
-import { isBookingOpen } from "@/features/orders/lib/order-book";
-import { useOrderBooks } from "@/features/orders/hooks/use-order-books";
+import { useMinTicketLabels, useUnbookableIds } from "@/features/orders/hooks/use-order-books";
 import { BackButton } from "./BackButton";
 import { OrderBookingModal } from "./OrderBookingModal";
 import type { ProposalSubject } from "./SendProposalDialog";
@@ -106,12 +105,13 @@ const FUND_ITEMS: PickItem[] = uniqueBy(
   },
 }));
 
-function bookableItem(p: BookableProduct, t: Dictionary): PickItem {
+/** @param minimum The minimum as written — the BFF card's in http mode. */
+function bookableItem(p: BookableProduct, t: Dictionary, minimum = p.minInvestment): PickItem {
   return {
     key: p.id,
     title: p.underlying,
     coupon: p.coupon,
-    meta: [p.productType, p.currency, p.minInvestment && t.orders.create.minimum(p.minInvestment)]
+    meta: [p.productType, p.currency, minimum && t.orders.create.minimum(minimum)]
       .filter(Boolean)
       .join(" · "),
     subject: p,
@@ -158,7 +158,8 @@ export function CreateOrderButton({ fixed, clientId }: { fixed?: CreateFor; clie
   const [subject, setSubject] = useState<ProposalSubject | null>(null);
   const [shownSubject, setShownSubject] = useState<ProposalSubject | null>(null);
   const isMobile = useIsMobile();
-  const { data: books } = useOrderBooks();
+  const closed = useUnbookableIds();
+  const minimums = useMinTicketLabels();
   /**
    * Only what can still be booked. A product that is full, or whose order has
    * gone, is not something to start an order on — it was listed greyed out at
@@ -166,16 +167,12 @@ export function CreateOrderButton({ fixed, clientId }: { fixed?: CreateFor; clie
    *
    * A product with no book yet has had nothing booked on it, so it is open.
    */
-  const closed = useMemo(
-    () => new Set(books.filter((b) => !isBookingOpen(b)).map((b) => b.productId)),
-    [books],
-  );
   const itemsFor = (a: Asset): PickItem[] =>
     a === "Mutual Fund"
       ? FUND_ITEMS
       : bookableProductsForDesk(a)
           .filter((p) => !closed.has(p.id))
-          .map((p) => bookableItem(p, t));
+          .map((p) => bookableItem(p, t, minimums?.get(p.id)));
   const items = listAsset ? itemsFor(listAsset) : [];
 
   const query = search.trim().toLowerCase();

@@ -1,15 +1,11 @@
 import { LocaleLink as Link } from "@/i18n/navigation";
 import { SparkleIcon } from "@phosphor-icons/react";
 import { StructuredProductCard } from "@/features/catalog/structured-product/components/StructuredProductCard";
-import {
-  BOND_LOGOS,
-  type FixedIncomeBond,
-} from "@/features/catalog/fixed-income/lib/fixed-income-data";
+import { type FixedIncomeBond } from "@/features/catalog/fixed-income/lib/fixed-income-data";
 import { BondLogo } from "@/features/catalog/fixed-income/components/fixed-income-shared";
 import type { GlobalBondIssuer } from "@/features/catalog/global-bond/lib/global-bond-data";
 import { MutualFundListCard } from "@/features/catalog/mutual-fund/components/MutualFundCard";
-import { getRecommendedFundsForInsight } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
-import { getRelatedProducts } from "@/features/insights/lib/house-view-data";
+import type { InsightArticle } from "@/features/insights/api/insights.api";
 import { useT } from "@/i18n/I18nProvider";
 
 const CARD_STYLE = {
@@ -50,7 +46,7 @@ function FixedIncomeRelatedCard({ bond }: { bond: FixedIncomeBond }) {
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <BondLogo
-            src={BOND_LOGOS[bond.logoIdx]}
+            src={bond.logo ?? undefined}
             logoCrop={bond.logoCrop}
             className="size-8 rounded"
           />
@@ -118,11 +114,14 @@ function GlobalBondRelatedCard({ issuer }: { issuer: GlobalBondIssuer }) {
 }
 
 export function RelatedProductsCard({
-  strategy,
+  products,
   variant = "card",
-}: { strategy?: { id?: string; assetClass?: string }; variant?: "card" | "plain" } = {}) {
+}: {
+  products: InsightArticle["products"];
+  variant?: "card" | "plain";
+}) {
   const r = useT().research.related;
-  const { structured, fixedIncome, globalBond } = getRelatedProducts(strategy);
+  const { structured, fixedIncome, globalBond, mutualFund } = products;
 
   // This detail page is shared by the Insights list and by Product Catalog's
   // Mutual Fund tab (`บทวิเคราะห์ทั้งหมด`) — both link straight to
@@ -135,7 +134,6 @@ export function RelatedProductsCard({
   // whatever the backend returns products for is what shows, for every
   // insight regardless of which page linked here — the Insights list is the
   // "show everything" aggregate view, so it must see the same mix.
-  const mutualFund = strategy?.id ? getRecommendedFundsForInsight(strategy.id) : [];
 
   const isEmpty =
     structured.length === 0 &&

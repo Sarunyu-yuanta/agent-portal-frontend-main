@@ -5,26 +5,20 @@ import Image from "next/image";
 import { Button } from "@sarunyu/system-one";
 import {
   ArrowLeftIcon,
-  LightningIcon,
   WallIcon,
   FactoryIcon,
   BasketIcon,
   ShirtFoldedIcon,
   FunnelSimpleIcon,
+  LightbulbIcon,
 } from "@phosphor-icons/react";
 import { StructuredProductCard } from "@/features/catalog/structured-product/components/StructuredProductCard";
 import { type StructuredProduct } from "@/features/catalog/structured-product/lib/structured-product-data";
-import {
-  TOP_IDEA_THEMES,
-  TOP_IDEA_SUBTITLES,
-  TOP_IDEA_MAX_COUPON,
-  TOP_IDEA_UPDATED_AT,
-  TOP_IDEA_UPDATED_AT_MOBILE,
-  type TopIdeaSector,
-} from "@/features/catalog/top-idea/lib/top-idea-data";
-import { useTopIdeaProducts } from "@/features/catalog/hooks/use-catalog";
+import { type TopIdea } from "@/features/catalog/top-idea/lib/top-idea-data";
+import { useTopIdea } from "@/features/catalog/hooks/use-catalog";
 import { TopIdeaDetailSkeleton } from "@/features/catalog/components/ProductDetailSkeletons";
 import { CatalogSectionEmpty } from "@/features/catalog/components/ProductCatalogEmpty";
+import { CatalogNotFound } from "@/features/catalog/components/CatalogNotFound";
 import { useT } from "@/i18n/I18nProvider";
 
 const ASSETS = {
@@ -99,7 +93,8 @@ const IND_CLOUDS = [
 
 const BANNER_SHADOW = "0px 4px 6px -1px rgba(0,0,0,0.1),0px 2px 4px -2px rgba(0,0,0,0.1)";
 
-function SectorHeroIcon({ sector }: { sector: TopIdeaSector }) {
+/** The sector's icon; a lightbulb for a sector the portal has no icon for. */
+function SectorHeroIcon({ sector }: { sector: string }) {
   if (sector === "Energy") {
     return (
       <div className="relative size-6 shrink-0 md:size-8 lg:size-10">
@@ -127,7 +122,7 @@ function SectorHeroIcon({ sector }: { sector: TopIdeaSector }) {
       Icon = ShirtFoldedIcon;
       break;
     default:
-      Icon = LightningIcon;
+      Icon = LightbulbIcon;
   }
   return (
     <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-900 md:size-8 lg:size-10">
@@ -192,10 +187,11 @@ function DetailHeroWave() {
   );
 }
 
-function TopIdeaHeroBanner({ sector }: { sector: TopIdeaSector }) {
+function TopIdeaHeroBanner({ idea }: { idea: TopIdea }) {
   const t = useT();
-  const theme = TOP_IDEA_THEMES[sector];
-  const subtitle = TOP_IDEA_SUBTITLES[sector];
+  // The backend's artwork replaces the sector's; without one, the portal draws
+  // its own for the five sectors it knows and a plain banner for any other.
+  const art = idea.imageUrl ? null : idea.sector;
 
   return (
     <div
@@ -203,9 +199,13 @@ function TopIdeaHeroBanner({ sector }: { sector: TopIdeaSector }) {
       style={{ backgroundColor: "#f3f4f6", boxShadow: BANNER_SHADOW }}
     >
       <div className="pointer-events-none absolute inset-0" aria-hidden>
+        {idea.imageUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- the backend's artwork, any host and size
+          <img alt="" className="absolute inset-0 h-full w-full object-cover" src={idea.imageUrl} />
+        )}
         <DetailHeroWave />
-        {sector === "Energy" && <EnergyHeroGlow />}
-        {sector === "Material" && (
+        {art === "Energy" && <EnergyHeroGlow />}
+        {art === "Material" && (
           <div
             className="pointer-events-none absolute max-md:top-4 max-md:right-4 md:top-5 md:right-20"
             style={{ width: 180, height: 66 }}
@@ -214,7 +214,7 @@ function TopIdeaHeroBanner({ sector }: { sector: TopIdeaSector }) {
             <img alt="" className="absolute inset-0 h-full w-full" src={ASSETS.wall1} />
           </div>
         )}
-        {sector === "Industrials" &&
+        {art === "Industrials" &&
           IND_CLOUDS.map((c, i) => (
             <div
               key={i}
@@ -230,7 +230,7 @@ function TopIdeaHeroBanner({ sector }: { sector: TopIdeaSector }) {
               <img alt="" className="absolute inset-0 h-full w-full max-w-none" src={c.src} />
             </div>
           ))}
-        {sector === "Consumer Discretionary" && (
+        {art === "Consumer Discretionary" && (
           <div
             className="pointer-events-none absolute overflow-hidden max-md:top-2 max-md:right-0 md:top-2 md:right-16"
             style={{ width: 140, height: 84 }}
@@ -250,7 +250,7 @@ function TopIdeaHeroBanner({ sector }: { sector: TopIdeaSector }) {
             />
           </div>
         )}
-        {sector === "Consumer Staples" && (
+        {art === "Consumer Staples" && (
           <div
             className="pointer-events-none absolute flex items-center justify-center max-md:right-4 md:right-20"
             style={{ top: 16, width: 80, height: 54, mixBlendMode: "luminosity" }}
@@ -273,13 +273,13 @@ function TopIdeaHeroBanner({ sector }: { sector: TopIdeaSector }) {
       {/* Content — mobile/tablet: 16px/12px; desktop lg: 18px/14px, coupon 20px */}
       <div className="relative z-[1] mx-auto flex w-full max-w-[1280px] flex-1 items-center gap-2 px-4 md:px-8 lg:gap-4 lg:px-20">
         <div className="flex min-w-0 flex-1 items-center gap-2 lg:gap-4">
-          <SectorHeroIcon sector={sector} />
+          <SectorHeroIcon sector={idea.sector} />
           <div className="flex min-w-[141px] flex-1 flex-col items-start justify-center gap-0.5 max-md:max-w-[210px] md:gap-1 lg:gap-2">
             <p className="w-full truncate text-base leading-[28px] font-bold text-neutral-900 lg:text-lg lg:leading-[28px]">
-              {theme}
+              {idea.theme}
             </p>
             <p className="w-full truncate text-xs leading-[20px] text-neutral-500 lg:text-sm lg:leading-[24px]">
-              {subtitle}
+              {idea.subtitle}
             </p>
           </div>
         </div>
@@ -289,7 +289,7 @@ function TopIdeaHeroBanner({ sector }: { sector: TopIdeaSector }) {
               {t.products.topIdea.upTo}
             </span>
             <span className="text-lg leading-[28px] font-bold text-[#008236] lg:text-xl lg:leading-[34px]">
-              {TOP_IDEA_MAX_COUPON}
+              {idea.maxCoupon}
             </span>
           </div>
           <span className="text-xs leading-[20px] text-neutral-500 lg:text-sm lg:leading-[24px]">
@@ -301,18 +301,22 @@ function TopIdeaHeroBanner({ sector }: { sector: TopIdeaSector }) {
   );
 }
 
+/**
+ * One idea's page. Loading and not-found come from the idea's own read
+ * (`useTopIdea`), so an id the backend does not know shows not-found whatever
+ * sector it once named.
+ */
 export function TopIdeaDetail({
-  sector,
+  ideaId,
   onBack,
   onProductSelect,
 }: {
-  sector: TopIdeaSector;
+  ideaId: string;
   onBack: () => void;
   onProductSelect: (product: StructuredProduct) => void;
 }) {
   const t = useT();
-  const { data: products, isLoading } = useTopIdeaProducts(sector);
-  const theme = TOP_IDEA_THEMES[sector];
+  const { data: page, isLoading } = useTopIdea(ideaId);
 
   useEffect(() => {
     const main = document.querySelector("main");
@@ -321,9 +325,11 @@ export function TopIdeaDetail({
     } else {
       window.scrollTo(0, 0);
     }
-  }, [sector]);
+  }, [ideaId]);
 
   if (isLoading) return <TopIdeaDetailSkeleton />;
+  if (!page) return <CatalogNotFound message={t.products.notFound.topIdea} onBack={onBack} />;
+  const { idea, products } = page;
 
   return (
     <div className="flex w-full flex-col gap-2 bg-white pt-4 md:pt-6">
@@ -338,11 +344,11 @@ export function TopIdeaDetail({
           <ArrowLeftIcon size={20} />
         </Button>
         <h1 className="min-w-0 flex-1 truncate text-base leading-[28px] font-bold text-neutral-900 lg:text-lg lg:leading-[30px]">
-          {theme}
+          {idea.theme}
         </h1>
       </div>
 
-      <TopIdeaHeroBanner sector={sector} />
+      <TopIdeaHeroBanner idea={idea} />
 
       <div className="relative z-10 w-full rounded-t-[24px] bg-white pt-4 pb-10 lg:pt-6">
         <div className="mx-auto flex w-full max-w-[1280px] flex-col items-center gap-2 px-4 md:px-8 lg:px-20">
@@ -368,11 +374,9 @@ export function TopIdeaDetail({
             </Button>
           </div>
           <p className="w-full text-micro leading-[18px] text-neutral-500 lg:text-xs lg:leading-[20px]">
-            <span className="lg:hidden">
-              {t.products.common.updatedAt(TOP_IDEA_UPDATED_AT_MOBILE)}
-            </span>
+            <span className="lg:hidden">{t.products.common.updatedAt(idea.updatedAt.short)}</span>
             <span className="hidden lg:inline">
-              {t.products.common.updatedAt(TOP_IDEA_UPDATED_AT)}
+              {t.products.common.updatedAt(idea.updatedAt.long)}
             </span>
           </p>
 

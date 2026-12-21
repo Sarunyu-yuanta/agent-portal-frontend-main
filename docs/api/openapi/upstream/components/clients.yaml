@@ -30,16 +30,32 @@ RiskProfile:
   properties:
     level:
       type: integer
+      description: |-
+        Suitability level from the source assessment (1 = lowest risk). The BFF maps it to CONSERVATIVE / MODERATE / AGGRESSIVE; the real scale and cut-offs are Q-CL-02.
+
+        ระดับ suitability จากแบบประเมินของระบบต้นทาง (1 = เสี่ยงต่ำสุด) BFF แปลงเป็น CONSERVATIVE / MODERATE / AGGRESSIVE ส่วนจำนวนระดับและเกณฑ์จริงยังเป็นคำถามเปิด Q-CL-02
       minimum: 1
       maximum: 8
       example: 4
     name:
       type: string
+      description: |-
+        Name of the level in the source system, e.g. "High".
+
+        ชื่อของระดับในระบบต้นทาง เช่น "High"
       example: High
     assessedOn:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Date the client last took the suitability assessment.
+
+        วันที่ลูกค้าทำแบบประเมิน suitability ครั้งล่าสุด
     expiresOn:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Date the suitability assessment expires and must be redone.
+
+        วันที่ผลประเมิน suitability หมดอายุและต้องทำใหม่
 
 AssetClass:
   type: string
@@ -105,64 +121,130 @@ ClientSummary:
   properties:
     clientId:
       type: string
+      description: |-
+        Client (customer) number, e.g. "110001".
+
+        รหัสลูกค้า เช่น "110001"
       example: "110001"
     displayName:
       type: string
+      description: |-
+        Client's name in English, as shown in lists and the profile header. PII.
+
+        ชื่อลูกค้าภาษาอังกฤษ แสดงในรายชื่อและแถบหัวโปรไฟล์ เป็น PII
       x-pii: true
       example: Thanakorn Wattana
     displayNameTh:
       type: [string, "null"]
+      description: |-
+        Client's name in Thai; null when not on file. PII.
+
+        ชื่อลูกค้าภาษาไทย เป็น null ถ้าไม่มีข้อมูล เป็น PII
       x-pii: true
       example: ธนากร วัฒนา
     segment:
       $ref: "#/ClientSegment"
+      description: |-
+        Wealth band the client is filed under: HNW (high net worth) or UHNW (ultra-high net worth).
+
+        กลุ่มความมั่งคั่งของลูกค้า: HNW (high net worth) หรือ UHNW (ultra-high net worth)
     membershipTier:
       $ref: "#/MembershipTier"
+      description: |-
+        Loyalty membership tier, lowest MEMBER to highest SIGNATURE (8 levels); shown as the tier badge and checked by tier-restricted offers.
+
+        ระดับสมาชิก จากต่ำสุด MEMBER ถึงสูงสุด SIGNATURE (8 ระดับ) แสดงเป็น tier badge และใช้ตรวจสิทธิ์ Offer ที่จำกัดระดับ
     accountStatus:
       $ref: "#/AccountStatus"
+      description: |-
+        Standing of the client's account (status dot): ACTIVE, RESTRICTED, ON_HOLD, PENDING. The real list and meaning are OPEN QUESTION Q-CL-03.
+
+        สถานะบัญชีของลูกค้า (จุดสถานะ): ACTIVE, RESTRICTED, ON_HOLD, PENDING ส่วนรายการและความหมายจริงยังเป็นคำถามเปิด Q-CL-03
     riskProfile:
       $ref: "#/RiskProfile"
+      description: |-
+        Client's suitability (investment risk profile) result.
+
+        ผลประเมิน suitability (risk profile การลงทุน) ของลูกค้า
     aum:
-      description: Assets under management, THB.
+      description: |-
+        Assets under management, THB.
+
+        มูลค่าทรัพย์สินภายใต้การดูแล (AUM) เป็นบาท ส่วนจะรวมหนี้สิน/หลักประกันไหมยังเป็นคำถามเปิด Q-CL-11
       allOf:
         - $ref: "../../common/schemas.yaml#/Money"
     cashBalance:
-      description: Idle cash across the client's accounts, THB.
+      description: |-
+        Idle cash across the client's accounts, THB.
+
+        เงินสดว่างรวมทุกบัญชีของลูกค้า เป็นบาท ใช้คำนวณ "% เงินสดว่าง"
       allOf:
         - $ref: "../../common/schemas.yaml#/Money"
     plYtdPct:
-      description: Year-to-date P/L, percent.
+      description: |-
+        Year-to-date P/L, percent.
+
+        กำไร/ขาดทุนตั้งแต่ต้นปี (YTD) เป็น % สเกล 0–100 ติดลบได้
       allOf:
         - $ref: "../../common/schemas.yaml#/Percent"
     plYtd:
-      description: Year-to-date P/L amount, THB.
+      description: |-
+        Year-to-date P/L amount, THB.
+
+        จำนวนเงินกำไร/ขาดทุนตั้งแต่ต้นปี (YTD) เป็นบาท ไม่บังคับ
       allOf:
         - $ref: "../../common/schemas.yaml#/Money"
     totalLiabilities:
-      description: Total liabilities, THB (Client Hub "Liabilities" column).
+      description: |-
+        Total liabilities, THB (Client Hub "Liabilities" column).
+
+        หนี้สินรวม เป็นบาท (คอลัมน์ "Liabilities" ใน Client Hub)
       allOf:
         - $ref: "../../common/schemas.yaml#/Money"
     advisoryAccounts:
       type: object
+      description: |-
+        Which advisory services the client has an open account with (Robo Advisory, Definit). Absent when unknown.
+
+        บริการ advisory ที่ลูกค้ามีบัญชีเปิดอยู่ (Robo Advisory, Definit) ไม่ส่งถ้าไม่ทราบ
       properties:
         robo:
           type: boolean
-          description: Has an open Robo Advisory account.
+          description: |-
+            Has an open Robo Advisory account.
+
+            มีบัญชี Robo Advisory เปิดอยู่
         definit:
           type: boolean
-          description: Has an open Definit account.
+          description: |-
+            Has an open Definit account.
+
+            มีบัญชี Definit เปิดอยู่
     allocation:
-      description: Present only when requested with `include=allocation`.
+      description: |-
+        Present only when requested with `include=allocation`.
+
+        สัดส่วนพอร์ตตามประเภทสินทรัพย์ ส่งเฉพาะเมื่อขอด้วย `include=allocation`
       $ref: "#/Allocation"
     lastContactAt:
-      description: Last logged contact with the client (call, meeting). Null if never.
+      description: |-
+        Last logged contact with the client (call, meeting). Null if never.
+
+        เวลาที่ติดต่อลูกค้าครั้งล่าสุด (โทร, พบ) หน้าจอคำนวณ "2 days ago" เอง เป็น null ถ้ายังไม่เคยติดต่อ
       oneOf:
         - $ref: "../../common/schemas.yaml#/Timestamp"
         - type: "null"
     asOf:
       $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the source system last refreshed this client's portfolio figures (not when the response was built).
+
+        เวลาที่ระบบต้นทางอัปเดตตัวเลขพอร์ตของลูกค้านี้ล่าสุด (ไม่ใช่เวลาที่สร้าง response)
     contact:
-      description: Present only when requested with `include=contact`.
+      description: |-
+        Present only when requested with `include=contact`.
+
+        เลขบัญชีหลักและข้อมูลติดต่อ ส่งเฉพาะเมื่อขอด้วย `include=contact`
       $ref: "#/ClientContact"
 
 ClientPage:
@@ -171,10 +253,18 @@ ClientPage:
   properties:
     data:
       type: array
+      description: |-
+        One page of the IC's clients.
+
+        ลูกค้าของ IC หนึ่งหน้า
       items:
         $ref: "#/ClientSummary"
     page:
       $ref: "../../common/schemas.yaml#/PageInfo"
+      description: |-
+        Cursor paging info; `nextCursor` is null on the last page.
+
+        ข้อมูลการแบ่งหน้าแบบ cursor โดย `nextCursor` เป็น null ในหน้าสุดท้าย
 
 ClientProfile:
   type: object
@@ -183,68 +273,139 @@ ClientProfile:
   properties:
     clientId:
       type: string
+      description: |-
+        Client (customer) number.
+
+        รหัสลูกค้า
       example: "110001"
     primaryAccountNo:
       type: string
-      description: Trading account orders are booked under (not the client id).
+      description: |-
+        Trading account orders are booked under (not the client id).
+
+        เลขบัญชีซื้อขายที่ใช้ลงคำสั่งซื้อ (ไม่ใช่รหัสลูกค้า) พิมพ์บนเอกสารคำสั่งซื้อ ส่วนนิยาม "บัญชีหลัก" ยังเป็นคำถามเปิด Q-CL-04
       example: "11000122"
     nameEn:
       type: string
+      description: |-
+        Client's full name in English. PII.
+
+        ชื่อ-นามสกุลลูกค้าภาษาอังกฤษ เป็น PII
       x-pii: true
       example: Thanakorn Wattana
     nameTh:
       type: string
+      description: |-
+        Client's full name in Thai — printed as "Full Name (TH)" on order documents. PII.
+
+        ชื่อ-นามสกุลลูกค้าภาษาไทย พิมพ์เป็น "Full Name (TH)" บนเอกสารคำสั่งซื้อ เป็น PII
       x-pii: true
       example: ธนากร วัฒนา
     phone:
       type: string
       x-pii: true
-      description: E.164 format.
+      description: |-
+        E.164 format.
+
+        เบอร์โทรของลูกค้า รูปแบบ E.164 เป็น PII
       example: "+66000000002"
     email:
       type: [string, "null"]
+      description: |-
+        Client's email; null when not on file. PII.
+
+        อีเมลของลูกค้า เป็น null ถ้าไม่มีข้อมูล เป็น PII
       format: email
       x-pii: true
       example: client@example.com
     lineId:
       type: [string, "null"]
+      description: |-
+        Client's LINE ID; null when not on file. PII.
+
+        LINE ID ของลูกค้า เป็น null ถ้าไม่มีข้อมูล เป็น PII
       x-pii: true
     birthDate:
+      description: |-
+        Client's date of birth (the screen derives the age). PII.
+
+        วันเกิดของลูกค้า (หน้าจอคำนวณอายุเอง) เป็น PII
       x-pii: true
       allOf:
         - $ref: "../../common/schemas.yaml#/BusinessDate"
     nationality:
       type: string
-      description: ISO 3166-1 alpha-2.
+      description: |-
+        ISO 3166-1 alpha-2.
+
+        สัญชาติของลูกค้า รหัส ISO 3166-1 alpha-2 (เช่น TH)
       example: TH
     address:
       type: object
+      description: |-
+        Client's address of record (KYC tab). PII.
+
+        ที่อยู่ของลูกค้าตามที่ลงทะเบียน (แท็บ KYC) เป็น PII
       x-pii: true
       required: [formatted]
       properties:
         formatted:
           type: string
-          description: Full address as one printable line.
+          description: |-
+            Full address as one printable line.
+
+            ที่อยู่เต็มเป็นบรรทัดเดียวสำหรับแสดง/พิมพ์
           example: 99/1 Example Road, Bang Na, Bangkok 10260
         province:
           type: string
+          description: |-
+            Province, when available.
+
+            จังหวัด ถ้ามี
         postalCode:
           type: string
+          description: |-
+            Postal code, when available.
+
+            รหัสไปรษณีย์ ถ้ามี
         country:
           type: string
+          description: |-
+            Country, ISO 3166-1 alpha-2.
+
+            ประเทศ รหัส ISO 3166-1 alpha-2
           example: TH
     occupation:
       type: [string, "null"]
+      description: |-
+        Client's occupation; null when not on file.
+
+        อาชีพของลูกค้า เป็น null ถ้าไม่มีข้อมูล
     employer:
       type: [string, "null"]
+      description: |-
+        Company the client works for; null when not on file.
+
+        บริษัทที่ลูกค้าทำงาน เป็น null ถ้าไม่มีข้อมูล
     relationshipSince:
-      description: Date the client relationship (first account) was opened.
+      description: |-
+        Date the client relationship (first account) was opened.
+
+        วันที่เริ่มเป็นลูกค้า (เปิดบัญชีแรก)
       allOf:
         - $ref: "../../common/schemas.yaml#/BusinessDate"
     referredBy:
       type: [string, "null"]
+      description: |-
+        Who referred the client; null when nobody.
+
+        ผู้แนะนำลูกค้า เป็น null ถ้าไม่มี
     familyMembers:
       type: array
+      description: |-
+        Family members on file (relation + name); empty when none. PII.
+
+        สมาชิกครอบครัวที่มีในระบบ (ความสัมพันธ์ + ชื่อ) เป็น `[]` ถ้าไม่มี เป็น PII
       x-pii: true
       items:
         type: object
@@ -252,9 +413,17 @@ ClientProfile:
         properties:
           relation:
             type: string
+            description: |-
+              Relation to the client, e.g. `SPOUSE`.
+
+              ความสัมพันธ์กับลูกค้า เช่น `SPOUSE`
             example: SPOUSE
           name:
             type: string
+            description: |-
+              Family member's name. PII.
+
+              ชื่อสมาชิกครอบครัว เป็น PII
 
 # ── KYC ──────────────────────────────────────────────────────────────────────
 
@@ -264,22 +433,48 @@ Kyc:
   properties:
     clientId:
       type: string
+      description: |-
+        Client (customer) number of the client this belongs to.
+
+        รหัสลูกค้าเจ้าของข้อมูลนี้
       example: "110001"
     status:
       $ref: "#/KycStatus"
+      description: |-
+        KYC status: APPROVED = valid; IN_REVIEW = being reviewed; PENDING_DOCUMENTS = waiting for documents from the client; REJECTED = not approved; EXPIRED = past its review date.
+
+        สถานะ KYC: APPROVED = ผ่านและใช้ได้; IN_REVIEW = อยู่ระหว่างตรวจ; PENDING_DOCUMENTS = รอเอกสารจากลูกค้า; REJECTED = ไม่ผ่าน; EXPIRED = เลยวันทบทวนแล้ว
     riskRating:
       $ref: "#/KycRiskRating"
+      description: |-
+        AML/KYC risk rating of the client (LOW / MEDIUM / HIGH) — not the investment risk profile.
+
+        ระดับความเสี่ยงด้าน AML/KYC ของลูกค้า (LOW / MEDIUM / HIGH) คนละเรื่องกับ risk profile การลงทุน
     lastReviewedOn:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Date of the last KYC review; absent if never reviewed.
+
+        วันทบทวน KYC ครั้งล่าสุด ไม่ส่งถ้ายังไม่เคยทบทวน
     nextReviewDue:
-      description: Date the KYC must be renewed by. The UI computes "expires in N days" itself.
+      description: |-
+        Date the KYC must be renewed by. The UI computes "expires in N days" itself.
+
+        วันที่ต้องทบทวน KYC ภายใน หน้าจอคำนวณ "หมดอายุในอีก N วัน" เอง
       allOf:
         - $ref: "../../common/schemas.yaml#/BusinessDate"
     wealthLevel:
       type: [string, "null"]
-      description: Declared wealth band (to be agreed).
+      description: |-
+        Declared wealth band (to be agreed).
+
+        ระดับความมั่งคั่งที่ลูกค้าแจ้ง (ค่ายังรอตกลง) เป็น null ถ้าไม่มี
     forms:
       type: array
+      description: |-
+        The client's important forms (Wealth Declaration, FATCA/CRS, W-8BEN, knowledge tests, suitability) with their status.
+
+        เอกสารสำคัญของลูกค้า (Wealth Declaration, FATCA/CRS, W-8BEN, แบบทดสอบความรู้, suitability) พร้อมสถานะ
       items:
         $ref: "#/ImportantForm"
 
@@ -289,12 +484,28 @@ ImportantForm:
   properties:
     formType:
       $ref: "#/FormType"
+      description: |-
+        Which form: WEALTH_DECLARATION, FATCA_CRS, W8BEN, KNOWLEDGE_ASSESSMENT, BOND_KNOWLEDGE_TEST, SUITABILITY_TEST.
+
+        ชนิดเอกสาร: WEALTH_DECLARATION (แจ้งความมั่งคั่ง), FATCA_CRS, W8BEN, KNOWLEDGE_ASSESSMENT (ประเมินความรู้), BOND_KNOWLEDGE_TEST (ทดสอบความรู้หุ้นกู้), SUITABILITY_TEST
     status:
       $ref: "#/FormStatus"
+      description: |-
+        Where the form stands: COMPLETED = on file and valid; PENDING = submitted, waiting on the back office; NOT_STARTED = the client still has to complete it; DUE_SOON = needs updating soon; EXPIRED = no longer valid.
+
+        สถานะเอกสาร: COMPLETED = ครบและใช้ได้; PENDING = ส่งแล้ว รอหลังบ้านตรวจ; NOT_STARTED = ลูกค้ายังต้องทำ; DUE_SOON = ใกล้ต้องอัปเดต; EXPIRED = หมดอายุแล้ว
     updatedAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the form was last updated; absent if never.
+
+        เวลาที่อัปเดตเอกสารล่าสุด ไม่ส่งถ้ายังไม่เคยมี
     expiresOn:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Date the form expires; absent when it does not expire.
+
+        วันที่เอกสารหมดอายุ ไม่ส่งถ้าไม่มีวันหมดอายุ
 
 KycDueItem:
   type: object
@@ -302,13 +513,29 @@ KycDueItem:
   properties:
     clientId:
       type: string
+      description: |-
+        Client whose KYC review is due.
+
+        รหัสลูกค้าที่ KYC ครบกำหนดทบทวน
       example: "110005"
     status:
       $ref: "#/KycStatus"
+      description: |-
+        KYC status: APPROVED = valid; IN_REVIEW = being reviewed; PENDING_DOCUMENTS = waiting for documents from the client; REJECTED = not approved; EXPIRED = past its review date.
+
+        สถานะ KYC: APPROVED = ผ่านและใช้ได้; IN_REVIEW = อยู่ระหว่างตรวจ; PENDING_DOCUMENTS = รอเอกสารจากลูกค้า; REJECTED = ไม่ผ่าน; EXPIRED = เลยวันทบทวนแล้ว
     riskRating:
       $ref: "#/KycRiskRating"
+      description: |-
+        AML/KYC risk rating of the client (LOW / MEDIUM / HIGH) — not the investment risk profile.
+
+        ระดับความเสี่ยงด้าน AML/KYC ของลูกค้า (LOW / MEDIUM / HIGH) คนละเรื่องกับ risk profile การลงทุน
     nextReviewDue:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Date the KYC must be renewed by; in the past when overdue. The screen computes "N days left".
+
+        วันที่ต้องทบทวน KYC ภายใน เป็นวันในอดีตถ้าเลยกำหนดแล้ว หน้าจอคำนวณ "เหลืออีก N วัน" เอง
 
 KycDuePage:
   type: object
@@ -316,10 +543,18 @@ KycDuePage:
   properties:
     data:
       type: array
+      description: |-
+        Clients with a KYC review due, soonest first.
+
+        ลูกค้าที่ KYC ครบกำหนด เรียงจากใกล้กำหนดที่สุด
       items:
         $ref: "#/KycDueItem"
     page:
       $ref: "../../common/schemas.yaml#/PageInfo"
+      description: |-
+        Cursor paging info; `nextCursor` is null on the last page.
+
+        ข้อมูลการแบ่งหน้าแบบ cursor โดย `nextCursor` เป็น null ในหน้าสุดท้าย
 
 # ── Portfolio ────────────────────────────────────────────────────────────────
 
@@ -329,24 +564,59 @@ PortfolioSummary:
   properties:
     clientId:
       type: string
+      description: |-
+        Client (customer) number of the client this belongs to.
+
+        รหัสลูกค้าเจ้าของข้อมูลนี้
     netAssetValue:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Net asset value of the client's portfolio, THB.
+
+        มูลค่าทรัพย์สินสุทธิของพอร์ตลูกค้า เป็นบาท
     change:
       type: object
-      description: Change since the previous business day.
+      description: |-
+        Change since the previous business day.
+
+        การเปลี่ยนแปลงเทียบกับวันทำการก่อนหน้า
       properties:
         amount:
           $ref: "../../common/schemas.yaml#/Money"
+          description: |-
+            Change in net asset value since the previous business day, THB.
+
+            มูลค่าสุทธิที่เปลี่ยนจากวันทำการก่อนหน้า เป็นบาท
         percent:
           $ref: "../../common/schemas.yaml#/Percent"
+          description: |-
+            Same change as a percent (0–100 scale, negative for a drop).
+
+            การเปลี่ยนแปลงเดียวกันเป็น % (สเกล 0–100 ติดลบเมื่อลดลง)
     availableCreditLine:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Unused credit line the client can still draw, THB.
+
+        วงเงินคงเหลือที่ลูกค้ายังใช้ได้ เป็นบาท
     cashBalance:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Cash across the client's accounts, THB.
+
+        เงินสดรวมทุกบัญชีของลูกค้า เป็นบาท
     totalLiabilities:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Total liabilities, THB.
+
+        หนี้สินรวม เป็นบาท
     asOf:
       $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the source system last refreshed the portfolio (not when the response was built).
+
+        เวลาที่ระบบต้นทางอัปเดตพอร์ตล่าสุด (ไม่ใช่เวลาที่สร้าง response)
 
 Allocation:
   type: object
@@ -354,22 +624,50 @@ Allocation:
   properties:
     clientId:
       type: string
+      description: |-
+        Client (customer) number of the client this belongs to.
+
+        รหัสลูกค้าเจ้าของข้อมูลนี้
     totalValue:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Total market value the slices add up to, THB.
+
+        มูลค่าตลาดรวมของทุกสัดส่วน เป็นบาท
     slices:
       type: array
+      description: |-
+        Value and share per asset class; percents add up to 100 (± rounding).
+
+        มูลค่าและสัดส่วนต่อประเภทสินทรัพย์ % รวมกันได้ 100 (± ปัดเศษ)
       items:
         type: object
         required: [assetClass, marketValue, percent]
         properties:
           assetClass:
             $ref: "#/AssetClass"
+            description: |-
+              Asset class of this slice.
+
+              ประเภทสินทรัพย์ของสัดส่วนนี้
           marketValue:
             $ref: "../../common/schemas.yaml#/Money"
+            description: |-
+              Market value held in this asset class, THB.
+
+              มูลค่าตลาดที่ถือในประเภทนี้ เป็นบาท
           percent:
             $ref: "../../common/schemas.yaml#/Percent"
+            description: |-
+              Share of the portfolio in this asset class, 0–100.
+
+              สัดส่วนของพอร์ตในประเภทนี้ 0–100
     asOf:
       $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the source system last refreshed the allocation (not when the response was built).
+
+        เวลาที่ระบบต้นทางอัปเดตสัดส่วนสินทรัพย์ล่าสุด (ไม่ใช่เวลาที่สร้าง response)
 
 Account:
   type: object
@@ -377,10 +675,17 @@ Account:
   properties:
     accountNo:
       type: string
+      description: |-
+        Sub-account number, e.g. "11000122".
+
+        เลขบัญชีย่อย เช่น "11000122"
       example: "11000122"
     accountType:
       type: string
-      description: OPEN QUESTION Q-CL-05 — confirm the account type list.
+      description: |-
+        OPEN QUESTION Q-CL-05 — confirm the account type list.
+
+        ประเภทบัญชีย่อย (CASH, CASH_BALANCE, CREDIT_BALANCE, DERIVATIVES, MUTUAL_FUND, BOND, GLOBAL_EQUITY, STRUCTURED_PRODUCT) รายการจริงยังเป็นคำถามเปิด Q-CL-05
       enum:
         [
           CASH,
@@ -394,18 +699,41 @@ Account:
         ]
     name:
       type: string
+      description: |-
+        Account name for display, e.g. "Cash Balance".
+
+        ชื่อบัญชีสำหรับแสดงผล เช่น "Cash Balance"
       example: Cash Balance
     marketValue:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Market value of the account, THB.
+
+        มูลค่าตลาดของบัญชี เป็นบาท
     change:
       type: object
+      description: |-
+        Change in the account's value since the previous business day.
+
+        การเปลี่ยนแปลงมูลค่าบัญชีเทียบกับวันทำการก่อนหน้า
       properties:
         amount:
           $ref: "../../common/schemas.yaml#/Money"
+          description: |-
+            Change amount, THB.
+
+            จำนวนเงินที่เปลี่ยน เป็นบาท
         percent:
           $ref: "../../common/schemas.yaml#/Percent"
+          description: |-
+            Change as a percent (0–100 scale).
+
+            การเปลี่ยนแปลงเป็น % (สเกล 0–100)
     averageYieldPct:
-      description: Bond / fixed-income accounts only.
+      description: |-
+        Bond / fixed-income accounts only.
+
+        yield เฉลี่ยของบัญชี (%) เฉพาะบัญชีตราสารหนี้
       allOf:
         - $ref: "../../common/schemas.yaml#/Percent"
 
@@ -415,10 +743,18 @@ AccountList:
   properties:
     data:
       type: array
+      description: |-
+        The client's sub-accounts.
+
+        บัญชีย่อยของลูกค้า
       items:
         $ref: "#/Account"
     asOf:
       $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the source system last refreshed the accounts (not when the response was built).
+
+        เวลาที่ระบบต้นทางอัปเดตบัญชีล่าสุด (ไม่ใช่เวลาที่สร้าง response)
 
 Holding:
   type: object
@@ -430,84 +766,190 @@ Holding:
   properties:
     holdingId:
       type: string
+      description: |-
+        Id of this position.
+
+        รหัสของ position นี้
     accountNo:
       type: string
+      description: |-
+        Sub-account the position sits in.
+
+        บัญชีย่อยที่ถือ position นี้
       example: "11000122"
     assetClass:
       $ref: "#/AssetClass"
+      description: |-
+        Asset class of the instrument.
+
+        ประเภทสินทรัพย์ของหลักทรัพย์
     symbol:
       type: string
+      description: |-
+        Ticker / product code, e.g. AAPL.
+
+        symbol หรือรหัสสินค้า เช่น AAPL
       example: AAPL
     name:
       type: string
+      description: |-
+        Instrument name, e.g. "Apple Inc.".
+
+        ชื่อหลักทรัพย์ เช่น "Apple Inc."
       example: Apple Inc.
     quantity:
-      description: Shares, units or contracts.
+      description: |-
+        Shares, units or contracts.
+
+        จำนวนที่ถือ (หุ้น, หน่วย หรือสัญญา)
       allOf:
         - $ref: "../../common/schemas.yaml#/Decimal"
     averageCost:
-      description: Average cost per unit, in the instrument currency.
+      description: |-
+        Average cost per unit, in the instrument currency.
+
+        ต้นทุนเฉลี่ยต่อหน่วย ในสกุลเงินของหลักทรัพย์
       allOf:
         - $ref: "../../common/schemas.yaml#/Money"
     marketPrice:
-      description: Last price per unit, in the instrument currency.
+      description: |-
+        Last price per unit, in the instrument currency.
+
+        ราคาล่าสุดต่อหน่วย ในสกุลเงินของหลักทรัพย์
       allOf:
         - $ref: "../../common/schemas.yaml#/Money"
     marketValue:
-      description: Market value, THB.
+      description: |-
+        Market value, THB.
+
+        มูลค่าตลาด เป็นบาท
       allOf:
         - $ref: "../../common/schemas.yaml#/Money"
     unrealizedPl:
-      description: Unrealized P/L, THB.
+      description: |-
+        Unrealized P/L, THB.
+
+        กำไร/ขาดทุนที่ยังไม่รับรู้ เป็นบาท
       allOf:
         - $ref: "../../common/schemas.yaml#/Money"
     unrealizedPlPct:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Unrealized P/L as a percent (0–100 scale, negative for a loss).
+
+        กำไร/ขาดทุนที่ยังไม่รับรู้เป็น % (สเกล 0–100 ติดลบเมื่อขาดทุน)
     isCollateral:
       type: boolean
+      description: |-
+        True when the position is pledged as collateral.
+
+        เป็น true เมื่อ position นี้ถูกใช้เป็นหลักประกัน
       default: false
     fx:
       type: object
-      description: Foreign holdings only.
+      description: |-
+        Foreign holdings only.
+
+        สกุลเงินและอัตราแลกเปลี่ยน เฉพาะหลักทรัพย์ต่างประเทศ
       required: [currency, rate]
       properties:
         currency:
           $ref: "../../common/schemas.yaml#/CurrencyCode"
+          description: |-
+            Currency the instrument trades in.
+
+            สกุลเงินที่หลักทรัพย์ซื้อขาย
         rate:
           $ref: "../../common/schemas.yaml#/Decimal"
+          description: |-
+            FX rate used to convert to THB (THB per 1 unit of `currency`).
+
+            อัตราแลกเปลี่ยนที่ใช้แปลงเป็นบาท (บาทต่อ 1 หน่วยของ `currency`)
     bond:
       type: object
+      description: |-
+        Bond details; set for bonds only.
+
+        ข้อมูลหุ้นกู้ ส่งเฉพาะหุ้นกู้/ตราสารหนี้
       required: [parValuePerUnit, couponRatePct, maturityDate]
       properties:
         parValuePerUnit:
           $ref: "../../common/schemas.yaml#/Decimal"
+          description: |-
+            Par (face) value per unit.
+
+            มูลค่าที่ตราไว้ (par) ต่อหน่วย
         couponRatePct:
           $ref: "../../common/schemas.yaml#/Percent"
+          description: |-
+            Coupon rate per year, percent.
+
+            อัตราดอกเบี้ยคูปองต่อปี เป็น %
         maturityDate:
           $ref: "../../common/schemas.yaml#/BusinessDate"
+          description: |-
+            Maturity date of the bond.
+
+            วันครบกำหนดไถ่ถอนของหุ้นกู้
         ytmPct:
           $ref: "../../common/schemas.yaml#/Percent"
+          description: |-
+            Yield to maturity, percent; absent when unknown.
+
+            อัตราผลตอบแทนถึงวันครบกำหนด (YTM) เป็น % ไม่ส่งถ้าไม่ทราบ
         accruedInterest:
           $ref: "../../common/schemas.yaml#/Money"
+          description: |-
+            Accrued interest receivable, THB.
+
+            ดอกเบี้ยค้างรับ เป็นบาท
     fund:
       type: object
+      description: |-
+        Mutual-fund details; set for funds only.
+
+        ข้อมูลกองทุน ส่งเฉพาะกองทุนรวม
       required: [nav, navDate]
       properties:
         nav:
           $ref: "../../common/schemas.yaml#/Decimal"
+          description: |-
+            Net asset value per unit.
+
+            มูลค่าหน่วยลงทุน (NAV) ต่อหน่วย
         navDate:
           $ref: "../../common/schemas.yaml#/BusinessDate"
+          description: |-
+            Date of that NAV.
+
+            วันที่ของ NAV นั้น
     derivative:
       type: object
+      description: |-
+        TFEX / derivative details; set for derivatives only.
+
+        ข้อมูลอนุพันธ์ (TFEX) ส่งเฉพาะอนุพันธ์
       required: [side, multiplier]
       properties:
         side:
           type: string
+          description: |-
+            LONG = bought position; SHORT = sold position.
+
+            LONG = สถานะซื้อ; SHORT = สถานะขาย
           enum: [LONG, SHORT]
         multiplier:
           $ref: "../../common/schemas.yaml#/Decimal"
+          description: |-
+            Contract multiplier.
+
+            ตัวคูณของสัญญา (multiplier)
         settlementPrice:
           $ref: "../../common/schemas.yaml#/Decimal"
+          description: |-
+            Latest settlement price; absent when not yet available.
+
+            ราคาที่ใช้ชำระราคา (settlement price) ล่าสุด ไม่ส่งถ้ายังไม่มี
 
 HoldingList:
   type: object
@@ -515,10 +957,18 @@ HoldingList:
   properties:
     data:
       type: array
+      description: |-
+        The client's positions (flat; the BFF groups them).
+
+        position ของลูกค้า (list แบน BFF จัดกลุ่มเอง)
       items:
         $ref: "#/Holding"
     asOf:
       $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the source system last refreshed the positions (not when the response was built).
+
+        เวลาที่ระบบต้นทางอัปเดตpositionล่าสุด (ไม่ใช่เวลาที่สร้าง response)
 
 Liabilities:
   type: object
@@ -526,33 +976,68 @@ Liabilities:
   properties:
     clientId:
       type: string
+      description: |-
+        Client (customer) number of the client this belongs to.
+
+        รหัสลูกค้าเจ้าของข้อมูลนี้
     total:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Total liabilities, THB.
+
+        หนี้สินรวม เป็นบาท
     categories:
       type: array
+      description: |-
+        Liabilities split by category, each with its line items.
+
+        หนี้สินแยกตามหมวด พร้อมรายการย่อย
       items:
         type: object
         required: [category, amount, items]
         properties:
           category:
             type: string
-            description: OPEN QUESTION Q-CL-06 — confirm categories (screen shows debt, payable, receivable, short sell).
+            description: |-
+              OPEN QUESTION Q-CL-06 — confirm categories (screen shows debt, payable, receivable, short sell).
+
+              หมวดหนี้สิน: DEBT = ภาระหนี้, PAYABLE = ค้างจ่าย, RECEIVABLE = ค้างรับ, SHORT_SELL = ขายชอร์ต (รอยืนยันหมวดและว่า "ค้างรับ" นับเป็นหนี้สินไหม Q-CL-06)
             enum: [DEBT, PAYABLE, RECEIVABLE, SHORT_SELL]
           amount:
             $ref: "../../common/schemas.yaml#/Money"
+            description: |-
+              Total of this category, THB.
+
+              ยอดรวมของหมวดนี้ เป็นบาท
           items:
             type: array
+            description: |-
+              Line items in this category.
+
+              รายการย่อยในหมวดนี้
             items:
               type: object
               required: [description, amount]
               properties:
                 description:
                   type: string
+                  description: |-
+                    What the line item is, e.g. "Margin loan".
+
+                    รายการนี้คืออะไร เช่น "Margin loan"
                   example: Margin loan
                 amount:
                   $ref: "../../common/schemas.yaml#/Money"
+                  description: |-
+                    Amount of the line item, THB.
+
+                    จำนวนเงินของรายการ เป็นบาท
     asOf:
       $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the source system last refreshed the liabilities (not when the response was built).
+
+        เวลาที่ระบบต้นทางอัปเดตหนี้สินล่าสุด (ไม่ใช่เวลาที่สร้าง response)
 
 ProductHolding:
   type: object
@@ -561,29 +1046,64 @@ ProductHolding:
   properties:
     symbol:
       type: string
+      description: |-
+        Ticker / product code, e.g. PTT.
+
+        symbol หรือรหัสสินค้า เช่น PTT
       example: PTT
     name:
       type: string
+      description: |-
+        Product name.
+
+        ชื่อสินค้า
       example: PTT Public Company Limited
     assetClass:
       $ref: "#/AssetClass"
+      description: |-
+        Asset class of the product.
+
+        ประเภทสินทรัพย์ของสินค้า
     clientCount:
       type: integer
+      description: |-
+        How many clients in the IC's book hold it.
+
+        จำนวนลูกค้าใน book ของ IC ที่ถือสินค้านี้
       example: 6
     totalMarketValue:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Combined market value held across the book, THB.
+
+        มูลค่าตลาดรวมที่ลูกค้าทั้ง book ถือ เป็นบาท
     holders:
       type: array
+      description: |-
+        The clients who hold it, with their value.
+
+        ลูกค้าที่ถือสินค้านี้ พร้อมมูลค่า
       items:
         type: object
         required: [clientId, marketValue, portfolioPct]
         properties:
           clientId:
             type: string
+            description: |-
+              Holder's client number.
+
+              รหัสลูกค้าผู้ถือ
           marketValue:
             $ref: "../../common/schemas.yaml#/Money"
+            description: |-
+              Market value this client holds, THB.
+
+              มูลค่าตลาดที่ลูกค้าคนนี้ถือ เป็นบาท
           portfolioPct:
-            description: Share of that client's portfolio.
+            description: |-
+              Share of that client's portfolio.
+
+              สัดส่วนของพอร์ตลูกค้าคนนั้น (0–100)
             allOf:
               - $ref: "../../common/schemas.yaml#/Percent"
 
@@ -593,12 +1113,24 @@ ProductHoldingPage:
   properties:
     data:
       type: array
+      description: |-
+        Products held across the book.
+
+        สินค้าที่ถือทั้ง book
       items:
         $ref: "#/ProductHolding"
     page:
       $ref: "../../common/schemas.yaml#/PageInfo"
+      description: |-
+        Cursor paging info; `nextCursor` is null on the last page.
+
+        ข้อมูลการแบ่งหน้าแบบ cursor โดย `nextCursor` เป็น null ในหน้าสุดท้าย
     asOf:
       $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the source system last refreshed the holdings (not when the response was built).
+
+        เวลาที่ระบบต้นทางอัปเดตการถือครองล่าสุด (ไม่ใช่เวลาที่สร้าง response)
 
 # ── Call logs ────────────────────────────────────────────────────────────────
 
@@ -608,21 +1140,44 @@ CallLog:
   properties:
     callId:
       type: string
+      description: |-
+        Id of the call.
+
+        รหัสของสายโทร
     clientId:
       type: string
+      description: |-
+        Client the call was with.
+
+        รหัสลูกค้าที่โทรด้วย
       example: "110001"
     startedAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the call started (UTC).
+
+        เวลาเริ่มสาย (UTC)
     durationSeconds:
       type: integer
+      description: |-
+        Call length in seconds.
+
+        ระยะเวลาสายเป็นวินาที
       minimum: 0
       example: 1080
     direction:
       type: string
+      description: |-
+        INBOUND = the client called in; OUTBOUND = the IC called the client.
+
+        INBOUND = ลูกค้าโทรเข้า; OUTBOUND = IC โทรหาลูกค้า
       enum: [INBOUND, OUTBOUND]
     summary:
       type: [string, "null"]
-      description: Call summary (manual or Voice AI). May contain client details — treat as PII.
+      description: |-
+        Call summary (manual or Voice AI). May contain client details — treat as PII.
+
+        สรุปการสนทนา (เขียนเองหรือจาก Voice AI, Q-CL-12) อาจมีข้อมูลลูกค้า ถือเป็น PII เป็น null ถ้าไม่มีสรุป
       x-pii: true
 
 CallLogPage:
@@ -631,10 +1186,18 @@ CallLogPage:
   properties:
     data:
       type: array
+      description: |-
+        Calls, newest first.
+
+        สายโทร ใหม่สุดก่อน
       items:
         $ref: "#/CallLog"
     page:
       $ref: "../../common/schemas.yaml#/PageInfo"
+      description: |-
+        Cursor paging info; `nextCursor` is null on the last page.
+
+        ข้อมูลการแบ่งหน้าแบบ cursor โดย `nextCursor` เป็น null ในหน้าสุดท้าย
 
 ClientContact:
   type: object
@@ -643,17 +1206,33 @@ ClientContact:
   properties:
     primaryAccountNo:
       type: string
+      description: |-
+        Primary trading account the client books under (Q-CL-04).
+
+        เลขบัญชีซื้อขายหลักที่ลูกค้าใช้จอง (Q-CL-04)
       example: "11000122"
     phone:
       type: string
+      description: |-
+        Phone number, E.164. PII.
+
+        เบอร์โทร รูปแบบ E.164 เป็น PII
       x-pii: true
       example: "+66000000002"
     email:
       type: [string, "null"]
+      description: |-
+        Email; null when not on file. PII.
+
+        อีเมล เป็น null ถ้าไม่มีข้อมูล เป็น PII
       format: email
       x-pii: true
     lineId:
       type: [string, "null"]
+      description: |-
+        LINE ID; null when not on file. PII.
+
+        LINE ID เป็น null ถ้าไม่มีข้อมูล เป็น PII
       x-pii: true
 
 ClientActivityType:
@@ -668,17 +1247,37 @@ ClientActivity:
   properties:
     activityId:
       type: string
+      description: |-
+        Id of the activity entry.
+
+        รหัสของรายการกิจกรรม
       example: act-c-0091
     type:
       $ref: "#/ClientActivityType"
+      description: |-
+        Kind of activity: CALL, MEETING, PROPOSAL_SENT (offer sent), ORDER, KYC_REMINDER, COMPLIANCE_ALERT, PORTFOLIO_REVIEW, OTHER; drives the timeline dot.
+
+        ชนิดกิจกรรม: CALL (โทร), MEETING (พบ), PROPOSAL_SENT (ส่ง Offer), ORDER (คำสั่งซื้อ), KYC_REMINDER (เตือน KYC), COMPLIANCE_ALERT, PORTFOLIO_REVIEW (ทบทวนพอร์ต), OTHER ใช้กำหนดจุดบน timeline
     title:
       type: string
+      description: |-
+        One-line headline, e.g. "Called — discussed Q2 portfolio".
+
+        หัวข้อหนึ่งบรรทัด เช่น "Called — discussed Q2 portfolio"
       example: Called — discussed Q2 portfolio
     description:
       type: [string, "null"]
+      description: |-
+        Longer detail; null when none. May contain client details (PII).
+
+        รายละเอียดเพิ่มเติม เป็น null ถ้าไม่มี อาจมีข้อมูลลูกค้า (PII)
       x-pii: true
     occurredAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When it happened (UTC); the screen formats it.
+
+        เวลาที่เกิดขึ้น (UTC) หน้าจอจัดรูปเอง
 
 ClientActivityList:
   type: object
@@ -686,5 +1285,9 @@ ClientActivityList:
   properties:
     data:
       type: array
+      description: |-
+        Activities, newest first.
+
+        กิจกรรม ใหม่สุดก่อน
       items:
         $ref: "#/ClientActivity"

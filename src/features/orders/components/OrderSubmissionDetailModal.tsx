@@ -35,7 +35,7 @@ import {
   TONE,
 } from "./detail-sheet-ui";
 import { formatLogTime, formatOrderAmount } from "@/features/orders/lib/order-book";
-import { useOrderBooks } from "@/features/orders/hooks/use-order-books";
+import { useOrderBook } from "@/features/orders/hooks/use-order-books";
 import { NotFoundState } from "@/components/ui/empty-state";
 import { useT } from "@/i18n/I18nProvider";
 import { useLocale } from "@/i18n/I18nProvider";
@@ -52,9 +52,11 @@ export function OrderSubmissionDetailModal({
   target: OrderSubmissionRef | null;
   onClose: () => void;
 }) {
-  const { data: books, isLoading } = useOrderBooks();
+  // The one book the order is on — from the store in mock mode, the BFF in
+  // http mode (`useOrderBook`).
+  const { data: found, isLoading } = useOrderBook(target?.productId ?? "");
   const t = useT();
-  const book = target ? books.find((b) => b.productId === target.productId) : undefined;
+  const book = target && found ? found : undefined;
   const submission = book?.submissions.find((s) => s.id === target?.submissionId);
 
   // Opens on the click, whatever the lookup finds. It used to open only when
@@ -115,7 +117,9 @@ function Body({
   const carried = submission.bookingIds
     .map((id) => book.allBookings.find((b) => b.id === id))
     .filter((b): b is NonNullable<typeof b> => !!b);
-  const total = carried.reduce((sum, b) => sum + b.amount, 0);
+  // The order's own total where the record has one (http: every IC's share,
+  // while `carried` lists this IC's clients only — Q-OR-12); otherwise the sum.
+  const total = submission.amount ?? carried.reduce((sum, b) => sum + b.amount, 0);
 
   const goToOrders = () => {
     onClose();

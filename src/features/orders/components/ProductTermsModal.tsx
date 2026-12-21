@@ -32,12 +32,10 @@ import { ProductDocumentActions } from "@/features/catalog/components/ProductDoc
 import { FCNPresentationModal } from "@/features/catalog/structured-product/components/FCNPresentationModal";
 import { PackageFilesModal } from "@/features/catalog/components/PackageFilesModal";
 import { thaiProductRows } from "@/features/catalog/structured-product/components/ThaiStructuredProductDetail";
-import {
-  THAI_STRUCTURED_PRODUCTS,
-  thaiBookableId,
-} from "@/features/catalog/structured-product/lib/thai-structured-data";
+import { getThaiStructuredProduct } from "@/features/catalog/structured-product/lib/thai-structured-data";
 import { catalogHrefFor, type BookableProduct } from "@/features/orders/lib/bookable-products";
 import { ProposalTallyLine } from "./ProposalTallyLine";
+import { useOrderBook } from "@/features/orders/hooks/use-order-books";
 import { useSendProposal } from "@/features/orders/hooks/use-send-proposal";
 import { ProductLogos } from "./ProductLogos";
 
@@ -46,14 +44,14 @@ import { ProductLogos } from "./ProductLogos";
  * is a conversion that drops the theme's own columns, so those come from the
  * source row rather than from `product`.
  */
-function termsFor(product: BookableProduct, t: Dictionary): DetailRow[] {
+function termsFor(product: BookableProduct, t: Dictionary, minTicket?: number): DetailRow[] {
   if (product.id.startsWith("thai-")) {
-    const source = THAI_STRUCTURED_PRODUCTS.find((p) => thaiBookableId(p.theme) === product.id);
+    const source = getThaiStructuredProduct(product.id);
     if (source) return thaiProductRows(source);
   }
   // `link` is the catalogue page's pointer to the product family; it goes
   // nowhere from here, so it reads as plain text.
-  return structuredProductRows(product, t).map((row) => ({ ...row, link: false }));
+  return structuredProductRows(product, t, minTicket).map((row) => ({ ...row, link: false }));
 }
 
 export function ProductTermsModal({
@@ -66,6 +64,8 @@ export function ProductTermsModal({
   onClose: () => void;
 }) {
   const t = useT();
+  // The minimum row reads the book's own figure — see `structuredProductRows`.
+  const { data: book } = useOrderBook(product.id);
   const [doc, setDoc] = useState<"presentation" | "package" | null>(null);
   // Its own toast stack: this modal is mounted by hosts that have none, and
   // the send has to be able to report from inside it.
@@ -101,7 +101,7 @@ export function ProductTermsModal({
             </div>
           </div>
 
-          <DetailTable rows={termsFor(product, t)} />
+          <DetailTable rows={termsFor(product, t, book?.minTicket)} />
 
           {/* Stacked and centred: the documents first, as the one primary
               action; the full page under it as a plain button, since leaving

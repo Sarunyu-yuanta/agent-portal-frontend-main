@@ -5,13 +5,14 @@ import { formatDate } from "@/i18n/format";
  * Client 360 detail — static data and helpers.
  *
  * ─── Backend handoff ─────────────────────────────────────────────────────────
- * `IMPORTANT_FORMS` is hard-coded and should come from the API per client
- * (form title, description, last-updated date, completion status). "Last
+ * `IMPORTANT_FORMS` is the mock's list; http mode reads each client's forms
+ * from `GET /clients/{id}/kyc` (title and description stay the UI's). "Last
  * contact" is derived from the call log here; the backend may return it directly.
  */
 
 import { mockClients, mockClientDetails, mockKYCData } from "@/mocks/mock-data";
 import type { CallLogEntry } from "@/types/call-log";
+import type { Client } from "@/types/client";
 
 /** Per-client detail keyed by client id, aligned with the client roster. */
 export const clientDetailById = Object.fromEntries(
@@ -60,22 +61,29 @@ export function lastContactFromCallLogs(logs: CallLogEntry[]): string {
 }
 
 /**
- * When this client's KYC lapses, for the KYC tab.
+ * When this client's KYC lapses — from the date the client list carries
+ * (`Client.kycNextReview`: `kycNextReviewDue` in http mode, `kyc-data.json` in
+ * mock mode). `null` when there is no KYC record (the mock roster has one such
+ * client, 110008) or no review is due within the list's window.
  *
- * `null` when the roster carries a client the KYC data doesn't — the mock data
- * does have one (client 110008), so the tab renders the gap rather than assuming
- * every client has a record.
- *
- * `daysLeft` is derived from `nextReview` rather than read from the record's own
- * `daysUntilExpiry`: a stored day count is stale the moment it's serialised, and
- * a date printed next to a contradicting countdown is what the mock used to do
- * before `mockKYCData` started stamping the date from the offset (see the note
- * there). Deriving keeps every KYC surface saying the same number, whatever the
- * backend ends up sending.
- *
- * Backend: return `nextReview` and let this do the arithmetic.
+ * `daysLeft` is derived from the date rather than read from a stored day count:
+ * a count is stale the moment it's serialised, and deriving keeps every KYC
+ * surface saying the same number.
  */
-export function kycExpiry(clientId: string): {
+export function clientKycExpiry(client: Pick<Client, "kycNextReview">): KycExpiry | null {
+  return kycExpiryOf(client.kycNextReview ?? null);
+}
+
+/**
+ * {@link clientKycExpiry} by id, from the KYC fixture. Only the order
+ * requirements still use it (Orders domain, mock only) — everything with a
+ * `Client` in hand reads the client's own date.
+ */
+export function kycExpiry(clientId: string): KycExpiry | null {
+  return kycExpiryOf(mockKYCData.find((k) => k.clientId === clientId)?.nextReview ?? null);
+}
+
+export type KycExpiry = {
   /** `nextReview` as sent (an ISO day). Format it with {@link formatKycDate}. */
   date: string;
   /** `null` when the date couldn't be parsed, so there is no countdown to show. */
@@ -84,15 +92,20 @@ export function kycExpiry(clientId: string): {
   dueSoon: boolean;
   /** Within a week, where "due soon" stops being a heads-up. */
   urgent: boolean;
-} | null {
-  const record = mockKYCData.find((k) => k.clientId === clientId);
-  if (!record) return null;
+};
 
-  const parsed = new Date(record.nextReview);
+/**
+ * {@link kycExpiry} from a date already in hand (the KYC tab's own endpoint).
+ * `null` when there is no KYC record.
+ */
+export function kycExpiryOf(nextReview: string | null): KycExpiry | null {
+  if (nextReview === null) return null;
+
+  const parsed = new Date(nextReview);
   if (isNaN(parsed.getTime())) {
     // Show whatever the backend sent rather than inventing a countdown off a
     // date we couldn't read, or rendering "in NaN days".
-    return { date: record.nextReview, daysLeft: null, dueSoon: false, urgent: false };
+    return { date: nextReview, daysLeft: null, dueSoon: false, urgent: false };
   }
 
   // Both floored to midnight UTC so the difference counts calendar days rather
@@ -104,7 +117,7 @@ export function kycExpiry(clientId: string): {
   );
 
   return {
-    date: record.nextReview,
+    date: nextReview,
     daysLeft,
     dueSoon: daysLeft < 30,
     urgent: daysLeft <= 7,
@@ -124,11 +137,14 @@ export function formatKycDate(date: string, locale: Locale): string {
  * Dashboard queue, the bell and the calendar — one helper so the surfaces word
  * the same deadline the same way.
  *
- * `null` when the client has no KYC record — the caller drops the whole line
+ * `null` when there is no expiry to show — the caller drops the whole line
  * rather than printing a countdown to nothing.
  */
-export function kycExpiryLabel(clientId: string, t: Dictionary, locale: Locale): string | null {
-  const expiry = kycExpiry(clientId);
+export function kycExpiryLabel(
+  expiry: KycExpiry | null,
+  t: Dictionary,
+  locale: Locale,
+): string | null {
   if (!expiry) return null;
 
   const { date, daysLeft } = expiry;
@@ -152,12 +168,16 @@ export type ImportantFormId =
   | "bondKnowledgeTest"
   | "suitabilityTest";
 
-export const IMPORTANT_FORMS: {
+/** One of the client's important forms, as the KYC tab shows it. */
+export type ImportantForm = {
   id: ImportantFormId;
-  /** Last-updated date, as sent. */
+  /** Last-updated date, as shown (`"24 Jul 2024"`); `"—"` when never updated. */
   updatedAt: string;
   status: FormStatus;
-}[] = [
+};
+
+/** The same six for every client in mock mode — http mode reads them per client. */
+export const IMPORTANT_FORMS: ImportantForm[] = [
   { id: "wealthDeclaration", updatedAt: "24 Jul 2024", status: "done" },
   { id: "fatcaCrs", updatedAt: "24 Jul 2024", status: "pending" },
   { id: "w8ben", updatedAt: "24 Jul 2024", status: "done" },

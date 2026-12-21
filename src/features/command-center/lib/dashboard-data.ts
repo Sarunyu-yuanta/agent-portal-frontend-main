@@ -29,12 +29,10 @@ import { mockHouseViewStrategies } from "@/mocks/mock-data";
 import { maskName } from "@/lib/mask-name";
 import {
   addDays,
-  addMonths,
   dayFromKey,
   dayKey,
   dayOffset,
   dayRelation,
-  isSameMonth,
 } from "@/features/calendar/lib/calendar-grid";
 import {
   concernsSomeone,
@@ -49,7 +47,8 @@ import {
   type ReminderBucket,
 } from "@/features/calendar/lib/reminder-buckets";
 import { getRelatedProducts } from "@/features/insights/lib/house-view-data";
-import { kycExpiry, kycExpiryLabel } from "@/features/client-profile/lib/client-detail-data";
+import { clientKycExpiry, kycExpiryLabel } from "@/features/client-profile/lib/client-detail-data";
+import type { MarketCalendarFeed } from "@/features/calendar/lib/market-feed";
 import { lastCheckpointCrossed } from "@/features/shell/hooks/use-kyc-notification-feed";
 import { zoneForDays } from "@/lib/notification-zones";
 import type { NbaAction } from "@/types/sales";
@@ -108,6 +107,7 @@ const SOURCE_WEIGHT: Record<QueueSource, number> = {
  * the bell's 15-day horizon, KYC expiries inside their own 30-day checkpoint
  * window (see the gate below for why the two differ).
  *
+ * @param feeds the market feeds of today's month and the next (`useMonthFeed`).
  * @param isPrivate masks the client names a KYC row is titled with. Applied
  * here rather than at render because only this function knows which strings in
  * a row are names — a note's title and an alert's title are not.
@@ -115,6 +115,7 @@ const SOURCE_WEIGHT: Record<QueueSource, number> = {
 export function buildQueue({
   clients,
   notes,
+  feeds,
   today,
   isPrivate,
   t,
@@ -122,6 +123,8 @@ export function buildQueue({
 }: {
   clients: Client[];
   notes: Note[];
+  /** The market feeds of today's month and the next. */
+  feeds: [MarketCalendarFeed, MarketCalendarFeed];
   today: Date;
   isPrivate: boolean;
   t: Dictionary;
@@ -130,7 +133,7 @@ export function buildQueue({
   const rows: QueueItem[] = [];
 
   for (const client of clients) {
-    const expiry = kycExpiry(client.id);
+    const expiry = clientKycExpiry(client);
     if (!expiry || expiry.daysLeft === null) continue;
     // One gate where the bell applies two. The bell adds `zoneForDays` on top
     // of the checkpoint because a notification panel has to stop somewhere a
@@ -149,7 +152,7 @@ export function buildQueue({
       id: `kyc:${client.id}:d${checkpoint}`,
       source: "kyc",
       title: maskName(client.name, isPrivate),
-      detail: kycExpiryLabel(client.id, t, locale) ?? "",
+      detail: kycExpiryLabel(expiry, t, locale) ?? "",
       day: addDays(today, expiry.daysLeft),
       daysLeft: expiry.daysLeft,
       done: false,
@@ -159,11 +162,11 @@ export function buildQueue({
     });
   }
 
-  // Two months' worth: `groupDayItems` anchors the desk's alerts to the month
-  // of the date it is given, so a 15-day horizon started late in a month would
-  // otherwise stop at the month boundary. Notes are passed to the first call
-  // only — they carry their own dates and would come back twice.
-  const dayGroups = [groupDayItems(notes, today, t), groupDayItems([], addMonths(today, 1), t)];
+  // Two months' worth: the desk's alerts come a month at a time, so a 15-day
+  // horizon started late in a month would otherwise stop at the month
+  // boundary. Notes are passed to the first call only — they carry their own
+  // dates and would come back twice.
+  const dayGroups = [groupDayItems(notes, feeds[0], t), groupDayItems([], feeds[1], t)];
 
   for (const group of dayGroups) {
     for (const [key, items] of group) {
@@ -241,81 +244,6 @@ export function groupQueueByBucket(items: QueueItem[], today: Date): QueueGroup[
   })).filter((g) => g.items.length > 0);
 }
 
-/**
- * Everything on one particular day, with no horizon applied.
- *
- * Separate from {@link buildQueue} rather than a filter over it, because the
- * calendar can reach days the queue deliberately cannot. The queue stops at the
- * bell's 15 days for reminders and alerts, and at the KYC checkpoint window's
- * 30 for expiries — about as far ahead as a morning list is worth reading. A
- * month grid shows the whole month either way, and a day the user has pointed
- * at should answer rather than come back empty.
- *
- * Nothing is dropped here for being in the past either. Asking for a specific
- * past day is a deliberate act; the default list's rule that a lapsed alert is
- * no longer work only makes sense while the list is choosing for you.
- */
-export function buildDayQueue({
-  clients,
-  notes,
-  day,
-  today,
-  isPrivate,
-  t,
-  locale,
-}: {
-  clients: Client[];
-  notes: Note[];
-  day: Date;
-  today: Date;
-  isPrivate: boolean;
-  t: Dictionary;
-  locale: Locale;
-}): QueueItem[] {
-  const wanted = dayKey(day);
-  const rows: QueueItem[] = [];
-
-  for (const client of clients) {
-    const expiry = kycExpiry(client.id);
-    if (!expiry || expiry.daysLeft === null) continue;
-    const expiryDay = addDays(today, expiry.daysLeft);
-    if (dayKey(expiryDay) !== wanted) continue;
-    // Still checkpoint-scoped, so a row dismissed in the list stays dismissed
-    // when the same expiry is reached through the calendar.
-    const checkpoint = lastCheckpointCrossed(expiry.daysLeft);
-    rows.push({
-      id: `kyc:${client.id}:d${checkpoint ?? "none"}`,
-      source: "kyc",
-      title: maskName(client.name, isPrivate),
-      detail: kycExpiryLabel(client.id, t, locale) ?? "",
-      day: expiryDay,
-      daysLeft: expiry.daysLeft,
-      done: false,
-      clientIds: [client.id],
-      dayItem: null,
-      href: clientPath(client.id, "kyc"),
-    });
-  }
-
-  for (const item of groupDayItems(notes, day, t).get(wanted) ?? []) {
-    if (!concernsSomeone(item)) continue;
-    rows.push({
-      id: item.id,
-      source: item.source,
-      title: item.title,
-      detail: item.detail,
-      day,
-      daysLeft: dayOffset(day, today),
-      done: item.done,
-      clientIds: item.clientIds,
-      dayItem: item,
-      href: null,
-    });
-  }
-
-  return rows.sort((a, b) => SOURCE_WEIGHT[a.source] - SOURCE_WEIGHT[b.source]);
-}
-
 /** A calendar reminder sitting on its day — notes and desk alerts, not KYC.
  *  KYC has its own tile; this is the list the Client 360 card already draws. */
 export type DatedReminder = {
@@ -345,17 +273,18 @@ function datedReminders(
 /**
  * Open reminders on one calendar day, across every client.
  *
- * Anchored on that day so a month the mini calendar can reach still has its
- * desk alerts, which `groupDayItems` only loads for the month it is given.
+ * `feed` is the market feed of `day`'s month, so a month the mini calendar can
+ * reach still has its desk alerts.
  */
 export function remindersOnDay(
   notes: Note[],
+  feed: MarketCalendarFeed,
   day: Date,
   today: Date,
   t: Dictionary,
 ): DatedReminder[] {
   const key = dayKey(day);
-  const rows = datedReminders(groupDayItems(notes, day, t), today, new Set());
+  const rows = datedReminders(groupDayItems(notes, feed, t), today, new Set());
   return rows
     .filter((row) => dayKey(row.day) === key)
     .sort((a, b) => a.item.title.localeCompare(b.item.title));
@@ -365,12 +294,12 @@ export function remindersOnDay(
  *  mini calendar's dot and its day popover both read. */
 export function remindersByDay(
   notes: Note[],
-  viewDate: Date,
+  feed: MarketCalendarFeed,
   today: Date,
   t: Dictionary,
 ): Map<string, DatedReminder[]> {
   const map = new Map<string, DatedReminder[]>();
-  for (const row of datedReminders(groupDayItems(notes, viewDate, t), today, new Set())) {
+  for (const row of datedReminders(groupDayItems(notes, feed, t), today, new Set())) {
     const key = dayKey(row.day);
     const list = map.get(key);
     if (list) list.push(row);
@@ -394,7 +323,7 @@ export const HIDDEN_QUEUE_IDS_PREF = "dashboard:hidden-queue";
 
 /** Drops stored ids that no longer match any source this page can raise.
  *
- * The market feeds' own prefixes (`ca:`, `ev:` — see `mock-market-feed`) rather
+ * The market feeds' own prefixes (`ca:`, `ev:` — see `calendar.api`) rather
  * than a source name: the id is what was written to preferences, and a row
  * dismissed before the feeds were renamed should simply stop matching rather
  * than silence something unrelated. */
@@ -403,64 +332,6 @@ export function isQueueId(id: string): boolean {
 }
 
 // ── The month grid's dots ───────────────────────────────────────────────────
-
-/** How many of each kind of thing falls on one day. */
-export type DayDots = { kyc: number; alert: number; note: number };
-
-/**
- * A month's worth of counts, keyed by day — what puts the dots under the dates
- * in the mini calendar.
- *
- * Built from the raw sources rather than from {@link buildQueue}, and so
- * deliberately *not* capped at 15 days: a month grid that went blank two thirds
- * of the way down would be worse than no grid, and the whole reason to show a
- * month is the part of it the list can't reach.
- */
-export function buildMonthDots({
-  clients,
-  notes,
-  today,
-  viewDate,
-  t,
-}: {
-  clients: Client[];
-  notes: Note[];
-  today: Date;
-  viewDate: Date;
-  t: Dictionary;
-}): Map<string, DayDots> {
-  const map = new Map<string, DayDots>();
-  const bump = (day: Date, kind: keyof DayDots) => {
-    const key = dayKey(day);
-    const entry = map.get(key) ?? { kyc: 0, alert: 0, note: 0 };
-    entry[kind] += 1;
-    map.set(key, entry);
-  };
-
-  for (const client of clients) {
-    const expiry = kycExpiry(client.id);
-    if (!expiry || expiry.daysLeft === null) continue;
-    const day = addDays(today, expiry.daysLeft);
-    if (isSameMonth(day, viewDate)) bump(day, "kyc");
-  }
-
-  // `viewDate` rather than `today`, so paging to another month re-anchors the
-  // desk's alerts to the month being looked at — the same argument
-  // `groupDayItems` takes for the Calendar's own month navigation.
-  for (const [key, items] of groupDayItems(notes, viewDate, t)) {
-    const day = dayFromKey(key);
-    if (!isSameMonth(day, viewDate)) continue;
-    for (const item of items) {
-      if (item.done) continue;
-      // Same gate as the queue below the grid, so a dot always corresponds to a
-      // row you can actually reach by clicking the day.
-      if (!concernsSomeone(item)) continue;
-      bump(day, item.source === "note" ? "note" : "alert");
-    }
-  }
-
-  return map;
-}
 
 // ── Next Best Actions ───────────────────────────────────────────────────────
 

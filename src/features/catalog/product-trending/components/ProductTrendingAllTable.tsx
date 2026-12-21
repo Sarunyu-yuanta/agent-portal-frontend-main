@@ -5,9 +5,8 @@ import { Button, LinearProgress, Pagination } from "@sarunyu/system-one";
 import { ArrowLeftIcon, FireIcon } from "@phosphor-icons/react";
 import { formatAumThb } from "@/lib/client-utils";
 import { ORDER_BOOKING_ENABLED } from "@/config/feature-flags";
-import { bookFill } from "@/features/orders/lib/order-book";
 import {
-  bookForItem,
+  fillForItem,
   trendingRows,
   useTrendingBooks,
 } from "@/features/catalog/product-trending/hooks/use-trending-books";
@@ -28,11 +27,11 @@ import {
   TRENDING_SORTS,
   type TrendingSort,
   type TrendingGroup,
+  type TrendingFillValue,
   type TrendingItem,
   type TrendingTarget,
 } from "@/features/catalog/product-trending/lib/product-trending-data";
 import { useT } from "@/i18n/I18nProvider";
-import type { OrderBook } from "@/types/order";
 import { formatInteger } from "@/lib/format/number";
 import { PAGE_SIZE_OPTIONS } from "@/lib/constants";
 import { pageCount, pageSlice } from "@/lib/pagination";
@@ -72,8 +71,7 @@ export function RankBadge({ rank }: { rank: number }) {
  *
  * Shared with the cards, so a fill looks the same on both.
  */
-export function TrendingFill({ book }: { book: OrderBook }) {
-  const fill = bookFill(book);
+export function TrendingFill({ fill }: { fill: TrendingFillValue }) {
   const taken = fill.taken;
   // Rounded once, for the bar and the figure both: `LinearProgress` publishes
   // what it is given as `aria-valuenow`, so an unrounded `pct` had a screen
@@ -83,7 +81,7 @@ export function TrendingFill({ book }: { book: OrderBook }) {
     <span className="flex min-w-0 flex-1 items-center gap-2">
       <LinearProgress value={pct} className="min-w-[40px] flex-1" />
       <span className="type-caption whitespace-nowrap text-muted-foreground">
-        {formatInteger(taken)} / {formatInteger(book.targetAmount)} {book.currency}
+        {formatInteger(taken)} / {formatInteger(fill.target)} {fill.currency}
       </span>
       {/* Bold and last, where the eye lands after the bar — the bar is the
           shape of the answer, this is the answer. */}
@@ -160,15 +158,23 @@ const COLS: ColDef[] = [
   { key: "change", width: "w-[150px]", align: "justify-end" },
 ];
 
-function Cell({ item, col, book }: { item: TrendingItem; col: ColDef; book: OrderBook | null }) {
+function Cell({
+  item,
+  col,
+  fill,
+}: {
+  item: TrendingItem;
+  col: ColDef;
+  fill: TrendingFillValue | null;
+}) {
   switch (col.key) {
     case "rank":
       return <RankBadge rank={item.rank} />;
     case "fill":
       // A dash, not an empty cell: the column is there because the desk has
       // books, and a blank reads as "0%" rather than "this row has none".
-      return book ? (
-        <TrendingFill book={book} />
+      return fill ? (
+        <TrendingFill fill={fill} />
       ) : (
         <span className="type-caption text-muted-foreground">—</span>
       );
@@ -325,7 +331,7 @@ export function ProductTrendingAllTable({
                         className={`flex ${col.width} shrink-0 items-center ${col.align} min-w-0 px-3 py-3`}
                         style={cellBorderStyle({ bottom: i < paged.length - 1 })}
                       >
-                        <Cell item={item} col={col} book={bookForItem(item, books)} />
+                        <Cell item={item} col={col} fill={fillForItem(item, books)} />
                       </div>
                     ))}
                   </button>

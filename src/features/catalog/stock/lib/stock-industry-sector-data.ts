@@ -6,6 +6,7 @@ import {
   US_STOCK_TOP_LOSS,
   seededSeries,
   type IndustrySectorMarket,
+  type MemberSource,
   type SectorRow,
   type StockRow,
   type Trend,
@@ -99,11 +100,11 @@ function resourcesSectorStocks(): StockRow[] {
   }));
 }
 
-const RESOURCES_STOCKS = resourcesSectorStocks();
+export const RESOURCES_STOCKS = resourcesSectorStocks();
 
 /** US drill-ins reuse the catalog's US tickers (logos included) so a US sector
  *  page never shows Thai symbols. Gain + loss gives the same 10-row cycle. */
-const US_SECTOR_STOCKS: StockRow[] = [...US_STOCK_TOP_GAIN, ...US_STOCK_TOP_LOSS];
+export const US_SECTOR_STOCKS: StockRow[] = [...US_STOCK_TOP_GAIN, ...US_STOCK_TOP_LOSS];
 
 export const SECTOR_STOCK_PAGE_SIZE = 20;
 
@@ -135,6 +136,8 @@ export type IndustrySectorPage = {
    *  real total ships alongside the paged endpoint. */
   totalCount: number;
   updatedAt: string;
+  /** http mode: where further members come from. Mock pages cycle the fixture. */
+  members?: MemberSource;
 };
 
 /** The navigation half of a sector page — the taxonomy's tab strip and which
@@ -192,4 +195,11 @@ export function localizeSector(
 export function industrySectorHref(sectorId: string, market: IndustrySectorMarket = "th"): string {
   const slug = market === "us" ? `${US_SLUG_PREFIX}${sectorId}` : sectorId;
   return `/product-catalog/stock/${encodeURIComponent(slug)}`;
+}
+
+/** A sector row's page: the backend's slug when it names one, else built from `id`. */
+export function sectorHref(sector: SectorRow, market: IndustrySectorMarket): string {
+  return sector.slug
+    ? `/product-catalog/stock/${encodeURIComponent(sector.slug)}`
+    : industrySectorHref(sector.id, market);
 }

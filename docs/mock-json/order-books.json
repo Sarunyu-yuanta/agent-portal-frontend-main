@@ -62,8 +62,8 @@
       "_note": "Half-filled, two desks in. One of the two baskets added so Global Structured has six still collecting — the desk has eight products and four of them are deliberately past booking (completed, processing, rejected, and one seeded full), which left the catalogue's shelf showing four.",
       "productId": "sp-googl-msft-crm",
       "bookings": [
-        { "id": "bk-0901", "clientId": "110004", "amount": 35000, "daysAgo": 3 },
-        { "id": "bk-0902", "clientId": "220102", "amount": 20000, "daysAgo": 1, "createdBy": "Nalinee Vorakit" }
+        { "id": "bk-0951", "clientId": "110004", "amount": 35000, "daysAgo": 3 },
+        { "id": "bk-0952", "clientId": "220102", "amount": 20000, "daysAgo": 1, "createdBy": "Nalinee Vorakit" }
       ],
       "submissions": []
     },
@@ -71,7 +71,7 @@
       "_note": "Barely opened — one ticket from one client, so the shelf has a near-empty basket as well as a nearly full one.",
       "productId": "sp-amd-mu-avgo",
       "bookings": [
-        { "id": "bk-1001", "clientId": "110007", "amount": 10000, "daysAgo": 0 }
+        { "id": "bk-1051", "clientId": "110007", "amount": 10000, "daysAgo": 0 }
       ],
       "submissions": []
     },

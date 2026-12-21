@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Button } from "@sarunyu/system-one";
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
 import {
-  RECOMMENDED_ISSUER_ROWS,
   type GlobalBondIssuerId,
+  type RecommendedIssuerRow,
 } from "@/features/catalog/global-bond/lib/global-bond-data";
 import {
   BORDER_COLOR,
@@ -24,8 +24,10 @@ function ViewInfoButton({ onClick }: { onClick?: () => void }) {
 }
 
 export function GlobalBondRecommendedAccordion({
+  rows,
   onIssuerSelect,
 }: {
+  rows: RecommendedIssuerRow[];
   onIssuerSelect?: (id: GlobalBondIssuerId) => void;
 }) {
   const t = useT();
@@ -37,9 +39,9 @@ export function GlobalBondRecommendedAccordion({
       className="flex w-full flex-col overflow-hidden rounded-xl bg-white"
       style={{ border: `1px solid ${BORDER_COLOR}` }}
     >
-      {RECOMMENDED_ISSUER_ROWS.map((row, i) => {
+      {rows.map((row, i) => {
         const expanded = expandedIdx === i;
-        const isLast = i === RECOMMENDED_ISSUER_ROWS.length - 1;
+        const isLast = i === rows.length - 1;
         return (
           <div
             key={i}

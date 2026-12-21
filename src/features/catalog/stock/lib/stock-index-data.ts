@@ -15,6 +15,7 @@ import {
   US_STOCK_TOP_LOSS,
   type MarketId,
   type MarketIndex,
+  type MemberSource,
   type StockRow,
 } from "./stock-data";
 
@@ -27,7 +28,7 @@ const INDEX_SLUG_PREFIX = "index-";
 
 /** "S&P 500" → "s-p-500". Codes carry spaces and `&`, neither of which belongs
  *  in a path segment, and the display code is recovered from the catalog. */
-const slugOf = (code: string) =>
+export const slugOf = (code: string) =>
   code
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -37,10 +38,17 @@ export function marketIndexHref(code: string, market: MarketId = "th"): string {
   return `/product-catalog/stock/${INDEX_SLUG_PREFIX}${market}-${slugOf(code)}`;
 }
 
+/** An index card's page: the backend's id when it names one, else the fixture's slug. */
+export function indexHref(index: MarketIndex, market: MarketId): string {
+  return index.id
+    ? `/product-catalog/stock/${encodeURIComponent(index.id)}`
+    : marketIndexHref(index.code, market);
+}
+
 /** Hero copy per index. Placeholder wording in the Stock tab's voice until the
  *  real descriptions are supplied — keyed by slug so both markets can collide
  *  on a code without clashing. */
-const INDEX_DESCRIPTIONS: Record<string, string> = {
+export const INDEX_DESCRIPTIONS: Record<string, string> = {
   set: "The SET Index tracks every common stock listed on the Stock Exchange of Thailand, weighted by market capitalisation — the broadest read on the Thai market.",
   set50:
     "The SET50 Index follows the 50 largest and most liquid names on the SET, the universe most Thai index funds and futures are built on.",
@@ -61,7 +69,7 @@ const INDEX_DESCRIPTIONS: Record<string, string> = {
 
 /** Members cycle the market's own gain + loss rows, so a Thai index never shows
  *  US tickers and vice versa — same trick `getSectorStockBatch` uses. */
-const INDEX_MEMBERS: Record<MarketId, StockRow[]> = {
+export const INDEX_MEMBERS: Record<MarketId, StockRow[]> = {
   th: [...STOCK_TOP_GAIN, ...STOCK_TOP_LOSS],
   us: [...US_STOCK_TOP_GAIN, ...US_STOCK_TOP_LOSS],
 };
@@ -96,6 +104,8 @@ export type MarketIndexPage = {
   /** Total members — the "50 Lists" counter. Mock until a real total ships. */
   totalCount: number;
   updatedAt: string;
+  /** http mode: where further members come from. Mock pages cycle the fixture. */
+  members?: MemberSource;
 };
 
 /** The part of an index page that is navigation, not data: which board, which

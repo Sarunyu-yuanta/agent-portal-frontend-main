@@ -1,6 +1,9 @@
 # Shared response headers used by BOTH contracts.
 
 XRequestId:
-  description: Correlation id of this request (echo of the incoming `X-Request-Id`, or one the server generated).
+  description: |-
+    Correlation id of this request (echo of the incoming `X-Request-Id`, or one the server generated).
+
+    รหัสติดตามของ request นี้ (echo ค่า `X-Request-Id` ที่ส่งมา หรือค่าที่ server สร้างให้)
   schema:
     type: string

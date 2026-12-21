@@ -15,6 +15,7 @@ import {
   ALL_OVERSEAS_BONDS,
   type GlobalBondRow,
 } from "@/features/catalog/global-bond/lib/global-bond-data";
+import type { ProductRef, ProductRefCategory } from "@/features/catalog/lib/product-ref";
 
 /** Matches `PRODUCT_CATEGORIES` ids in `@/lib/product-catalog-routes` — lets
  *  the search modal's filter chips reuse the same category identifiers as
@@ -51,6 +52,16 @@ export type ProductSearchItem =
       subtitle: string;
       categoryLabel: string;
       bond: GlobalBondRow;
+    }
+  | {
+      /** A backend hit (http mode): the page it opens, resolved when picked. */
+      kind: "ref";
+      key: string;
+      title: string;
+      subtitle: string;
+      categoryLabel: string;
+      category: ProductRefCategory;
+      ref: ProductRef;
     };
 
 function dedupeByKey<T>(items: T[], keyOf: (item: T) => string): T[] {
@@ -143,6 +154,8 @@ function haystack(item: ProductSearchItem): string {
       ].join(" ");
     case "global-bond":
       return [item.bond.name, item.bond.ticker, item.bond.isin].filter(Boolean).join(" ");
+    case "ref":
+      return [item.title, item.subtitle].join(" ");
   }
 }
 

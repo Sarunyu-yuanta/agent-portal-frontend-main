@@ -21,7 +21,11 @@ BadRequest:
             message: limit must be between 1 and 200
 
 Unauthorized:
-  description: Missing, expired or invalid credentials/token.
+  description: >-
+    Missing, expired or invalid credentials. Upstream answers `AUTH_TOKEN_EXPIRED`
+    (the BFF refreshes and retries once); the BFF answers `SESSION_REQUIRED` when
+    the `ic_session` cookie is missing or its session has ended (the browser goes
+    back to sign-in).
   headers:
     X-Request-Id:
       $ref: "./headers.yaml#/XRequestId"
@@ -29,12 +33,24 @@ Unauthorized:
     application/problem+json:
       schema:
         $ref: "./schemas.yaml#/Problem"
-      example:
-        type: about:blank
-        title: Unauthorized
-        status: 401
-        code: AUTH_TOKEN_EXPIRED
-        requestId: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+      examples:
+        upstreamTokenExpired:
+          summary: Upstream — access token expired
+          value:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            code: AUTH_TOKEN_EXPIRED
+            requestId: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+        bffSessionRequired:
+          summary: BFF — no session
+          value:
+            type: about:blank
+            title: Session required
+            status: 401
+            code: SESSION_REQUIRED
+            detail: Sign in again.
+            requestId: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
 
 Forbidden:
   description: Authenticated, but the IC may not access this resource (e.g. a client outside their book).
@@ -72,7 +88,10 @@ TooManyRequests:
   description: Rate limit exceeded. Retry after the number of seconds in `Retry-After`.
   headers:
     Retry-After:
-      description: Seconds to wait before retrying.
+      description: |-
+        Seconds to wait before retrying.
+
+        จำนวนวินาทีที่ต้องรอก่อนเรียกใหม่
       schema:
         type: integer
     X-Request-Id:
@@ -108,7 +127,10 @@ ServiceUnavailable:
   description: A downstream system is unavailable or timed out.
   headers:
     Retry-After:
-      description: Seconds to wait before retrying, when known.
+      description: |-
+        Seconds to wait before retrying, when known.
+
+        จำนวนวินาทีที่ต้องรอก่อนเรียกใหม่ ส่งเมื่อรู้
       schema:
         type: integer
     X-Request-Id:

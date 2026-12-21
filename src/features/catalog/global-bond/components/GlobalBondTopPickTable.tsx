@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import {
-  TOP_PICK_ROWS,
   getIssuerIdForBondRow,
   type GlobalBondIssuerId,
+  type GlobalBondRow,
 } from "@/features/catalog/global-bond/lib/global-bond-data";
 import {
   BORDER_COLOR,
@@ -22,8 +22,10 @@ import { useT } from "@/i18n/I18nProvider";
 const ROW_CELL_CLS = "cursor-pointer transition-colors";
 
 export function GlobalBondTopPickTable({
+  rows,
   onIssuerSelect,
 }: {
+  rows: GlobalBondRow[];
   onIssuerSelect?: (id: GlobalBondIssuerId) => void;
 }) {
   const t = useT();
@@ -33,7 +35,7 @@ export function GlobalBondTopPickTable({
   function rowCellProps(i: number, bottom?: boolean) {
     return {
       onClick: () => {
-        const issuerId = getIssuerIdForBondRow(TOP_PICK_ROWS[i]);
+        const issuerId = getIssuerIdForBondRow(rows[i]);
         if (issuerId) onIssuerSelect?.(issuerId);
       },
       onMouseEnter: () => setHoveredRow(i),
@@ -45,7 +47,7 @@ export function GlobalBondTopPickTable({
     };
   }
 
-  const isLastRow = (i: number) => (i === TOP_PICK_ROWS.length - 1 ? false : undefined);
+  const isLastRow = (i: number) => (i === rows.length - 1 ? false : undefined);
 
   return (
     <div
@@ -62,7 +64,7 @@ export function GlobalBondTopPickTable({
             >
               <span className={`${HEADER_TEXT_CLS} whitespace-nowrap`}>{cols.topPick}</span>
             </div>
-            {TOP_PICK_ROWS.map((row, i) => (
+            {rows.map((row, i) => (
               <div
                 key={i}
                 className={`flex min-h-[52px] min-w-0 items-center gap-2 overflow-hidden px-4 py-3.5 ${ROW_CELL_CLS}`}
@@ -81,7 +83,7 @@ export function GlobalBondTopPickTable({
               className="flex h-11 items-center justify-center px-4"
               style={headerBorderStyle()}
             />
-            {TOP_PICK_ROWS.map((_row, i) => (
+            {rows.map((_row, i) => (
               <div
                 key={i}
                 className={`flex min-h-[52px] flex-1 items-center justify-center px-4 py-3 ${ROW_CELL_CLS}`}
@@ -96,7 +98,7 @@ export function GlobalBondTopPickTable({
             <div className="flex h-11 items-center px-4" style={headerBorderStyle()}>
               <span className={`${HEADER_TEXT_CLS} whitespace-nowrap`}>{cols.isin}</span>
             </div>
-            {TOP_PICK_ROWS.map((row, i) => (
+            {rows.map((row, i) => (
               <div
                 key={i}
                 className={`flex min-h-[52px] flex-1 items-center px-4 py-3.5 ${ROW_CELL_CLS}`}
@@ -111,7 +113,7 @@ export function GlobalBondTopPickTable({
             <div className="flex h-11 items-center justify-center px-4" style={headerBorderStyle()}>
               <span className={`${HEADER_TEXT_CLS} whitespace-nowrap`}>{cols.currency}</span>
             </div>
-            {TOP_PICK_ROWS.map((row, i) => (
+            {rows.map((row, i) => (
               <div
                 key={i}
                 className={`flex min-h-[52px] flex-1 items-center justify-center px-4 py-3.5 ${ROW_CELL_CLS}`}
@@ -126,7 +128,7 @@ export function GlobalBondTopPickTable({
             <div className="flex h-11 items-center justify-end px-4" style={headerBorderStyle()}>
               <span className={`${HEADER_TEXT_CLS} whitespace-nowrap`}>{cols.couponRate}</span>
             </div>
-            {TOP_PICK_ROWS.map((row, i) => (
+            {rows.map((row, i) => (
               <div
                 key={i}
                 className={`flex min-h-[52px] flex-1 items-center justify-end px-4 py-3.5 ${ROW_CELL_CLS}`}
@@ -141,7 +143,7 @@ export function GlobalBondTopPickTable({
             <div className="flex h-11 items-center justify-end px-4" style={headerBorderStyle()}>
               <span className={`${HEADER_TEXT_CLS} whitespace-nowrap`}>{cols.price}</span>
             </div>
-            {TOP_PICK_ROWS.map((row, i) => (
+            {rows.map((row, i) => (
               <div
                 key={i}
                 className={`flex min-h-[52px] flex-1 items-center justify-end px-4 py-3.5 ${ROW_CELL_CLS}`}
@@ -156,7 +158,7 @@ export function GlobalBondTopPickTable({
             <div className="flex h-11 items-center justify-end px-4" style={headerBorderStyle()}>
               <span className={`${HEADER_TEXT_CLS} whitespace-nowrap`}>{cols.yield}</span>
             </div>
-            {TOP_PICK_ROWS.map((row, i) => (
+            {rows.map((row, i) => (
               <div
                 key={i}
                 className={`flex min-h-[52px] flex-1 items-center justify-end px-4 py-3.5 ${ROW_CELL_CLS}`}
@@ -171,7 +173,7 @@ export function GlobalBondTopPickTable({
             <div className="flex h-11 items-center justify-end px-4" style={headerBorderStyle()}>
               <span className={`${HEADER_TEXT_CLS} whitespace-nowrap`}>{cols.maturity}</span>
             </div>
-            {TOP_PICK_ROWS.map((row, i) => (
+            {rows.map((row, i) => (
               <div
                 key={i}
                 className={`flex min-h-[52px] flex-1 items-center justify-center px-4 py-3.5 ${ROW_CELL_CLS}`}
@@ -186,7 +188,7 @@ export function GlobalBondTopPickTable({
             <div className="flex h-11 items-center justify-end px-4" style={headerBorderStyle()}>
               <span className={`${HEADER_TEXT_CLS} whitespace-nowrap`}>{cols.durationYears}</span>
             </div>
-            {TOP_PICK_ROWS.map((row, i) => (
+            {rows.map((row, i) => (
               <div
                 key={i}
                 className={`flex min-h-[52px] flex-1 items-center justify-end px-4 py-3.5 ${ROW_CELL_CLS}`}
@@ -201,13 +203,13 @@ export function GlobalBondTopPickTable({
             <div className="flex h-11 items-center justify-center px-3" style={headerBorderStyle()}>
               <span className={`${HEADER_TEXT_CLS} whitespace-nowrap`}>{cols.documents}</span>
             </div>
-            {TOP_PICK_ROWS.map((_row, i) => (
+            {rows.map((row, i) => (
               <div
                 key={i}
                 className={`flex min-h-[52px] flex-1 items-center justify-center px-3 py-[11px] ${ROW_CELL_CLS}`}
                 {...rowCellProps(i, isLastRow(i))}
               >
-                <FactsheetButton />
+                <FactsheetButton href={row.factsheetHref} />
               </div>
             ))}
           </div>
@@ -219,7 +221,7 @@ export function GlobalBondTopPickTable({
             >
               <span className={`${HEADER_TEXT_CLS} whitespace-nowrap`}>{cols.order}</span>
             </div>
-            {TOP_PICK_ROWS.map((row, i) => (
+            {rows.map((row, i) => (
               <div
                 key={i}
                 className={`flex min-h-[52px] flex-1 items-center justify-center px-3 py-[11px] ${ROW_CELL_CLS}`}

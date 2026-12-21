@@ -10,9 +10,15 @@
  * between pages, so state held here survives navigation where `useState` in a
  * page would not.
  *
- * ─── Backend handoff ─────────────────────────────────────────────────────────
- * Held in React state, seeded from `lib/order-mock-data`. Two things here stand
- * in for systems that do not exist yet, and both are marked:
+ * ─── Two modes ───────────────────────────────────────────────────────────────
+ * **http** (`NEXT_PUBLIC_API_MODE=http`): every mutator is a request to the BFF
+ * (`api/order-writes.api`) followed by a refetch of what it changed; the screens
+ * read the BFF (`hooks/use-order-books`, `hooks/use-records`). What the back
+ * office does next arrives as webhook → SSE → refetch (`lib/api/live-events`),
+ * so none of the timers below run.
+ *
+ * **mock**: held in React state, seeded from `lib/order-mock-data`. Three things
+ * here stand in for systems that do not exist in that mode, and all are marked:
  *
  * 1. **{@link REQUIREMENT_TURNAROUND_MS}** — a client finishing their forms in
  *    another system. Really a webhook, or a poll of that system.
@@ -23,8 +29,8 @@
  *    IC has sent. Really a job on their side, or a webhook this app receives;
  *    either way nobody here presses anything.
  *
- * Every mutator is `async` and every call site awaits it, so pointing them at
- * real endpoints is a change in this file alone. `isLoading` is in the contract
+ * Every mutator is `async` and every call site awaits it, so the two modes are
+ * a branch in this file alone. `isLoading` is in the contract
  * and comes from `staticResource` over the seed, the same seam every other
  * dataset uses — the screens already render skeletons against it.
  */
@@ -63,6 +69,36 @@ import type {
   RequirementRequest,
 } from "@/types/order";
 import { staticResource } from "@/lib/api/resource";
+import { useQueryClient } from "@tanstack/react-query";
+import { orderBookViewEndpoint } from "@/features/orders/api/order-book.api";
+import {
+  cancelBookingHttp,
+  placeOrderHttp,
+  sendProposalHttp,
+  sendRequirementRequestHttp,
+} from "@/features/orders/api/order-writes.api";
+
+/** The BFF is the store: mutators send requests, and no stand-in timer runs. */
+const viaBff = !orderBookViewEndpoint.isMock;
+
+/**
+ * What a write on one product can change on screen, as query-key prefixes. The
+ * SSE stream would bring the same refetches a moment later; asking here makes
+ * the IC's own action show at once, and keeps working while the stream is down.
+ */
+function writtenKeys(productId: string): readonly (readonly unknown[])[] {
+  return [
+    ["order-book", productId],
+    ["order-readiness", productId],
+    ["proposals", productId],
+    ["order-book-cards"],
+    ["order-records"],
+    // A fund's offers are rows on the Mutual Fund tab.
+    ["transaction-page"],
+    // A booking that fills a basket rings the bell at once.
+    ["order-activities"],
+  ];
+}
 
 /**
  * How long a client takes to go and fill their forms in, in the mock.
@@ -186,6 +222,15 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   // The seed is what a real feed would be fetching; its loading state is the
   // context's, so every order screen and the bell wait on the same thing.
   const { isLoading, error, retry } = staticResource(seedBookings);
+  const queryClient = useQueryClient();
+  const refetchAfterWrite = useCallback(
+    async (productId: string) => {
+      await Promise.all(
+        writtenKeys(productId).map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      );
+    },
+    [queryClient],
+  );
   const [bookings, setBookings] = useState<Booking[]>(seedBookings);
   const [submissions, setSubmissions] = useState<OrderSubmission[]>(seedSubmissions);
   const [requirementRequests, setRequirementRequests] =
@@ -230,16 +275,29 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     submissionsRef.current = submissions;
   }, [bookings, submissions]);
 
-  const cancelBooking = useCallback(async (bookingId: string) => {
-    // Marked rather than removed: the log is rebuilt from the bookings
-    // themselves, so deleting the row would delete the history of it too.
-    setBookings((prev) =>
-      prev.map((b) => (b.id === bookingId ? { ...b, status: "cancelled" } : b)),
-    );
-  }, []);
+  const cancelBooking = useCallback(
+    async (bookingId: string) => {
+      if (viaBff) {
+        const cancelled = await cancelBookingHttp(bookingId);
+        await refetchAfterWrite(cancelled.productId);
+        return;
+      }
+      // Marked rather than removed: the log is rebuilt from the bookings
+      // themselves, so deleting the row would delete the history of it too.
+      setBookings((prev) =>
+        prev.map((b) => (b.id === bookingId ? { ...b, status: "cancelled" } : b)),
+      );
+    },
+    [refetchAfterWrite],
+  );
 
   const sendRequirementRequest = useCallback<OrdersContextValue["sendRequirementRequest"]>(
     async ({ clientId, clientName, productId, keys }) => {
+      if (viaBff) {
+        const sent = await sendRequirementRequestHttp({ clientId, productId, keys });
+        await refetchAfterWrite(productId);
+        return sent;
+      }
       const request: RequirementRequest = {
         id: localId("rq"),
         clientId,
@@ -266,13 +324,19 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
 
       return request;
     },
-    [later],
+    [later, refetchAfterWrite],
   );
 
   const sendProposal = useCallback<OrdersContextValue["sendProposal"]>(
     async ({ productId, clientIds, channels: picked }) => {
       // One array shared by every row of this send: they went the same way.
       const channels: ProposalChannel[] = picked.includes("app") ? picked : ["app", ...picked];
+      if (viaBff) {
+        // The BFF resolves the names and drops ids that are not this IC's clients.
+        const sent = await sendProposalHttp({ productId, clientIds, channels });
+        await refetchAfterWrite(productId);
+        return sent;
+      }
       // Ids resolved against the roster here rather than taken from the caller:
       // the log carries the name it was sent under, and a caller passing a
       // stale one would put a name in the compliance record that nobody sent
@@ -297,7 +361,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       setProposals((prev) => [...prev, ...rows]);
       return rows;
     },
-    [],
+    [refetchAfterWrite],
   );
 
   /**
@@ -379,6 +443,13 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
 
   const placeOrder = useCallback<OrdersContextValue["placeOrder"]>(
     async (draft) => {
+      if (viaBff) {
+        // The BFF holds the same rules (one basket order, evidence required)
+        // and answers 409 / 422 when one is broken.
+        const placed = await placeOrderHttp(draft);
+        await refetchAfterWrite(draft.productId);
+        return placed;
+      }
       const mode = bookingModeForId(draft.productId);
       // Basket desks take one order per product: once it has been sent the
       // product is closed, and every surface already hides its จองซื้อ. Held
@@ -405,7 +476,8 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
         clientName: draft.clientName,
         amount: draft.amount,
         checks: draft.checks,
-        evidence: draft.evidence,
+        // Without the `File`: the store keeps what a booking records, not the upload.
+        evidence: draft.evidence && withoutFile(draft.evidence),
         createdAt: new Date().toISOString(),
         createdBy: ORDER_ACTOR,
         status: "booked",
@@ -424,7 +496,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
         submission: placeSubmission(draft.productId, [booking.id], ORDER_ACTOR, "sent"),
       };
     },
-    [placeSubmission, submissions],
+    [placeSubmission, submissions, refetchAfterWrite],
   );
 
   /**
@@ -488,6 +560,8 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
    * waiting.
    */
   useEffect(() => {
+    // The mock upstream behind the BFF collects full baskets itself.
+    if (viaBff) return;
     const totals = new Map<string, number>();
     for (const b of bookings) {
       if (b.status !== "booked") continue;
@@ -534,6 +608,10 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   );
 
   return <OrdersContext.Provider value={value}>{children}</OrdersContext.Provider>;
+}
+
+function withoutFile({ file: _file, ...evidence }: OrderEvidence): OrderEvidence {
+  return evidence;
 }
 
 export function useOrders() {

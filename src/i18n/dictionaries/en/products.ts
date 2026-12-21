@@ -69,6 +69,17 @@ const products = {
     ratingAndRisk: (rating: string, risk: string) => `${rating} / Risk ${risk}`,
     active: "Active",
     inactive: "Inactive",
+    opensIn: (days: number) => `In ${days} day${days === 1 ? "" : "s"}`,
+    opensSoon: "Soon",
+    secured: "Secured",
+    unsecured: "Unsecured",
+    riskLevel: (level: number) => `Level ${level}`,
+    remaining: (years: number, months: number, days: number) =>
+      [years && `${years}y`, months && `${months}m`, days && `${days}d`]
+        .filter(Boolean)
+        .join(" ") || "0d",
+    anytime: "Anytime",
+    minSubscription: (min: string, step: string) => `${min} THB | in multiples of ${step} THB`,
     columns: {
       bond: "Bond",
       company: "Company",
@@ -195,6 +206,8 @@ const products = {
     notSentYet: "Order not sent yet",
     tenorMonths: (months: number | string) =>
       `${months} ${Number(months) === 1 ? "month" : "months"}`,
+    couponEveryMonths: (months: number) =>
+      months === 1 ? "Every month" : `Every ${months} months`,
   },
 
   fcn: {
@@ -220,6 +233,7 @@ const products = {
       ),
     downloading: (zipName: string, count: number) =>
       `Downloading ${zipName}\n(${count} ${plural(count, { one: "file", other: "files" })})`,
+    unavailable: "Couldn't load the document list. Try opening it again.",
     docs: {
       presentation: "FCN presentation",
       termSheet: "Term Sheet",

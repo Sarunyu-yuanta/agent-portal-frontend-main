@@ -34,7 +34,7 @@
  * about the record.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAppPathname } from "@/i18n/navigation";
 import { setQueryState, withQuery } from "@/lib/query-state";
@@ -51,207 +51,59 @@ import {
   type ToastStatus,
 } from "@sarunyu/system-one";
 import { TableRowsSkeleton } from "@/components/ui/skeleton";
-import { usePrivacy } from "@/features/shell/store/privacy-context";
-import { useOrders } from "@/features/orders/store/orders-context";
 import { useToasts } from "@/hooks/use-toasts";
 import { TABLE_EMPTY_MIN_HEIGHT, TableEmptyOverlay } from "@/components/ui/empty-state";
-import { maskName } from "@/lib/mask-name";
-import {
-  USD_THB,
-  formatLogTime,
-  formatOrderAmount,
-  headlineRound,
-  ownBookings,
-  quotaUsedPct,
-  type OrderStepFilter,
-} from "@/features/orders/lib/order-book";
-import { openOffersFor } from "@/features/orders/lib/order-proposals";
+import { formatLogTime } from "@/features/orders/lib/order-book";
 import { ProposalChip } from "./ProposalChip";
-import { BookingDetailModal } from "./BookingDetailModal";
-import { ProposalDetailModal } from "./ProposalDetailModal";
-import {
-  checksAtBooking,
-  dealStatus,
-  emailStatus,
-  paymentStatus,
-} from "@/features/orders/lib/booking-status";
-import { findBookableProduct, type BookingMode } from "@/features/orders/lib/bookable-products";
-import { useOrderBook, useRosterReadiness } from "@/features/orders/hooks/use-order-books";
+import { BookingReceipt, OfferReceipt } from "./RecordReceipts";
+import { findBookableProduct } from "@/features/orders/lib/bookable-products";
+import { useDeskRecords } from "@/features/orders/hooks/use-records";
+import { orderRecordsEndpoint } from "@/features/orders/api/records.api";
+import type { DeskQuery, DeskRow, DeskSortKey } from "@/features/orders/lib/record-rows";
 import { useT } from "@/i18n/I18nProvider";
-import type { Dictionary } from "@/i18n/dictionaries/th";
 import { useLocale } from "@/i18n/I18nProvider";
-import type { Booking, OrderBook, ProposalLog } from "@/types/order";
+import type { ProposalLog } from "@/types/order";
 import type { SortDir } from "@/types/table";
-import { useClients } from "@/features/clients/hooks/use-clients";
 import { useAccountIdentity } from "@/features/clients/hooks/use-clients";
-import { useCurrentIc } from "@/features/auth/hooks/use-current-ic";
-import { PLACEHOLDER_PRODUCT } from "@/features/orders/lib/bookable-products";
-import { pageCount, pageSlice } from "@/lib/pagination";
+import { pageCount } from "@/lib/pagination";
 
 const COLUMNS = 5;
 const PAGE_SIZE = 12;
 
-/**
- * One line of the list.
- *
- * `booking` and `offer` are exclusive — a row is one or the other. Both carry
- * their book, because every column after the client reads off it.
- */
-type OrderRow = {
-  id: string;
-  at: string;
-  book: OrderBook;
-  clientId: string;
-  clientName: string;
-  booking?: Booking;
-  offer?: ProposalLog;
-};
-
-/** Every record on these books that belongs to the signed-in IC, newest first. */
-function buildRows(
-  books: OrderBook[],
-  isPrivate: boolean,
-  step: OrderStepFilter,
-  proposals: ProposalLog[],
-  icName: string,
-): OrderRow[] {
-  const rows: OrderRow[] = [];
-
-  for (const book of books) {
-    // `offered` is not a booking phase and `ownBookings` cannot filter by it —
-    // at that step no booking qualifies, and only the offers below do.
-    if (step !== "offered") {
-      for (const booking of ownBookings(book, icName, step)) {
-        rows.push({
-          id: booking.id,
-          at: booking.createdAt,
-          book,
-          clientId: booking.clientId,
-          clientName: maskName(booking.clientName, isPrivate),
-          booking,
-        });
-      }
-    }
-    // Offers with nothing behind them yet — the step before a booking. Only
-    // under "ทั้งหมด" and "ส่ง Proposal แล้ว": every other chip names a phase a
-    // booking is at, and an offer is at none of them.
-    if (step === null || step === "offered") {
-      for (const offer of openOffersFor(proposals, book, icName)) {
-        rows.push({
-          id: offer.id,
-          at: offer.sentAt,
-          book,
-          clientId: offer.clientId,
-          clientName: maskName(offer.clientName, isPrivate),
-          offer,
-        });
-      }
-    }
-  }
-
-  return rows.sort((a, b) => b.at.localeCompare(a.at));
-}
-
-type SortKey = "at" | "client" | "product" | "amount";
-
-/**
- * What a column sorts on.
- *
- * Amounts compare as money, not as digits: a row in USD beside one in THB
- * would otherwise sort by the numeral, putting 20,000 USD under 95,000 THB.
- * An offer has no amount and sorts as zero — it has committed nothing, which
- * is where the bottom of that column belongs.
- */
-function sortValue(row: OrderRow, key: SortKey): string | number {
-  switch (key) {
-    case "client":
-      return row.clientName;
-    case "product":
-      return row.book.productName;
-    case "amount":
-      return row.booking ? row.booking.amount * (row.book.currency === "USD" ? USD_THB : 1) : 0;
-    case "at":
-      return row.at;
-  }
-}
-
-/** The book's own fill, in the terms that book has — one line under the product. */
-function fillLine(book: OrderBook, mode: BookingMode, t: Dictionary): string {
-  const target = book.targetAmount.toLocaleString("en-US");
-  if (mode === "quota") {
-    return t.orders.records.quotaFill(
-      book.quotaUsed.toLocaleString("en-US"),
-      target,
-      Math.round(quotaUsedPct(book)),
-    );
-  }
-  // `headlineRound`, not `bookedAmount`: that counts only bookings no order has
-  // carried yet, so a basket the back office has already collected reads
-  // "0 / 100,000" — it filled, which is precisely why it is gone.
-  const round = headlineRound(book);
-  return t.orders.records.basketFill(
-    round.amount.toLocaleString("en-US"),
-    target,
-    Math.round(round.pct),
-  );
-}
-
 export function OrderRecordsTable({
-  books,
-  mode,
-  step,
-  isLoading,
-  clientId,
+  query,
+  isLoading: loadingProp,
 }: {
-  /** One client's rows only — see the panels' `clientId`. */
-  clientId?: string;
-  /** Already narrowed to one desk by the panel, which applied `step` too. */
-  books: OrderBook[];
-  /** This desk's booking mode — what the fill line reads. */
-  mode: BookingMode;
-  /** The chip's step, or `null` on "ทั้งหมด" — see `bookingPhaseSteps`. */
-  step: OrderStepFilter;
+  /**
+   * Which records: the panel's desk, step chip, search, and scope (one client,
+   * some products). The rows themselves come from `useDeskRecords` — built from
+   * the store in mock mode, a page of `/orders/records` in http mode.
+   */
+  query: DeskQuery;
   isLoading?: boolean;
 }) {
-  const currentIc = useCurrentIc();
   const getAccountIdentity = useAccountIdentity();
   const locale = useLocale();
   const t = useT();
-  const { isPrivate } = usePrivacy();
-  const { proposals, bookings: allBookings } = useOrders();
-  const clients = useClients();
 
   // Local, like the other order tables': the page has no use for the sort, and
   // the default (newest first) is what an unsorted list already gives.
-  const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({ key: "at", dir: "none" });
-  const dirFor = (key: SortKey): SortDir =>
+  const [sort, setSort] = useState<{ key: DeskSortKey; dir: SortDir }>({ key: "at", dir: "none" });
+  const dirFor = (key: DeskSortKey): SortDir =>
     sort.key === key && sort.dir !== "none" ? sort.dir : "none";
-  const onSort = (key: SortKey) => (next: SortDir) => setSort({ key, dir: next });
+  const onSort = (key: DeskSortKey) => (next: SortDir) => setSort({ key, dir: next });
   const [page, setPage] = useState(1);
 
-  /** The booking whose receipt is open, with the book it belongs to. */
-  const [opened, setOpened] = useState<{ book: OrderBook; booking: Booking } | null>(null);
+  /** The booking whose receipt is open — by id; the receipt reads the live book. */
+  const [opened, setOpened] = useState<{ productId: string; bookingId: string } | null>(null);
   /** The same, for an offer — its own sheet, since it has no booking. */
-  const [openedOffer, setOpenedOffer] = useState<{ book: OrderBook; offer: ProposalLog } | null>(
+  const [openedOffer, setOpenedOffer] = useState<{ productId: string; offer: ProposalLog } | null>(
     null,
   );
   // The modal reports a cancellation somewhere, and the table is the only thing
   // mounted around it — the panels above are a search box and a chip row.
   const { toasts, addToast, removeToast } = useToasts();
   const notice = (message: string, status: ToastStatus) => addToast({ message, status });
-  // The receipt reads the LIVE book and booking, not the snapshot taken when
-  // the row was clicked. A snapshot kept "ยกเลิก" on offer after the back office
-  // had already picked the order up, because it never saw the change.
-  const { data: liveBook } = useOrderBook(opened?.book.productId ?? "");
-  const live = opened
-    ? {
-        book: liveBook ?? opened.book,
-        booking: allBookings.find((b) => b.id === opened.booking.id) ?? opened.booking,
-      }
-    : null;
-  const openedProduct = opened ? findBookableProduct(opened.book.productId) : undefined;
-  const offerProduct = openedOffer ? findBookableProduct(openedOffer.book.productId) : undefined;
-  const readiness = useRosterReadiness(clients, openedProduct ?? PLACEHOLDER_PRODUCT);
 
   /**
    * The order to point at — `?flash=<submissionId>`, set by the bell's order
@@ -268,15 +120,10 @@ export function OrderRecordsTable({
   const searchParams = useSearchParams();
   const [flashId] = useState(() => searchParams.get("flash"));
 
-  const flashBookingIds = useMemo(() => {
-    if (!flashId) return new Set<string>();
-    for (const book of books) {
-      const submission = book.submissions.find((s) => s.id === flashId);
-      if (submission) return new Set(submission.bookingIds);
-    }
-    return new Set<string>();
-  }, [books, flashId]);
-  const flashFound = flashBookingIds.size > 0;
+  const result = useDeskRecords(query, { sort, page, size: PAGE_SIZE, flashId });
+  const isLoading = loadingProp || result.isLoading;
+  const flashFound = result.flashFound;
+  const flashed = (row: DeskRow) => flashFound && row.orderId !== null && row.orderId === flashId;
   useEffect(() => {
     if (isLoading || !searchParams.get("flash")) return;
     // An id that matches no order here (stale bell row, hand-edited link)
@@ -287,42 +134,29 @@ export function OrderRecordsTable({
   }, [isLoading, pathname, searchParams]);
   const flashRowRef = useRef<HTMLTableRowElement | null>(null);
 
-  const rows = useMemo(() => {
-    const all = buildRows(books, isPrivate, step, proposals, currentIc.name);
-    const built = clientId ? all.filter((r) => r.clientId === clientId) : all;
-    if (sort.dir === "none") return built;
-    const sign = sort.dir === "asc" ? 1 : -1;
-    return [...built].sort((a, b) => {
-      const av = sortValue(a, sort.key);
-      const bv = sortValue(b, sort.key);
-      return sign * (av < bv ? -1 : av > bv ? 1 : 0);
-    });
-  }, [books, isPrivate, step, proposals, sort, clientId, currentIc.name]);
-
   // Land on the page holding the order's first row — once, as soon as the rows
   // are there. Adjusted during render rather than in an effect, so the first
   // page never paints first. Paging away afterwards is the IC's own choice.
   const [flashPaged, setFlashPaged] = useState(false);
-  if (!flashPaged && flashBookingIds.size > 0) {
-    const index = rows.findIndex((r) => r.booking && flashBookingIds.has(r.booking.id));
-    if (index >= 0) {
-      setFlashPaged(true);
-      setPage(Math.floor(index / PAGE_SIZE) + 1);
-    }
+  if (!flashPaged && flashFound && result.flashIndex >= 0) {
+    setFlashPaged(true);
+    setPage(Math.floor(result.flashIndex / PAGE_SIZE) + 1);
   }
 
-  const isEmpty = !isLoading && rows.length === 0;
+  const isEmpty = !isLoading && result.total === 0;
   /** A receipt needs its product; one that is gone gets a toast, not a dead click. */
-  const openIfProduct = (book: OrderBook, open: () => void) => {
-    if (findBookableProduct(book.productId)) open();
+  const openIfProduct = (productId: string, open: () => void) => {
+    if (findBookableProduct(productId)) open();
     else notice(t.states.notFoundProduct, "warning");
   };
 
-  const totalPages = pageCount(rows.length, PAGE_SIZE);
+  const totalPages = pageCount(result.total, PAGE_SIZE);
   // Clamped rather than reset: a filter that shortens the list past the current
-  // page should land on the last one, not silently on an empty table.
+  // page should land on the last one, not silently on an empty table. A server
+  // page is asked for again at the clamped number.
   const current = Math.min(page, totalPages);
-  const visible = pageSlice(rows, current, PAGE_SIZE);
+  if (!orderRecordsEndpoint.isMock && !isLoading && current !== page) setPage(current);
+  const visible = result.rows;
 
   // Bring the order's first row into view — once, on arrival.
   const flashLanded = useRef(false);
@@ -331,7 +165,7 @@ export function OrderRecordsTable({
     flashLanded.current = true;
     flashRowRef.current.scrollIntoView({ block: "center", behavior: "smooth" });
   });
-  const firstFlashId = visible.find((r) => r.booking && flashBookingIds.has(r.booking.id))?.id;
+  const firstFlashId = visible.find(flashed)?.id;
 
   return (
     <div className="flex flex-col gap-3">
@@ -380,14 +214,18 @@ export function OrderRecordsTable({
             ) : (
               visible.map((row) => {
                 const profile = getAccountIdentity(row.clientId);
-                const booking = row.booking;
-                const offer = row.offer;
-                const deal = booking ? dealStatus(booking, row.book, t) : null;
+                const { bookingId, offer, deal } = row;
                 // Each kind opens its own receipt — see the module note.
-                const open = booking
-                  ? () => openIfProduct(row.book, () => setOpened({ book: row.book, booking }))
+                const open = bookingId
+                  ? () =>
+                      openIfProduct(row.productId, () =>
+                        setOpened({ productId: row.productId, bookingId }),
+                      )
                   : offer
-                    ? () => openIfProduct(row.book, () => setOpenedOffer({ book: row.book, offer }))
+                    ? () =>
+                        openIfProduct(row.productId, () =>
+                          setOpenedOffer({ productId: row.productId, offer }),
+                        )
                     : undefined;
                 return (
                   <TableRow
@@ -395,9 +233,7 @@ export function OrderRecordsTable({
                     hoverable={Boolean(open)}
                     tabIndex={open ? 0 : undefined}
                     aria-label={
-                      open
-                        ? t.orders.list.openRowAria(row.book.productName, row.clientName)
-                        : undefined
+                      open ? t.orders.list.openRowAria(row.productName, row.clientName) : undefined
                     }
                     onClick={open}
                     onKeyDown={
@@ -416,7 +252,7 @@ export function OrderRecordsTable({
                         open
                           ? "cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none focus-visible:ring-inset active:bg-[var(--bg-default-pressed)]"
                           : "",
-                        booking && flashBookingIds.has(booking.id) ? "row-just-added" : "",
+                        flashed(row) ? "row-just-added" : "",
                       ]
                         .filter(Boolean)
                         .join(" ") || undefined
@@ -442,27 +278,25 @@ export function OrderRecordsTable({
                     <TableCell>
                       <div className="flex min-w-0 flex-col gap-0.5">
                         <p className="type-body-2 truncate !font-semibold text-foreground">
-                          {row.book.productName}
+                          {row.productName}
                         </p>
                         {/* The deal's own fill under the product it belongs to,
                             so a figure about the deal never sits in a column
                             about the record. */}
                         <p className="type-caption truncate text-muted-foreground tabular-nums">
-                          {row.book.productType} · {fillLine(row.book, mode, t)}
+                          {row.productLine}
                         </p>
                       </div>
                     </TableCell>
 
                     <TableCell className="text-right">
-                      {booking ? (
+                      {row.amount !== null ? (
                         <span
                           className={`type-body-2 !font-semibold whitespace-nowrap tabular-nums ${
-                            booking.status === "cancelled"
-                              ? "text-muted-foreground line-through"
-                              : "text-foreground"
+                            row.struck ? "text-muted-foreground line-through" : "text-foreground"
                           }`}
                         >
-                          {formatOrderAmount(booking.amount, row.book.currency)}
+                          {row.amount}
                         </span>
                       ) : (
                         // Nothing has been committed, and a figure here would be
@@ -499,7 +333,7 @@ export function OrderRecordsTable({
       {!isLoading && !isEmpty && (
         <div className="flex items-center justify-between gap-3">
           <span className="type-body-2 text-muted-foreground">
-            {t.orders.list.totalRows(rows.length)}
+            {t.orders.list.totalRows(result.total)}
           </span>
           {totalPages > 1 && (
             <Pagination totalPages={totalPages} currentPage={current} onPageChange={setPage} />
@@ -507,25 +341,18 @@ export function OrderRecordsTable({
         </div>
       )}
 
-      {/* Rendered whether or not one is open, so it can animate out. */}
-      {openedProduct && live && (
-        <BookingDetailModal
-          booking={live.booking}
-          book={live.book}
-          product={openedProduct}
-          checks={checksAtBooking(live.booking, readiness.get(live.booking.clientId)?.items ?? [])}
-          deal={dealStatus(live.booking, live.book, t)}
-          payment={paymentStatus(live.booking, live.book, t)}
-          email={emailStatus(live.booking, live.book, t)}
+      {opened && (
+        <BookingReceipt
+          productId={opened.productId}
+          bookingId={opened.bookingId}
           onClose={() => setOpened(null)}
           onNotice={notice}
         />
       )}
-      {offerProduct && openedOffer && (
-        <ProposalDetailModal
-          proposal={openedOffer.offer}
-          book={openedOffer.book}
-          product={offerProduct}
+      {openedOffer && (
+        <OfferReceipt
+          productId={openedOffer.productId}
+          offer={openedOffer.offer}
           onClose={() => setOpenedOffer(null)}
         />
       )}

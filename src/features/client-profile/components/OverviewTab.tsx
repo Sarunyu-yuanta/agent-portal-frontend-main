@@ -23,9 +23,11 @@ import { useDayItemModals } from "@/features/calendar/hooks/use-day-item-modals"
 import { CurrentAllocationSection, TopHoldingsSection } from "./ClientSections";
 import type { HoldingsSortKey } from "@/features/client-profile/lib/client-detail-data";
 import { useT } from "@/i18n/I18nProvider";
-import type { ClientDetail } from "@/types/client";
+import type { ClientOverview } from "@/features/clients/api/clients.api";
+import type { ClientActivity } from "@/types/client";
 import type { SortDir } from "@/types/table";
 import { useClients } from "@/features/clients/hooks/use-clients";
+import { useMonthFeed } from "@/features/calendar/hooks/use-month-feed";
 
 /** How far out the Reminders card looks — past this, a reminder only shows
  *  up once you open the full Reminders tab. */
@@ -41,7 +43,7 @@ const REMINDER_WINDOW_DAYS = 15;
 const RECENT_ACTIVITY_PREVIEW = 4;
 
 /** The dot-and-line activity list, shared by the card and its "see all" modal. */
-function ActivityTimeline({ items }: { items: ClientDetail["recentActivity"] }) {
+function ActivityTimeline({ items }: { items: ClientActivity[] }) {
   return (
     <div className="flex flex-col">
       {items.map((item, i) => (
@@ -63,7 +65,8 @@ function ActivityTimeline({ items }: { items: ClientDetail["recentActivity"] }) 
 
 export function OverviewTab({
   clientId,
-  detail,
+  overview,
+  onRetry,
   holdingsSortKey,
   holdingsSortDir,
   onSort,
@@ -71,8 +74,9 @@ export function OverviewTab({
   onViewReminders,
 }: {
   clientId: string;
-  /** `undefined` when the client has no detail record; sections show empty states. */
-  detail: ClientDetail | undefined;
+  /** A `null` section could not be loaded — its card shows an error with `onRetry`. */
+  overview: ClientOverview;
+  onRetry: () => void;
   holdingsSortKey: HoldingsSortKey;
   holdingsSortDir: SortDir;
   onSort: (key: "value" | "pnlPct" | "pct", dir: SortDir) => void;
@@ -87,23 +91,16 @@ export function OverviewTab({
    *  cannot be clicked, so there is nothing to write back. */
   const { rows: clientNbaRows } = useNbaRows(clientId);
 
-  // `assetSummary.allocationSlices` only exists in the mock data for one
-  // client — everyone else has it as `undefined`, and the old `?? []`
-  // fallback rendered a chart with nothing in it rather than an actual
-  // fallback. `allocationData` is a required field every client's record
-  // does carry, so that's what a missing `allocationSlices` falls back to.
-  const allocationSlices =
-    detail?.assetSummary?.allocationSlices ??
-    (detail?.allocationData ?? []).map((s) => ({ label: s.name, percent: s.value }));
-
+  const { allocationSlices } = overview;
   const [activityModalOpen, setActivityModalOpen] = useState(false);
-  const topHoldings = detail?.topHoldings ?? [];
-  const recentActivity = detail?.recentActivity ?? [];
+  const topHoldings = overview.topHoldings ?? [];
+  const recentActivity = overview.recentActivity ?? [];
 
   // `todayKey` rather than the `Date`: a fresh object every render would make
   // the memo useless, and only the day is what either source is measured
   // against. Same trick `ClientRemindersTab` uses.
   const todayKey = todayDateKey();
+  const { data: monthFeed } = useMonthFeed(new Date(todayKey));
 
   // Sourced from `groupDayItems`, not `notes` directly — the client's own
   // notes aren't the only thing with a date attached. A dividend ex-date the
@@ -112,7 +109,7 @@ export function OverviewTab({
   // card even though the full Reminders tab already shows them.
   const upcomingReminders = useMemo(() => {
     const today = new Date(todayKey);
-    const map = groupDayItems(notes, today, t, clientId);
+    const map = groupDayItems(notes, monthFeed, t, clientId);
     const items: { item: DayItem; day: Date; daysUntil: number }[] = [];
     for (const [key, dayItems] of map) {
       const day = dayFromKey(key);
@@ -127,7 +124,7 @@ export function OverviewTab({
     }
     items.sort((a, b) => a.day.getTime() - b.day.getTime());
     return items.slice(0, 3);
-  }, [notes, clientId, todayKey, t]);
+  }, [notes, monthFeed, clientId, todayKey, t]);
 
   // Opens the reminder's own note in place — see `useDayItemModals` — rather
   // than only handing off to the Reminders tab, which is all `onViewReminders`
@@ -170,7 +167,15 @@ export function OverviewTab({
           <Card variant="default">
             <div className="flex flex-col gap-4">
               <h6 className="type-h6 text-foreground">{t.client.overview.currentAllocation}</h6>
-              <CurrentAllocationSection slices={allocationSlices} />
+              {allocationSlices === null ? (
+                <ErrorState
+                  size="compact"
+                  title={t.client.overview.allocationLoadError}
+                  onRetry={onRetry}
+                />
+              ) : (
+                <CurrentAllocationSection slices={allocationSlices} />
+              )}
             </div>
           </Card>
 
@@ -185,12 +190,20 @@ export function OverviewTab({
                   </Button>
                 )}
               </div>
-              <TopHoldingsSection
-                holdings={topHoldings}
-                sortKey={holdingsSortKey}
-                sortDir={holdingsSortDir}
-                onSort={onSort}
-              />
+              {overview.topHoldings === null ? (
+                <ErrorState
+                  size="compact"
+                  title={t.client.overview.holdingsLoadError}
+                  onRetry={onRetry}
+                />
+              ) : (
+                <TopHoldingsSection
+                  holdings={topHoldings}
+                  sortKey={holdingsSortKey}
+                  sortDir={holdingsSortDir}
+                  onSort={onSort}
+                />
+              )}
             </div>
           </Card>
         </div>
@@ -262,7 +275,13 @@ export function OverviewTab({
                   </Button>
                 )}
               </div>
-              {recentActivity.length === 0 ? (
+              {overview.recentActivity === null ? (
+                <ErrorState
+                  size="compact"
+                  title={t.client.overview.activityLoadError}
+                  onRetry={onRetry}
+                />
+              ) : recentActivity.length === 0 ? (
                 <EmptyState
                   size="compact"
                   icon={

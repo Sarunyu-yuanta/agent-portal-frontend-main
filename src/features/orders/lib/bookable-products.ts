@@ -5,7 +5,7 @@
  * Four desks, in two booking modes (see {@link BookingMode}):
  *
  * - **basket** — Global Structured (`/product-catalog/product/:id`) and Thai
- *   Structured (`/product-catalog/thai-structured/:theme`). Bookings fill a
+ *   Structured (`/product-catalog/thai-structured/:productId`). Bookings fill a
  *   notional target and go downstream as one order; the product is then done.
  * - **quota** — Fixed Income (`fi-`) and Global Bond (`gb-`). Each booking is
  *   sent as its own order straight away; the product closes when its issue
@@ -31,7 +31,6 @@ import {
 } from "@/features/catalog/structured-product/lib/structured-product-data";
 import {
   THAI_STRUCTURED_PRODUCTS,
-  thaiBookableId,
   toBookableProduct,
 } from "@/features/catalog/structured-product/lib/thai-structured-data";
 import {
@@ -44,7 +43,7 @@ import {
   getBookableGlobalBond,
   globalBondIssuerIdForBookable,
 } from "@/features/catalog/global-bond/lib/global-bond-data";
-import { ROUTES } from "@/lib/routes";
+import { ROUTES, thaiStructuredPath } from "@/lib/routes";
 
 /**
  * What the order machinery needs of a product: a name, a currency, a minimum
@@ -70,7 +69,7 @@ const ORDER_TAB_BY_DESK: Record<Desk, string> = {
 // dictionary stands in: the fields it touches (the tenor's "N เดือน") are what
 // the Thai desk's feed sends, and the API will send them localized.
 const THAI_BY_ID = new Map<string, StructuredProduct>(
-  THAI_STRUCTURED_PRODUCTS.map((p) => [thaiBookableId(p.theme), toBookableProduct(p, th)]),
+  THAI_STRUCTURED_PRODUCTS.map((p) => [p.productId, toBookableProduct(p, th)]),
 );
 
 /**
@@ -156,11 +155,8 @@ export function catalogHrefFor(product: BookableProduct): string {
     return issuerId ? `/product-catalog/global-bond/${issuerId}` : ROUTES.productCatalog;
   }
   if (product.id.startsWith("thai-")) {
-    const theme = THAI_STRUCTURED_PRODUCTS.find(
-      (p) => thaiBookableId(p.theme) === product.id,
-    )?.theme;
-    return theme
-      ? `/product-catalog/thai-structured/${encodeURIComponent(theme)}`
+    return THAI_STRUCTURED_PRODUCTS.some((p) => p.productId === product.id)
+      ? thaiStructuredPath(product.id)
       : ROUTES.productCatalog;
   }
   return `/product-catalog/product/${encodeURIComponent(product.id)}`;
@@ -174,18 +170,6 @@ export function deskLabelFor(product: BookableProduct): Desk {
 /** The Order Management tab a product's desk is listed under. */
 export function ordersListHref(productId: string): string {
   return `/orders?tab=${ORDER_TAB_BY_DESK[deskForId(productId)]}`;
-}
-
-/**
- * One client's orders on one desk — the middle rung between the list and a
- * book. See `orders/client/[clientId]/ClientOrdersDetail`.
- *
- * The tab is carried rather than derived: a client holds products on more than
- * one desk, so there is nothing in the id to read it off, and the page has to
- * know which desk it is showing.
- */
-export function clientOrdersHref(clientId: string, tabId: string): string {
-  return `/orders/client/${encodeURIComponent(clientId)}?tab=${tabId}`;
 }
 
 /*

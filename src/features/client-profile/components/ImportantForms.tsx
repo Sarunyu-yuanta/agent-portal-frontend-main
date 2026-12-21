@@ -12,7 +12,7 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
-import { IMPORTANT_FORMS, type FormStatus } from "@/features/client-profile/lib/client-detail-data";
+import type { FormStatus, ImportantForm } from "@/features/client-profile/lib/client-detail-data";
 import { useToasts } from "@/hooks/use-toasts";
 import { useT } from "@/i18n/I18nProvider";
 import { useAppPathname } from "@/i18n/navigation";
@@ -60,7 +60,7 @@ const FORM_ACTION: Partial<Record<KnownStatus, "complete" | "update">> = {
  * Which form is open lives in `?form=`, like every other opened panel here: the
  * back button closes it and a refresh keeps it open.
  */
-export function ImportantForms() {
+export function ImportantForms({ forms }: { forms: ImportantForm[] }) {
   const t = useT();
   const k = t.client.kyc;
   const pathname = useAppPathname();
@@ -69,7 +69,7 @@ export function ImportantForms() {
 
   const openId = searchParams.get(FORM_PARAM);
   // An id that names no form is treated as nothing open.
-  const open = IMPORTANT_FORMS.find((f) => f.id === openId) ?? null;
+  const open = forms.find((f) => f.id === openId) ?? null;
   const setOpen = (id: string | null) =>
     setQueryState(withQuery(pathname, searchParams, { [FORM_PARAM]: id }), id ? "push" : "replace");
 
@@ -80,7 +80,7 @@ export function ImportantForms() {
           <p className="type-subtitle-2 font-bold text-foreground">{k.importantForms}</p>
         </div>
         <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 md:p-4">
-          {IMPORTANT_FORMS.map(({ id, updatedAt, status }) => {
+          {forms.map(({ id, updatedAt, status }) => {
             const meta = status
               ? { ...FORM_STATUS_META[status], label: k.formStatus[status] }
               : null;
@@ -162,7 +162,7 @@ function FormDetail({
   form,
   onAction,
 }: {
-  form: (typeof IMPORTANT_FORMS)[number];
+  form: ImportantForm;
   onAction: (label: string) => void;
 }) {
   const t = useT();

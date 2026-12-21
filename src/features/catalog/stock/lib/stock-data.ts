@@ -27,6 +27,9 @@ export function seededSeries(seed: string, points: number, trend: Trend): number
 }
 
 export type MarketIndex = {
+  /** The index page's route slug, when the backend names it (`index-th-set`).
+   *  Absent in the fixture, whose slug is built from `code` (`marketIndexHref`). */
+  id?: string;
   code: string;
   /** Figma: 20×20 circular index logo (node 22907:31997, "circle"). Every
    *  board uses the same placeholder mark today — swap per-code once real
@@ -141,6 +144,8 @@ export type StockRow = {
   trend: Trend;
   featured?: boolean;
   logo?: string;
+  /** Quote currency, when the feed names it per row; else the board's. */
+  currency?: string;
   series: number[];
 };
 
@@ -389,8 +394,14 @@ export const STOCK_CROSS_SELL_DETAIL: Record<StockCrossSellKind, StockCrossSellD
   },
 };
 
+/** How an http-mode index / sector page reads further members — absent in mock mode. */
+export type MemberSource = { kind: "index" | "sector"; id: string; nextCursor: string | null };
+
 export type SectorRow = {
   id: string;
+  /** The sector page's route slug, when the backend names it; else built from
+   *  `id` (`industrySectorHref`). */
+  slug?: string;
   name: string;
   changeAmount: string;
   changePercent: string;
@@ -545,7 +556,7 @@ export type HeatmapLayout = "treemap-8" | "treemap-us";
  *  see `industrySectorHref` in `stock-industry-sector-data.ts`. */
 export type IndustrySectorMarket = "th" | "us";
 
-const US_LOGOS: Record<string, string> = {
+export const US_LOGOS: Record<string, string> = {
   AAPL: "/products/stock/logos/aapl.svg",
   TSLA: "/products/stock/logos/tsla.svg",
   MSFT: "/products/stock/logos/msft.svg",
@@ -843,13 +854,20 @@ export const US_GLOBAL_SERVICES: ServiceCard[] = [
 ];
 
 export type MarketCatalog = {
+  /** Session tag above the index cards. */
+  status: MarketStatusValue;
   indices: MarketIndex[];
   indicesUpdatedAt: string;
+  /** "Latest update" of the recommendation, cross-sell and sector cards. */
+  updatedAt: string;
   currency: string;
   topGain: StockRow[];
   topLoss: StockRow[];
   topPick: StockRow[];
   crossSell: "dr-etf" | "etf-gain-loss";
+  /** Thai board's DR and ETF cards (`crossSell: "dr-etf"`). */
+  drs: CrossSellRow[];
+  etfs: CrossSellRow[];
   etfGain: CrossSellRow[];
   etfLoss: CrossSellRow[];
   /** Exchange a quote from this board is listed on, and its mark — the badge
@@ -867,13 +885,17 @@ export type MarketCatalog = {
 };
 
 const THAI_CATALOG: MarketCatalog = {
+  status: MARKET_STATUS,
   indices: MARKET_INDICES,
   indicesUpdatedAt: MARKET_LATEST_UPDATE,
+  updatedAt: MARKET_LATEST_UPDATE,
   currency: "THB",
   topGain: STOCK_TOP_GAIN,
   topLoss: STOCK_TOP_LOSS,
   topPick: STOCK_TOP_PICK,
   crossSell: "dr-etf",
+  drs: STOCK_DR_ROWS,
+  etfs: STOCK_ETF_ROWS,
   etfGain: STOCK_ETF_ROWS,
   etfLoss: STOCK_ETF_ROWS,
   exchange: "SET",
@@ -887,13 +909,18 @@ const THAI_CATALOG: MarketCatalog = {
 };
 
 const US_CATALOG: MarketCatalog = {
+  status: MARKET_STATUS,
   indices: US_MARKET_INDICES,
   indicesUpdatedAt: "29 Apr 2025 - 16:00",
+  // The US board's recommendation/sector cards print the Thai feed's stamp.
+  updatedAt: MARKET_LATEST_UPDATE,
   currency: "USD",
   topGain: US_STOCK_TOP_GAIN,
   topLoss: US_STOCK_TOP_LOSS,
   topPick: US_STOCK_TOP_PICK,
   crossSell: "etf-gain-loss",
+  drs: [],
+  etfs: [],
   etfGain: US_ETF_TOP_GAIN,
   etfLoss: US_ETF_TOP_LOSS,
   // Every US name this catalog ships (AAPL/TSLA/MSFT/GOOGL/AMZN) is Nasdaq-

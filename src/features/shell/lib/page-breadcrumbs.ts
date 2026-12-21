@@ -16,11 +16,8 @@ import {
   type NavSectionKey,
 } from "./nav-memory";
 import { findProductById } from "@/features/catalog/structured-product/lib/structured-product-data";
-import { TOP_IDEA_THEMES, type TopIdeaSector } from "@/features/catalog/top-idea/lib/top-idea-data";
-import {
-  getInvestmentSolution,
-  type InvestmentSolutionId,
-} from "@/features/catalog/robo-advisory/lib/investment-solution-data";
+import { findTopIdea, topIdeaIdFor } from "@/features/catalog/top-idea/lib/top-idea-data";
+import { getInvestmentSolution } from "@/features/catalog/robo-advisory/lib/investment-solution-data";
 import {
   getFixedIncomeBond,
   resolveFixedIncomeCompany,
@@ -32,7 +29,10 @@ import {
   MUTUAL_FUND_CATEGORIES,
   normalizeMutualFundCategoryId,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
-import { getThaiStructuredProduct } from "@/features/catalog/structured-product/lib/thai-structured-data";
+import {
+  findThaiStructuredByTheme,
+  getThaiStructuredProduct,
+} from "@/features/catalog/structured-product/lib/thai-structured-data";
 import { getIndustrySectorPage } from "@/features/catalog/stock/lib/stock-industry-sector-data";
 import { getMarketIndexPage } from "@/features/catalog/stock/lib/stock-index-data";
 import { getStockProductDetail } from "@/features/catalog/stock/lib/stock-product-detail-data";
@@ -331,13 +331,14 @@ function catalogLabel(pathname: string, t: Dictionary): string | null {
     return t.shell.breadcrumb.allStructuredProducts;
   }
 
-  const sector = segment(TOP_IDEA);
-  if (sector) return TOP_IDEA_THEMES[sector as TopIdeaSector] ?? sector;
+  const ideaId = segment(TOP_IDEA);
+  // A sector-named link from before the id resolves too, as the route does.
+  if (ideaId) return (findTopIdea(ideaId) ?? findTopIdea(topIdeaIdFor(ideaId)))?.theme ?? ideaId;
   if (pathname === "/product-catalog/top-idea") return t.shell.breadcrumb.topIdea;
 
   const solutionId = segment(SOLUTION);
   if (solutionId) {
-    const solution = getInvestmentSolution(solutionId as InvestmentSolutionId);
+    const solution = getInvestmentSolution(solutionId);
     return solution?.name ?? fallback.investmentSolution;
   }
 
@@ -353,11 +354,13 @@ function catalogLabel(pathname: string, t: Dictionary): string | null {
   if (issuerId) return getGlobalBondIssuer(issuerId)?.title ?? fallback.globalBond;
   if (pathname === "/product-catalog/global-bond") return t.shell.breadcrumb.allOverseasBonds;
 
-  const theme = segment(THAI);
-  if (theme) {
-    const product = getThaiStructuredProduct(theme);
+  const thaiId = segment(THAI);
+  if (thaiId) {
+    const product = getThaiStructuredProduct(thaiId) ?? findThaiStructuredByTheme(thaiId);
     // Matches the detail page's own heading, which names the underlyings.
-    return product ? [product.bbg1, product.bbg2, product.bbg3].filter(Boolean).join(" - ") : theme;
+    return product
+      ? [product.bbg1, product.bbg2, product.bbg3].filter(Boolean).join(" - ")
+      : thaiId;
   }
 
   const performersCategory = segment(MUTUAL_FUND_TOP_PERFORMERS);

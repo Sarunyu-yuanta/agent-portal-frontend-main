@@ -17,7 +17,7 @@
 
 import { ORDER_SEARCH_BOX } from "@/features/orders/components/orders-toolbar";
 import { OrdersPanelSkeleton } from "./OrdersPanelSkeleton";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAppPathname } from "@/i18n/navigation";
 import { FunnelSimpleIcon, ReceiptIcon } from "@phosphor-icons/react";
@@ -36,7 +36,6 @@ import {
 } from "@sarunyu/system-one";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
-import { useOrders } from "@/features/orders/store/orders-context";
 import { FadeIn } from "@/components/ui/fade-in";
 import { TableRowsSkeleton } from "@/components/ui/skeleton";
 import { usePrivacy } from "@/features/shell/store/privacy-context";
@@ -45,9 +44,8 @@ import { setQueryState, withQuery } from "@/lib/query-state";
 import { TRANSACTION_CHANNELS } from "@/features/orders/lib/transaction-channels";
 import { PAGE_SIZE_OPTIONS } from "@/lib/constants";
 import { formatLogTime } from "@/features/orders/lib/order-book";
-import { isOfferedAsset, offeredSymbol } from "@/features/orders/lib/offered-products";
+import { isOfferedAsset } from "@/features/orders/lib/offered-products";
 import { CreateOrderButton } from "./CreateOrderButton";
-import { PROPOSAL_CHANNEL_META } from "./proposal-channels";
 import { PROPOSAL_VARIANT } from "./ProposalChip";
 import { FilterGroup } from "./FilterGroup";
 import { TransactionDetailModal } from "./TransactionDetailModal";
@@ -58,66 +56,17 @@ import {
   formatPrice,
   formatQuantity,
 } from "@/features/orders/lib/transaction-display";
-import { useTransactions } from "@/features/orders/hooks/use-transactions";
 import { useT } from "@/i18n/I18nProvider";
 import { useLocale } from "@/i18n/I18nProvider";
-import type { ProposalLog } from "@/types/order";
-import type {
-  ClientTransaction,
-  TransactionAsset,
-  TransactionSide,
-  TransactionStatus,
-} from "@/types/transaction";
-import { pageCount, pageSlice } from "@/lib/pagination";
+import type { ClientTransaction, TransactionAsset, TransactionSide } from "@/types/transaction";
+import { pageCount } from "@/lib/pagination";
+import { useTransactionCount, useTransactionRecords } from "@/features/orders/hooks/use-records";
+import type { TxRow, TxStatusFilter } from "@/features/orders/lib/record-rows";
 
 const COLUMNS = 9;
 
-/** The chip row: a trade's status, or "proposed" for a Proposal sent. */
-type StatusFilter = TransactionStatus | "proposed";
-
-/** One line of the table — a client's trade, or a Proposal the IC sent. */
-type Row =
-  | { kind: "trade"; id: string; at: string; trade: ClientTransaction }
-  | {
-      kind: "proposal";
-      id: string;
-      at: string;
-      proposal: ProposalLog;
-      symbol: string;
-      name: string;
-      /** The channels it went down, as labels — what ช่องทาง shows and matches. */
-      channels: string[];
-    };
-
-type Criteria = {
-  status: StatusFilter | null;
-  side: TransactionSide | null;
-  channel: string | null;
-  query: string;
-};
-
-function matches(row: Row, c: Criteria, isPrivate: boolean): boolean {
-  if (row.kind === "trade") {
-    const t = row.trade;
-    if (c.status === "proposed") return false;
-    if (c.status && t.status !== c.status) return false;
-    if (c.side && t.side !== c.side) return false;
-    if (c.channel && t.channel !== c.channel) return false;
-    if (!c.query) return true;
-    return [t.symbol, t.name, t.clientId, maskName(t.clientName, isPrivate)].some((text) =>
-      text.toLowerCase().includes(c.query),
-    );
-  }
-  // A Proposal has no side and no fill: any trade-only filter rules it out.
-  if (c.status && c.status !== "proposed") return false;
-  if (c.side) return false;
-  if (c.channel && !row.channels.includes(c.channel)) return false;
-  if (!c.query) return true;
-  const p = row.proposal;
-  return [row.symbol, row.name, p.clientId, maskName(p.clientName, isPrivate)].some((text) =>
-    text.toLowerCase().includes(c.query),
-  );
-}
+type StatusFilter = TxStatusFilter;
+type Row = TxRow;
 
 /**
  * @param clientId One client's trades and Proposals only — the client
@@ -133,8 +82,6 @@ export function TransactionsPanel({
   const dict = useT();
   const pathname = useAppPathname();
   const searchParams = useSearchParams();
-  const { data: trades, isLoading } = useTransactions(asset);
-  const { proposals } = useOrders();
   const { isPrivate } = usePrivacy();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -142,7 +89,7 @@ export function TransactionsPanel({
   // Which row's detail is open. Local, like the booking detail on a product's
   // own tab — the URL carries where the IC *is*, and a trade they opened to
   // read is not somewhere they navigated to.
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [open, setOpen] = useState<ClientTransaction | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [draft, setDraft] = useState<{ side: TransactionSide | null; channel: string | null }>({
     side: null,
@@ -173,52 +120,25 @@ export function TransactionsPanel({
     setQueryState(withQuery(pathname, searchParams, next), "replace");
   };
 
-  /** Trades and this asset's Proposals, newest first. */
-  const rows = useMemo<Row[]>(() => {
-    // A Proposal names only its symbol; the product's name comes off any
-    // trade in it, and is left blank for one nobody has traded.
-    const nameOf = new Map(trades.map((t: ClientTransaction) => [t.symbol, t.name]));
-    const offers: Row[] = proposals.flatMap((p) => {
-      const symbol = offeredSymbol(asset, p.productId);
-      if (!symbol) return [];
-      return [
-        {
-          kind: "proposal" as const,
-          id: p.id,
-          at: p.sentAt,
-          proposal: p,
-          symbol,
-          name: nameOf.get(symbol) ?? "",
-          channels: p.channels.map((c) => PROPOSAL_CHANNEL_META[c].label),
-        },
-      ];
-    });
-    const traded: Row[] = trades.map((t: ClientTransaction) => ({
-      kind: "trade" as const,
-      id: t.id,
-      at: t.at,
-      trade: t,
-    }));
-    const all = [...offers, ...traded];
-    const theirs = clientId
-      ? all.filter(
-          (r) => (r.kind === "trade" ? r.trade.clientId : r.proposal.clientId) === clientId,
-        )
-      : all;
-    return theirs.sort((a, b) => b.at.localeCompare(a.at));
-  }, [trades, proposals, asset, clientId]);
-
   const query = search.trim().toLowerCase();
-  const visible = rows.filter((r) => matches(r, { status, side, channel, query }, isPrivate));
+  const {
+    rows: paged,
+    total,
+    isLoading,
+    hasAny,
+  } = useTransactionRecords(asset, clientId, { status, side, channel, query }, page, pageSize);
   const clearFilters = () => {
     setSearch("");
     setParams({ status: null, side: null, channel: null });
   };
 
   /** How many the dialog's draft would leave — its primary action says so. */
-  const previewed = rows.filter((r) =>
-    matches(r, { status, side: draft.side, channel: draft.channel, query }, isPrivate),
-  ).length;
+  const previewed = useTransactionCount(
+    asset,
+    clientId,
+    { status, side: draft.side, channel: draft.channel, query },
+    filterOpen,
+  );
   const activeFilters = (side ? 1 : 0) + (channel ? 1 : 0);
 
   const openFilters = () => {
@@ -227,12 +147,8 @@ export function TransactionsPanel({
     setFilterOpen(true);
   };
 
-  const totalPages = pageCount(visible.length, pageSize);
+  const totalPages = pageCount(total, pageSize);
   const safePage = Math.min(page, totalPages);
-  const paged = pageSlice(visible, safePage, pageSize);
-  // Looked up in the unfiltered rows: a chip clicked behind the open modal
-  // must not blank out the trade being read.
-  const open = trades.find((t: ClientTransaction) => t.id === openId) ?? null;
 
   if (isLoading) return <OrdersPanelSkeleton />;
 
@@ -340,8 +256,8 @@ export function TransactionsPanel({
         </div>
       </ResponsiveDialog>
 
-      {!isLoading && visible.length === 0 ? (
-        rows.length === 0 ? (
+      {!isLoading && total === 0 ? (
+        !hasAny ? (
           <EmptyState
             icon={<ReceiptIcon size={40} className="text-[var(--text-default-placeholder)]" />}
             title={dict.orders.list.emptyTitle}
@@ -402,7 +318,7 @@ export function TransactionsPanel({
                         trade={row.trade}
                         asset={asset}
                         isPrivate={isPrivate}
-                        onOpen={() => setOpenId(row.trade.id)}
+                        onOpen={() => setOpen(row.trade)}
                       />
                     ),
                   )
@@ -437,8 +353,8 @@ export function TransactionsPanel({
                   {dict.products.pagination.showing(
                     {
                       from: (safePage - 1) * pageSize + 1,
-                      to: Math.min(safePage * pageSize, visible.length),
-                      total: visible.length,
+                      to: Math.min(safePage * pageSize, total),
+                      total,
                     },
                     (n) => (
                       <span className="font-medium text-foreground">{n}</span>
@@ -453,7 +369,7 @@ export function TransactionsPanel({
       )}
 
       {/* Rendered whether or not one is open, so the modal can animate out. */}
-      <TransactionDetailModal transaction={open} onClose={() => setOpenId(null)} />
+      <TransactionDetailModal transaction={open} onClose={() => setOpen(null)} />
     </div>
   );
 }

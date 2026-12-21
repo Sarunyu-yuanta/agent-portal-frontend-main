@@ -193,4 +193,11 @@ export type RiskAlert = {
   /** `zoneForDays(daysLeft)` — the app's one urgency axis, reused rather than
    *  re-invented. `null` when there is no deadline *or* it is past 15 days. */
   zone: NotificationZone | null;
+  /**
+   * http mode: the IC's last acknowledgement on the backend, written as the
+   * {@link riskAckId} it was given at (`risk:<id>:<severity>:<band>`) — the
+   * row stays hidden while that still matches. Absent in mock mode, where
+   * acknowledgements are a stored preference (`RISK_ACK_IDS_PREF`).
+   */
+  acknowledgedAs?: string | null;
 };

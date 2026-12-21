@@ -7,7 +7,7 @@ export const REQUEST_TIMEOUT_MS = 8_000;
 
 type RequestOptions<T> = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  /** Serialized as JSON. */
+  /** Serialized as JSON — except `FormData`, sent as multipart (the browser sets the boundary). */
   body?: unknown;
   query?: Record<string, string | number | boolean | null | undefined>;
   /** Validates the response; the parsed value is returned. Strongly recommended. */
@@ -29,7 +29,10 @@ export function setAuthHeaderProvider(provider: () => string | null) {
 }
 
 function buildUrl(path: string, query?: RequestOptions<unknown>["query"]): string {
-  const url = new URL(path.replace(/^\//, ""), env.apiBaseUrl.replace(/\/?$/, "/"));
+  // A path-only base (`/api/v1`) is the BFF on this same origin.
+  const origin = globalThis.location?.origin ?? "http://localhost";
+  const base = new URL(env.apiBaseUrl.replace(/\/?$/, "/"), origin);
+  const url = new URL(path.replace(/^\//, ""), base);
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== null && value !== undefined) url.searchParams.set(key, String(value));
   }
@@ -50,6 +53,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions<T> = {})
   const timeout = AbortSignal.timeout(timeoutMs);
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
   const auth = authHeaderProvider();
+  const multipart = body instanceof FormData;
 
   let response: Response;
   try {
@@ -58,11 +62,11 @@ export async function apiFetch<T>(path: string, options: RequestOptions<T> = {})
       signal: combined,
       headers: {
         Accept: "application/json",
-        ...(body !== undefined && { "Content-Type": "application/json" }),
+        ...(body !== undefined && !multipart && { "Content-Type": "application/json" }),
         ...(auth && { Authorization: auth }),
         ...headers,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
     });
   } catch (error) {
     if (timeout.aborted) throw new TimeoutError(path, timeoutMs);

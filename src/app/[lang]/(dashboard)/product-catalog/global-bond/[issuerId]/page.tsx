@@ -22,7 +22,7 @@ export default function GlobalBondDetailPage({
   const t = useT();
   const { issuerId } = use(params);
   const router = useLocalizedRouter();
-  const { data: issuer, isLoading } = useGlobalBondIssuer(decodeURIComponent(issuerId));
+  const { data: page, isLoading } = useGlobalBondIssuer(decodeURIComponent(issuerId));
   // Called unconditionally — the early returns below must not skip a hook.
   const goBack = useSectionBack();
 
@@ -30,13 +30,14 @@ export default function GlobalBondDetailPage({
     return <GlobalBondDetailSkeleton />;
   }
 
-  if (!issuer) {
+  if (!page) {
     return <CatalogNotFound message={t.products.notFound.issuer} onBack={goBack} />;
   }
 
   return (
     <GlobalBondDetail
-      issuer={issuer}
+      issuer={page.issuer}
+      recommended={page.recommended}
       onBack={goBack}
       onIssuerSelect={(id: GlobalBondIssuerId) => router.push(`/product-catalog/global-bond/${id}`)}
     />

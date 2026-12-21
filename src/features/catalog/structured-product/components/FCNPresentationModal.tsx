@@ -5,29 +5,7 @@ import { BottomSheet, Modal, useIsMobile } from "@sarunyu/system-one";
 import { PhoneIcon, WarningIcon } from "@phosphor-icons/react";
 import type { StructuredProduct } from "@/features/catalog/structured-product/lib/structured-product-data";
 import { useT } from "@/i18n/I18nProvider";
-
-const TICKER_INFO: Record<string, { name: string; sector: string }> = {
-  KO: { name: "The Coca-Cola Company", sector: "Consumer Staples" },
-  WMT: { name: "Walmart Inc.", sector: "Consumer Staples" },
-  AAPL: { name: "Apple Inc.", sector: "Information Technology" },
-  AMZN: { name: "Amazon.com Inc.", sector: "Consumer Discretionary" },
-  NFLX: { name: "Netflix Inc.", sector: "Communication Services" },
-  MSFT: { name: "Microsoft Corp.", sector: "Information Technology" },
-  META: { name: "Meta Platforms Inc.", sector: "Communication Services" },
-  NVDA: { name: "NVIDIA Corp.", sector: "Information Technology" },
-  GOOGL: { name: "Alphabet Inc.", sector: "Communication Services" },
-  TSLA: { name: "Tesla Inc.", sector: "Consumer Discretionary" },
-  JPM: { name: "JPMorgan Chase & Co.", sector: "Financials" },
-  BAC: { name: "Bank of America Corp.", sector: "Financials" },
-  V: { name: "Visa Inc.", sector: "Financials" },
-  JNJ: { name: "Johnson & Johnson", sector: "Health Care" },
-  PFE: { name: "Pfizer Inc.", sector: "Health Care" },
-  BABA: { name: "Alibaba Group", sector: "Consumer Discretionary" },
-  TSM: { name: "Taiwan Semiconductor", sector: "Information Technology" },
-  INTC: { name: "Intel Corp.", sector: "Information Technology" },
-  AMD: { name: "Advanced Micro Devices", sector: "Information Technology" },
-  DIS: { name: "The Walt Disney Company", sector: "Communication Services" },
-};
+import { TICKER_INFO } from "@/features/catalog/structured-product/lib/ticker-info";
 
 function parseTickers(underlying: string): string[] {
   return underlying.split(" - ").map((t) => t.trim());

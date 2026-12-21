@@ -22,8 +22,13 @@ import { OFFERED_ASSETS, isOfferedAsset, offeredSymbol } from "./offered-product
 import { PROPOSAL_CHANNEL_META } from "@/features/orders/components/proposal-channels";
 import { STATUS_TAG, formatQuantity } from "./transaction-display";
 import type { Dictionary } from "@/i18n/dictionaries/th";
-import type { Booking, OrderBook, ProposalLog } from "@/types/order";
-import type { ClientTransaction, TransactionAsset, TransactionStatus } from "@/types/transaction";
+import type { OrderBook, ProposalLog } from "@/types/order";
+import type {
+  ClientTransaction,
+  TransactionAsset,
+  TransactionSide,
+  TransactionStatus,
+} from "@/types/transaction";
 
 /** The asset column, and the filter on it — the seven tabs, by their own names. */
 export type AllAsset =
@@ -69,7 +74,7 @@ export type StatusBucket = "proposed" | "processing" | "done" | "cancelled";
 
 export const STATUS_BUCKETS: StatusBucket[] = ["proposed", "processing", "done", "cancelled"];
 
-const TRADE_BUCKET: Record<TransactionStatus, StatusBucket> = {
+export const TRADE_BUCKET: Record<TransactionStatus, StatusBucket> = {
   pending: "processing",
   partial: "processing",
   matched: "done",
@@ -105,13 +110,15 @@ type Base = {
 
 export type AllRow =
   | (Base & { kind: "trade"; trade: ClientTransaction; status: { text: string; variant: string } })
+  // By id, not the book itself: a row from `/orders/records` has no book, and the
+  // receipt reads the live one (`useOrderBook`) either way.
   | (Base & {
       kind: "booking";
-      book: OrderBook;
-      booking: Booking;
+      productId: string;
+      bookingId: string;
       status: { text: string; variant: string };
     })
-  | (Base & { kind: "offer"; book: OrderBook; offer: ProposalLog })
+  | (Base & { kind: "offer"; productId: string; offer: ProposalLog })
   | (Base & { kind: "offered"; proposal: ProposalLog; channels: string[] });
 
 export function buildAllRows(input: {
@@ -136,7 +143,7 @@ export function buildAllRows(input: {
         clientId: t.clientId,
         clientName: t.clientName,
         title: t.symbol,
-        subtitle: `${dict.orders.side[t.side]} ${formatQuantity(asset, t.quantity)} ${dict.orders.quantityUnit[asset]}`,
+        subtitle: tradeSubtitle(t, dict),
         amount: { value: t.amount, currency: t.currency },
         bucket: TRADE_BUCKET[t.status],
         native: t.status,
@@ -161,8 +168,8 @@ export function buildAllRows(input: {
         amount: { value: booking.amount, currency: book.currency },
         bucket: BOOKING_BUCKET[bookingPhase(booking, book)],
         native: bookingPhase(booking, book),
-        book,
-        booking,
+        productId: book.productId,
+        bookingId: booking.id,
         status: dealStatus(booking, book, dict),
       });
     }
@@ -179,7 +186,7 @@ export function buildAllRows(input: {
         amount: null,
         bucket: "proposed",
         native: "offered",
-        book,
+        productId: book.productId,
         offer,
       });
     }
@@ -210,6 +217,47 @@ export function buildAllRows(input: {
   }
 
   return rows.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** A trade's line under its symbol: `ซื้อ 1,200 หุ้น`. */
+export function tradeSubtitle(t: ClientTransaction, dict: Dictionary): string {
+  return `${dict.orders.side[t.side]} ${formatQuantity(t.asset, t.quantity)} ${dict.orders.quantityUnit[t.asset]}`;
+}
+
+/** What "ทั้งหมด" filters on — see `AllOrdersPanel`. */
+export type AllFilters = {
+  clientId?: string;
+  asset: AllAsset | null;
+  /** A chip from {@link statusChipsFor}: a bucket with no asset, a native status with one. */
+  status: string | null;
+  side: TransactionSide | null;
+  /** Lower-cased and trimmed. */
+  query: string;
+  /**
+   * The asset whose chips `status` was picked from, when it differs from
+   * `asset` — the filter dialog previews a new asset under the old chip.
+   */
+  statusAsset?: AllAsset | null;
+};
+
+/** Whether a row passes every filter — names matched as shown (masked in privacy mode). */
+export function matchesAll(
+  r: AllRow,
+  f: AllFilters,
+  isPrivate: boolean,
+  maskName: (name: string, isPrivate: boolean) => string,
+): boolean {
+  return (
+    (!f.clientId || r.clientId === f.clientId) &&
+    matchesStatus(r, f.statusAsset !== undefined ? f.statusAsset : f.asset, f.status) &&
+    (!f.asset || r.asset === f.asset) &&
+    // A side is a trade's alone: picking one leaves out bookings and offers.
+    (!f.side || (r.kind === "trade" && r.trade.side === f.side)) &&
+    (!f.query ||
+      [r.title, r.subtitle, r.clientId, maskName(r.clientName, isPrivate)].some((text) =>
+        text.toLowerCase().includes(f.query),
+      ))
+  );
 }
 
 /**

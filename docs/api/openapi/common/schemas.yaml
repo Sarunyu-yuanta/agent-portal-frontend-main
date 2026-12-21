@@ -13,35 +13,59 @@ Problem:
     type:
       type: string
       format: uri-reference
-      description: URI identifying the problem type. `about:blank` is acceptable.
+      description: |-
+        URI identifying the problem type. `about:blank` is acceptable.
+
+        URI ที่ระบุชนิดของปัญหา ใช้ `about:blank` ได้
       example: https://errors.example.com/auth/invalid-credentials
     title:
       type: string
-      description: Short, human-readable summary of the problem type.
+      description: |-
+        Short, human-readable summary of the problem type.
+
+        สรุปชนิดของปัญหาสั้น ๆ ให้คนอ่าน ถ้อยคำเปลี่ยนได้ ห้ามใช้ตัดสินใจในโค้ด
       example: Invalid credentials
     status:
       type: integer
-      description: The HTTP status code, repeated for convenience.
+      description: |-
+        The HTTP status code, repeated for convenience.
+
+        HTTP status code ซ้ำกับของ response เพื่อความสะดวก
       example: 401
     detail:
       type: string
-      description: Human-readable explanation specific to this occurrence. Never contains PII.
+      description: |-
+        Human-readable explanation specific to this occurrence. Never contains PII.
+
+        คำอธิบายเฉพาะครั้งนี้ให้คนอ่าน ห้ามมี PII หรือ stack trace
       example: Employee ID or password is incorrect.
     instance:
       type: string
-      description: The request path that produced the problem.
+      description: |-
+        The request path that produced the problem.
+
+        path ของ request ที่เกิดปัญหา
       example: /v1/auth/token
     code:
       type: string
-      description: Stable error code from the error catalog in conventions.md (UPPER_SNAKE_CASE).
+      description: |-
+        Stable error code from the error catalog in conventions.md (UPPER_SNAKE_CASE).
+
+        รหัส error ที่คงที่ตาม error catalog ใน conventions.md (UPPER_SNAKE_CASE) ฝั่ง client ตัดสินใจจากค่านี้เท่านั้น
       example: AUTH_INVALID_CREDENTIALS
     requestId:
       type: string
-      description: Echo of `X-Request-Id`, for support tickets and log search.
+      description: |-
+        Echo of `X-Request-Id`, for support tickets and log search.
+
+        ค่า `X-Request-Id` ที่ echo กลับมา ใช้แจ้งปัญหาและค้นหา log
       example: 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
     errors:
       type: array
-      description: Field-level validation issues (400/422 only).
+      description: |-
+        Field-level validation issues (400/422 only).
+
+        รายการ field ที่ไม่ผ่าน validation (เฉพาะ 400/422) เช่น `CLIENT_NOT_READY` บอกข้อที่ไม่ผ่าน
       items:
         $ref: "#/ValidationIssue"
 
@@ -51,13 +75,24 @@ ValidationIssue:
   properties:
     field:
       type: string
-      description: JSON Pointer-ish path of the offending field.
+      description: |-
+        JSON Pointer-ish path of the offending field.
+
+        path ของ field ที่ผิด (คล้าย JSON Pointer) ใช้แสดง error ใต้ช่องนั้นบนฟอร์ม
       example: newPassword
     code:
       type: string
+      description: |-
+        Machine-readable reason for this field (UPPER_SNAKE_CASE, e.g. `REQUIRED`, `TOO_SHORT`).
+
+        เหตุผลที่ field นี้ไม่ผ่านแบบที่โปรแกรมอ่านได้ (UPPER_SNAKE_CASE เช่น `REQUIRED`, `TOO_SHORT`)
       example: TOO_SHORT
     message:
       type: string
+      description: |-
+        Human-readable message for this field. Wording may change; never branch on it.
+
+        ข้อความอธิบายให้คนอ่านของ field นี้ ถ้อยคำเปลี่ยนได้ ห้ามใช้ตัดสินใจในโค้ด
       example: Password must be at least 8 characters.
 
 Money:
@@ -69,10 +104,18 @@ Money:
   properties:
     amount:
       type: string
+      description: |-
+        The amount as a decimal string (never a float), up to 4 decimal places; negative for losses or outflows.
+
+        จำนวนเงินเป็น decimal string (ห้ามใช้ float) ทศนิยมไม่เกิน 4 ตำแหน่ง ติดลบได้เมื่อเป็นขาดทุนหรือเงินออก
       pattern: '^-?\d+(\.\d{1,4})?$'
       example: "450000000.00"
     currency:
       $ref: "#/CurrencyCode"
+      description: |-
+        ISO 4217 currency of `amount` (e.g. THB, USD).
+
+        สกุลเงินของ `amount` ตาม ISO 4217 (เช่น THB, USD)
 
 CurrencyCode:
   type: string
@@ -116,11 +159,17 @@ PageInfo:
   properties:
     nextCursor:
       type: [string, "null"]
-      description: Opaque cursor to pass as `cursor` for the next page.
+      description: |-
+        Opaque cursor to pass as `cursor` for the next page.
+
+        cursor แบบ opaque ส่งเป็น `cursor` เพื่อขอหน้าถัดไป เป็น null เมื่อเป็นหน้าสุดท้าย
       example: eyJpZCI6IjExMDAyMCJ9
     total:
       type: integer
-      description: Total number of matching items, when cheap to compute (optional).
+      description: |-
+        Total number of matching items, when cheap to compute (optional).
+
+        จำนวนรายการทั้งหมดที่ตรงเงื่อนไข ส่งเฉพาะเมื่อคำนวณได้ถูก (ไม่บังคับ)
       example: 128
 
 DocumentKind:
@@ -148,20 +197,38 @@ DocumentRef:
   properties:
     documentId:
       type: string
+      description: |-
+        Id of the file; download its bytes with `GET /v1/documents/{documentId}/content` (BFF: `/api/v1/documents/{documentId}`). A new version of a file always gets a new id.
+
+        รหัสไฟล์ ใช้ดาวน์โหลดผ่าน `GET /v1/documents/{documentId}/content` (BFF: `/api/v1/documents/{documentId}`) ถ้ามีฉบับใหม่จะได้ id ใหม่เสมอ
       example: doc-hv-2026-07
     kind:
       $ref: "#/DocumentKind"
+      description: |-
+        What the file is (House View, research report, factsheet …); the portal turns it into the button / row label.
+
+        ประเภทของไฟล์ (House View, รายงาน Research, factsheet ฯลฯ) หน้าจอแปลงเป็นชื่อปุ่ม/แถวเอง
     fileName:
       type: string
-      description: Name for the saved file (`Content-Disposition`).
+      description: |-
+        Name for the saved file (`Content-Disposition`).
+
+        ชื่อไฟล์ตอนบันทึก (`Content-Disposition`)
       example: House-View-Monthly-2026-07.pdf
     mediaType:
       type: string
+      description: |-
+        MIME type of the file: `application/pdf`, or the XLSX type for subscription forms.
+
+        MIME type ของไฟล์: `application/pdf` หรือ XLSX สำหรับใบจอง (subscription form)
       enum: [application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet]
     sizeBytes:
       type: integer
       minimum: 0
-      description: Shown in the package file list ("1.2 MB").
+      description: |-
+        File size in bytes. Shown in the package file list ("1.2 MB").
+
+        ขนาดไฟล์เป็น byte ใช้แสดงในรายการไฟล์ของชุดเอกสาร ("1.2 MB")
       example: 1258291
 
 CountedPageInfo:
@@ -173,7 +240,14 @@ CountedPageInfo:
   properties:
     nextCursor:
       type: [string, "null"]
-      description: Null on the last page; null on every page of offset-paged lists.
+      description: |-
+        Null on the last page; null on every page of offset-paged lists.
+
+        เป็น null ในหน้าสุดท้าย และเป็น null ทุกหน้าของรายการที่แบ่งหน้าด้วย offset
     total:
       type: integer
+      description: |-
+        Total number of matching items — always present; the screen prints the count or the page numbers from it.
+
+        จำนวนรายการทั้งหมดที่ตรงเงื่อนไข ส่งเสมอ หน้าจอใช้แสดงจำนวนหรือเลขหน้า
       example: 84

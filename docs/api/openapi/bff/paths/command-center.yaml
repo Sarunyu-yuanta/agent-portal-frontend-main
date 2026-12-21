@@ -13,12 +13,18 @@ riskAlerts:
       - $ref: ../../common/parameters.yaml#/XRequestId
       - name: category
         in: query
-        description: Comma-separated `RiskAlertCategory`. The portal filters in the browser today; optional.
+        description: |-
+          Comma-separated `RiskAlertCategory`. The portal filters in the browser today; optional.
+
+          `RiskAlertCategory` คั่นด้วย comma ตอนนี้หน้าจอกรองในเบราว์เซอร์ ไม่บังคับ
         schema:
           type: string
       - name: severity
         in: query
-        description: Comma-separated `RiskSeverity`. Optional.
+        description: |-
+          Comma-separated `RiskSeverity`. Optional.
+
+          `RiskSeverity` คั่นด้วย comma ไม่บังคับ
         schema:
           type: string
     responses:
@@ -48,6 +54,10 @@ riskAlertAcknowledgements:
       - $ref: ../../common/parameters.yaml#/XRequestId
       - name: alertId
         in: path
+        description: |-
+          Id of the risk alert to acknowledge (`RiskAlert.id`).
+
+          รหัสของ risk alert ที่จะ Acknowledge (`RiskAlert.id`)
         required: true
         schema:
           type: string
@@ -92,12 +102,18 @@ callLogs:
       - $ref: ../../common/parameters.yaml#/XRequestId
       - name: clientId
         in: query
-        description: Only this client's calls.
+        description: |-
+          Only this client's calls.
+
+          เฉพาะสายของลูกค้าคนนี้ (ตัวกรองลูกค้าในหน้า Call Log)
         schema:
           type: string
       - name: limit
         in: query
-        description: Page size the IC picked (10 / 25 / 50 / 100).
+        description: |-
+          Page size the IC picked (10 / 25 / 50 / 100).
+
+          ขนาดหน้าที่ IC เลือก (10 / 25 / 50 / 100)
         schema:
           type: integer
           enum:

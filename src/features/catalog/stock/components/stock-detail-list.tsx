@@ -17,6 +17,13 @@ import {
   TrendUpIcon,
 } from "@phosphor-icons/react";
 import { Popover } from "@sarunyu/system-one";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+  fetchMemberPage,
+  type MemberPage,
+  type MemberSort,
+  type MemberSource,
+} from "@/features/catalog/api/markets.api";
 import { StockLargeAssetCard } from "./StockLargeAssetCard";
 import { CATALOG_DETAIL_WIDTH } from "@/features/catalog/components/ProductCatalogTabbedDetailLayout";
 import type { StockRow, Trend } from "@/features/catalog/stock/lib/stock-data";
@@ -234,6 +241,59 @@ function useInfiniteStockRows(
   return { rows, isLoadingMore, sentinelRef };
 }
 
+const SERVER_SORT: Record<SortId, MemberSort> = {
+  all: "symbol",
+  gain: "-changePct",
+  loss: "changePct",
+};
+
+/**
+ * http mode: members come from the backend a page at a time, in the order the
+ * sort asks it for (the dropdown re-reads the list rather than sorting what is
+ * loaded). The page's first members arrive with the page itself, so "All"
+ * starts from them.
+ */
+function useServerStockRows(
+  initial: StockRow[],
+  source: MemberSource | undefined,
+  sort: SortId,
+): { rows: StockRow[]; isLoadingMore: boolean; sentinelRef: RefObject<HTMLDivElement | null> } {
+  const serverSort = SERVER_SORT[sort];
+  const query = useInfiniteQuery({
+    queryKey: ["stock-members", source?.kind, source?.id, serverSort],
+    queryFn: ({ pageParam, signal }) => fetchMemberPage(source!, serverSort, pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last: MemberPage) => last.nextCursor,
+    initialData:
+      source && sort === "all"
+        ? { pages: [{ rows: initial, nextCursor: source.nextCursor }], pageParams: [null] }
+        : undefined,
+    // The list is read as it is scrolled; the page's hero is what polls.
+    staleTime: Infinity,
+    enabled: !!source,
+  });
+  const rows = useMemo(() => query.data?.pages.flatMap((p) => p.rows) ?? [], [query.data]);
+  const isLoadingMore = !!source && (query.isPending || query.isFetchingNextPage);
+  const { hasNextPage, isFetchNextPageError, fetchNextPage } = query;
+
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = sentinelRef.current;
+    // A failed page is not retried by scrolling, or it would loop.
+    if (!el || isLoadingMore || !hasNextPage || isFetchNextPageError) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) void fetchNextPage();
+      },
+      { root: document.querySelector("main") },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fetchNextPage, hasNextPage, isFetchNextPageError, isLoadingMore, rows.length]);
+
+  return { rows, isLoadingMore, sentinelRef };
+}
+
 /**
  * "N Lists" header, sort control, and the instrument grid that pages itself in
  * as the user scrolls — the lower half of every Stock drill-in page.
@@ -242,6 +302,7 @@ export function StockDetailList({
   resetKey,
   initialStocks,
   loadBatch,
+  members,
   totalCount,
   updatedAt,
   onSelect,
@@ -251,26 +312,26 @@ export function StockDetailList({
   resetKey: string;
   initialStocks: StockRow[];
   loadBatch: (offset: number) => StockRow[];
+  /** http mode: where further members come from (the backend sorts them). */
+  members?: MemberSource;
   totalCount: number;
   updatedAt: string;
   onSelect: (row: StockRow) => void;
 }) {
   const t = useT();
-  const { rows, isLoadingMore, sentinelRef } = useInfiniteStockRows(
-    resetKey,
-    initialStocks,
-    loadBatch,
-  );
   const [sort, setSort] = useState<SortId>("all");
+  const fixture = useInfiniteStockRows(resetKey, initialStocks, loadBatch);
+  const server = useServerStockRows(initialStocks, members, sort);
+  const { rows, isLoadingMore, sentinelRef } = members ? server : fixture;
   /** Sorted for display only — `rows` keeps its load order, so paging in the
    *  next batch appends where the feed put it rather than where a sort left off. */
   const sortedStocks = useMemo(() => {
-    if (sort === "all") return rows;
+    if (sort === "all" || members) return rows;
     const direction = sort === "gain" ? -1 : 1;
     return [...rows].sort(
       (a, b) => direction * (percentValue(a.changePercent) - percentValue(b.changePercent)),
     );
-  }, [rows, sort]);
+  }, [rows, sort, members]);
   const isEmpty = rows.length === 0 && !isLoadingMore;
 
   return (

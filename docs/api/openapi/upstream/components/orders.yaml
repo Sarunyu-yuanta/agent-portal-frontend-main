@@ -95,9 +95,17 @@ IcRef:
   properties:
     icId:
       type: string
+      description: |-
+        Id of the IC (or back-office user) who did the action, e.g. `IC-000231`.
+
+        รหัสของ IC (หรือผู้ใช้หลังบ้าน) ที่ทำรายการ เช่น `IC-000231`
       example: IC-000231
     name:
       type: string
+      description: |-
+        Display name of that IC / back-office user, shown next to what they did (booking detail, order, Log).
+
+        ชื่อที่แสดงของ IC / ผู้ใช้หลังบ้านคนนั้น แสดงคู่กับสิ่งที่เขาทำ (รายละเอียดการจอง, คำสั่งซื้อ, Log)
       example: Thanakorn Wattana
 
 OrderBook:
@@ -129,57 +137,139 @@ OrderBook:
   properties:
     productId:
       type: string
+      description: |-
+        Product id of the book (same id as Catalog), e.g. `ko-wmt`, `fi-mqdc482b-0`. Used in `/orders/{productId}`.
+
+        รหัสสินค้าของ book (รหัสเดียวกับ Catalog) ใช้เป็น path ของหน้า `/orders/{productId}`
       example: ko-wmt
     productName:
       type: string
+      description: |-
+        Name shown on the book card — the underlying(s) for structured products or the bond name, e.g. `KO - WMT`.
+
+        ชื่อที่แสดงบนการ์ด book เช่นหุ้นอ้างอิงของ structured product หรือชื่อหุ้นกู้ เช่น `KO - WMT`
       example: KO - WMT
     productType:
       type: string
+      description: |-
+        Product type shown under the name, e.g. `Yield Enhancement` (free text from the product master).
+
+        ประเภทสินค้าที่แสดงใต้ชื่อ เช่น `Yield Enhancement` (ข้อความจาก product master)
       example: Yield Enhancement
     desk:
       $ref: "#/Desk"
+      description: |-
+        The desk that sells the product; it decides the booking mode (structured desks = BASKET, bond desks = QUOTA) and the Order Management tab it appears in.
+
+        โต๊ะที่ขายสินค้านี้ เป็นตัวกำหนดแบบการจอง (โต๊ะ Structured = BASKET, โต๊ะ Bond = QUOTA) และแท็บใน Order Management ที่สินค้าไปอยู่
     mode:
       $ref: "#/BookingMode"
+      description: |-
+        How bookings become orders: BASKET = bookings collect until the target, then the back office sends one order; QUOTA = each booking is its own order, sent at once, until the quota runs out.
+
+        วิธีที่การจองกลายเป็นคำสั่งซื้อ: BASKET = รวมการจองจนครบเป้าแล้วหลังบ้านส่งเป็นคำสั่งเดียว · QUOTA = การจองแต่ละรายการเป็นคำสั่งซื้อของตัวเอง ส่งทันทีจนกว่าโควตาจะหมด
     currency:
       $ref: "../../common/schemas.yaml#/CurrencyCode"
+      description: |-
+        ISO 4217 currency of the product; every amount on this book is in it (USD for global desks, THB for Thai desks).
+
+        สกุลเงินของสินค้า (ISO 4217) ยอดทุกตัวของ book นี้เป็นสกุลนี้ (โต๊ะ Global เป็น USD โต๊ะไทยเป็น THB)
     logoUrls:
       type: array
-      description: Underlying / issuer logos shown on the book card.
+      description: |-
+        Underlying / issuer logos shown on the book card. Omitted when there are none (the BFF sends an empty list).
+
+        โลโก้ของหุ้นอ้างอิง / ผู้ออก ที่แสดงบนการ์ด book · ไม่มีก็ไม่ส่ง (BFF ส่งเป็น array ว่าง)
       items:
         type: string
         format: uri-reference
     target:
       $ref: "../../common/schemas.yaml#/Money"
-      description: BASKET = notional the basket must reach; QUOTA = the quota allotted.
+      description: |-
+        BASKET = notional the basket must reach; QUOTA = the quota allotted. In the product's currency. A basket may be over-booked; a quota may not.
+
+        BASKET = notional ที่ basket ต้องจองให้ครบ (จองเกินได้) · QUOTA = โควตาที่ได้รับ (จองเกินไม่ได้) เป็นสกุลของสินค้า
     minTicket:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Minimum amount per booking, in the product's currency. The booking form and the backend reject less (`422 BELOW_MIN_TICKET`). Source of the terms — Q-OR-18.
+
+        ยอดขั้นต่ำต่อการจองหนึ่งรายการ เป็นสกุลของสินค้า ต่ำกว่านี้ฟอร์มจองและ Backend ไม่รับ (`422 BELOW_MIN_TICKET`) ที่มาของเงื่อนไขดู Q-OR-18
     myBooked:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        The signed-in IC's bookings that count toward the book now — BASKET: BOOKED in the open round (not yet carried by an order); QUOTA: BOOKED and the order not REJECTED.
+
+        ยอดจองของ IC ที่ login ที่ยังนับเข้า book ตอนนี้ — BASKET: การจอง BOOKED ในรอบที่เปิดอยู่ (ยังไม่อยู่ในคำสั่งซื้อ) · QUOTA: BOOKED และคำสั่งซื้อไม่ถูก REJECTED
     otherIcsBooked:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        The same figure as `myBooked` for every other IC together — one aggregate, no names or clients (Q-OR-12). Shown as one line in Deal Progress.
+
+        ยอดแบบเดียวกับ `myBooked` ของ IC อื่นทั้งหมดรวมกัน เป็นตัวเลขรวมเดียว ไม่มีชื่อ IC หรือลูกค้า (Q-OR-12) แสดงเป็นบรรทัดเดียวใน Deal Progress
     quotaUsed:
       $ref: "../../common/schemas.yaml#/Money"
-      description: QUOTA mode only — amount of orders not REJECTED and not cancelled (all ICs).
+      description: |-
+        QUOTA mode only — amount of orders not REJECTED and not cancelled (all ICs). Not sent on BASKET books.
+
+        เฉพาะโหมด QUOTA — ยอดของคำสั่งซื้อที่ไม่ถูก REJECTED และไม่ถูกยกเลิก (ทุก IC รวมกัน) โหมด BASKET ไม่ส่ง
+    confirmed:
+      $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Live bookings whose order came back COMPLETED, every IC together — the deal's
+        "สำเร็จทั้งดีล" figure. An aggregate like `otherIcsBooked`: on a QUOTA book the
+        other ICs' orders are not listed, so it cannot be summed from `orders`. Omitted = 0.
+
+        ยอดการจองที่คำสั่งซื้อกลับมา COMPLETED ของทุก IC รวมกัน (ตัวเลข "สำเร็จทั้งดีล") ไม่ส่ง = 0
     status:
       $ref: "#/OrderBookStatus"
+      description: |-
+        Whether the product still takes bookings: OPEN = bookable; CLOSED = no new bookings (the portal hides "Create order"; a booking gets `409 PRODUCT_CLOSED`).
+
+        สินค้ายังรับจองอยู่หรือไม่: OPEN = จองได้ · CLOSED = ปิดจอง (Portal ซ่อนปุ่มสร้าง Order และการจองได้ `409 PRODUCT_CLOSED`)
     closedReason:
       type: [string, "null"]
-      description: Why the book closed, for display. OPEN QUESTION Q-OR-01 — real list of reasons.
+      description: |-
+        Why the book closed, for display. OPEN QUESTION Q-OR-01 — real list of reasons. Null while the book is OPEN.
+
+        เหตุผลที่ปิดจอง ใช้แสดงบนการ์ด null เมื่อ book ยังเปิดอยู่ · รายการเหตุผลจริงยังเป็นคำถามเปิด Q-OR-01
       example: null
     version:
       type: integer
-      description: Increases on every change; webhooks carry the same number (see conventions §12).
+      description: |-
+        Increases on every change; webhooks carry the same number (see conventions §12).
+
+        เลขเวอร์ชันของ book เพิ่มทุกครั้งที่มีการเปลี่ยน webhook ส่งเลขเดียวกันใน `resource.version` เพื่อให้ BFF ทิ้ง event ที่เก่ากว่า
       example: 7
     asOf:
       $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the order system last refreshed this book's figures (not when the response was built).
+
+        เวลาที่ระบบคำสั่งซื้ออัปเดตตัวเลขของ book นี้ล่าสุด (ไม่ใช่เวลาที่สร้าง response)
     couponPct:
       type: [number, "null"]
-      description: Coupon p.a. shown beside the product name (structured products, bonds). Null when none.
+      description: |-
+        Coupon p.a. shown beside the product name (structured products, bonds). Null when none.
+
+        คูปองต่อปี (%) ที่แสดงข้างชื่อสินค้า (structured product, หุ้นกู้) null เมื่อไม่มี
       example: 7.5
     minTier:
-      description: Lowest client tier the product may be offered to (Send Proposal disables clients below it). Null = no rule.
+      description: |-
+        Lowest client tier the product may be offered to (Send Proposal disables clients below it). Null = no rule. Enforced by the backend on send (`422 CLIENT_TIER_NOT_ELIGIBLE`). Where it comes from and whether it also applies to bookings — Q-OR-20.
+
+        ระดับสมาชิกต่ำสุดที่เสนอขายสินค้านี้ได้ (Send Proposal ทำลูกค้าที่ต่ำกว่าเป็นสีเทา และ Backend ตอบ `422 CLIENT_TIER_NOT_ELIGIBLE`) null = ไม่มีเงื่อนไข · ที่มาและใช้กับการจองด้วยไหมดู Q-OR-20
       oneOf:
         - $ref: "#/MembershipTier"
+        - type: "null"
+    latestOrder:
+      description: |-
+        The newest order on the product, any IC's (null before the first). The BFF derives the
+        book's phase from it (PROCESSING / COMPLETED / REJECTED) without loading each book.
+
+        คำสั่งซื้อล่าสุดของสินค้านี้ ของ IC คนไหนก็ได้ (null ก่อนมีคำสั่งแรก) BFF ใช้คำนวณ phase ของ book (PROCESSING / COMPLETED / REJECTED) โดยไม่ต้องโหลดทีละ book
+      oneOf:
+        - $ref: "#/BookingOrderRef"
         - type: "null"
 
 OrderBookList:
@@ -188,6 +278,10 @@ OrderBookList:
   properties:
     data:
       type: array
+      description: |-
+        The desk's books: products open for booking (with `status=ALL`, also those closed in the last 30 days).
+
+        book ของโต๊ะ: สินค้าที่เปิดจองอยู่ (ถ้าส่ง `status=ALL` รวมที่ปิดภายใน 30 วันด้วย)
       items:
         $ref: "#/OrderBook"
 
@@ -198,14 +292,68 @@ OrderBookDetail:
   properties:
     book:
       $ref: "#/OrderBook"
+      description: |-
+        The book's terms and fill figures (same as the desk list).
+
+        เงื่อนไขและยอดของ book (เหมือนในรายการของโต๊ะ)
     bookings:
       type: array
+      description: |-
+        The signed-in IC's own bookings on this book, cancelled ones included. Other ICs' bookings are never listed (see `otherIcs`).
+
+        การจองของ IC ที่ login บน book นี้ รวมที่ยกเลิกแล้ว ไม่มีการจองของ IC อื่น (ดู `otherIcs`)
       items:
         $ref: "#/Booking"
     orders:
       type: array
+      description: |-
+        Orders on this book that carry the IC's bookings (BASKET: the rounds sent; QUOTA: one per booking).
+
+        คำสั่งซื้อของ book นี้ที่มีการจองของ IC อยู่ (BASKET: แต่ละรอบที่ส่งไป · QUOTA: หนึ่งคำสั่งต่อหนึ่งการจอง)
       items:
         $ref: "#/Order"
+    otherIcs:
+      type: array
+      description: |-
+        Every other IC's bookings on this book, counted — no names, clients or ids (Q-OR-12).
+        One entry per (booking status, order status) pair that has any; cancelled bookings
+        included. The book page shows them as one line under the IC's own rows. Omitted = none.
+
+        การจองของ IC อื่นบน book นี้แบบนับจำนวนและยอด ไม่มีชื่อ ลูกค้า หรือ id (Q-OR-12) หนึ่งรายการต่อคู่ (สถานะการจอง, สถานะคำสั่งซื้อ) รวมที่ยกเลิก ไม่ส่ง = ไม่มี
+      items:
+        $ref: "#/OtherIcsGroup"
+
+OtherIcsGroup:
+  type: object
+  required: [bookingStatus, orderStatus, count, amount]
+  properties:
+    bookingStatus:
+      $ref: "#/BookingStatus"
+      description: |-
+        Booking status of the bookings in this group: BOOKED (live) or CANCELLED.
+
+        สถานะการจองของกลุ่มนี้: BOOKED (ยังมีผล) หรือ CANCELLED (ยกเลิกแล้ว)
+    orderStatus:
+      description: |-
+        The status of the order carrying these bookings; null = no order yet. (BASKET bookings in the open round.)
+
+        สถานะของคำสั่งซื้อที่ถือการจองกลุ่มนี้ null = ยังไม่มีคำสั่งซื้อ (BASKET รอบที่ยังเปิดอยู่)
+      oneOf:
+        - $ref: "#/OrderStatus"
+        - type: "null"
+    count:
+      type: integer
+      description: |-
+        Number of other-IC bookings in this group (≥ 1; empty groups are not sent).
+
+        จำนวนการจองของ IC อื่นในกลุ่มนี้ (อย่างน้อย 1 กลุ่มที่ไม่มีจะไม่ส่ง)
+      minimum: 1
+    amount:
+      $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Total amount of those bookings, in the product's currency.
+
+        ยอดรวมของการจองกลุ่มนี้ เป็นสกุลของสินค้า
 
 # ── Bookings & orders ────────────────────────────────────────────────────────
 
@@ -228,50 +376,100 @@ Booking:
   properties:
     bookingId:
       type: string
+      description: |-
+        Booking id from the order system, e.g. `bk-1005`.
+
+        รหัสการจองจากระบบคำสั่งซื้อ เช่น `bk-1005`
       example: bk-1005
     productId:
       type: string
+      description: |-
+        Product (book) the booking is on.
+
+        รหัสสินค้า (book) ที่จอง
       example: fi-mqdc482b-0
     clientId:
       type: string
+      description: |-
+        Client the booking is for; always a client in the IC's book.
+
+        รหัสลูกค้าที่จองให้ ต้องเป็นลูกค้าใน book ของ IC
       example: "110001"
     amount:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Booked amount, in the product's currency.
+
+        จำนวนเงินที่จอง เป็นสกุลของสินค้า
     status:
       $ref: "#/BookingStatus"
+      description: |-
+        BOOKED = live booking; CANCELLED = cancelled by the IC or the client. A REJECTED order leaves its bookings BOOKED.
+
+        BOOKED = การจองที่ยังมีผล · CANCELLED = ถูกยกเลิก (โดย IC หรือลูกค้า) ถ้าคำสั่งซื้อถูก REJECTED การจองยังเป็น BOOKED
     placedVia:
       $ref: "#/PlacedVia"
+      description: |-
+        Where the booking was made: IC = by the IC in the portal; APP = by the client in the mobile app (arrives by webhook `booking.created`).
+
+        ช่องทางที่จอง: IC = IC จองใน Portal · APP = ลูกค้าจองเองในแอป (มาทาง webhook `booking.created`)
     createdAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the booking was accepted (UTC).
+
+        เวลาที่ระบบรับการจอง (UTC)
     createdBy:
       $ref: "#/IcRef"
-      description: The IC the booking belongs to (also for `placedVia = APP`).
+      description: |-
+        The IC the booking belongs to (also for `placedVia = APP`).
+
+        IC เจ้าของการจอง (การจองจากแอปผูกกับ IC ที่ดูแลลูกค้า)
     cancelledAt:
       type: [string, "null"]
+      description: |-
+        When the booking was cancelled (UTC); null while it is BOOKED.
+
+        เวลาที่ยกเลิกการจอง (UTC) null ถ้ายังเป็น BOOKED
       format: date-time
     evidence:
-      description: Proof of the client's instruction. Null only for APP bookings (the app itself is the record).
+      description: |-
+        Proof of the client's instruction. Null only for APP bookings (the app itself is the record).
+
+        หลักฐานว่าลูกค้าสั่งจริง null เฉพาะการจองจากแอป (แอปเป็นหลักฐานในตัว)
       oneOf:
         - $ref: "#/Evidence"
         - type: "null"
     checks:
       type: array
-      description: The four checks as the BACKEND evaluated them when the booking was accepted (a snapshot).
+      description: |-
+        The four checks as the BACKEND evaluated them when the booking was accepted (a snapshot).
+
+        ผล 4 ข้อ (WEALTH, ACKNOWLEDGE, KYC, RISK_PROFILE) ตามที่ Backend ตรวจตอนรับการจอง เป็น snapshot ไม่ใช่ค่าที่ FE ส่งมา
       items:
         $ref: "#/RequirementCheck"
     version:
       type: integer
+      description: |-
+        Increases on every change to the booking; webhooks carry it as `resource.version` so older events can be dropped.
+
+        เลขเวอร์ชันของการจอง เพิ่มทุกครั้งที่เปลี่ยน webhook ส่งเป็น `resource.version` เพื่อทิ้ง event ที่เก่ากว่า
       example: 1
     order:
-      description: |
+      description: |-
         The order carrying this booking, null until one exists (BASKET before the basket is sent).
         Always present on reads; lets the portal show the deal status without loading the book.
+
+        คำสั่งซื้อที่ถือการจองนี้ null จนกว่าจะมี (BASKET ก่อน basket ถูกส่ง) ส่งทุกครั้งที่อ่าน ให้ Portal แสดงสถานะดีลได้โดยไม่ต้องโหลด book
       oneOf:
         - $ref: "#/BookingOrderRef"
         - type: "null"
     accountNo:
       type: string
-      description: Trading account the booking is under (as sent on create).
+      description: |-
+        Trading account the booking is under (as sent on create). Shown in the booking detail and the tables.
+
+        เลขบัญชีซื้อขายที่ใช้จอง (ตามที่ส่งมาตอนจอง) แสดงในรายละเอียดการจองและตาราง
       example: "11000122"
 
 BookingPage:
@@ -280,10 +478,18 @@ BookingPage:
   properties:
     data:
       type: array
+      description: |-
+        The IC's bookings on this page, newest first.
+
+        การจองของ IC ในหน้านี้ เรียงใหม่สุดก่อน
       items:
         $ref: "#/Booking"
     page:
       $ref: "../../common/schemas.yaml#/PageInfo"
+      description: |-
+        Cursor pagination; `nextCursor` is null on the last page.
+
+        ข้อมูลการแบ่งหน้าแบบ cursor `nextCursor` เป็น null ที่หน้าสุดท้าย
 
 CreateBookingRequest:
   type: object
@@ -291,14 +497,28 @@ CreateBookingRequest:
   properties:
     productId:
       type: string
+      description: |-
+        Product (book) to book; must be OPEN (`409 PRODUCT_CLOSED` otherwise).
+
+        รหัสสินค้า (book) ที่จะจอง ต้องยังเปิดจอง (ไม่งั้นได้ `409 PRODUCT_CLOSED`)
     clientId:
       type: string
+      description: |-
+        Client to book for; must be in the IC's book and pass all four checks (`422 CLIENT_NOT_READY` otherwise).
+
+        ลูกค้าที่จองให้ ต้องอยู่ใน book ของ IC และผ่าน 4 ข้อ (ไม่งั้นได้ `422 CLIENT_NOT_READY`)
     amount:
       $ref: "../../common/schemas.yaml#/Money"
-      description: In the product's currency; ≥ minTicket; ≤ quota left (QUOTA) and ≤ the client's cash.
+      description: |-
+        In the product's currency; ≥ minTicket; ≤ quota left (QUOTA) and ≤ the client's cash.
+
+        เป็นสกุลของสินค้า · ≥ ขั้นต่ำ (minTicket) · ≤ โควตาที่เหลือ (QUOTA) และ ≤ เงินสดของลูกค้า
     evidenceId:
       type: string
-      description: From `POST /v1/order-evidence`. Required on every desk (Q-OR-09).
+      description: |-
+        From `POST /v1/order-evidence`. Required on every desk (Q-OR-09). Must be evidence of the same client (`422 EVIDENCE_REQUIRED` otherwise).
+
+        ได้จาก `POST /v1/order-evidence` ต้องมีทุกโต๊ะ (Q-OR-09) และต้องเป็นหลักฐานของลูกค้าคนเดียวกัน (ไม่งั้น `422 EVIDENCE_REQUIRED`)
 
 CreateBookingResponse:
   type: object
@@ -306,8 +526,15 @@ CreateBookingResponse:
   properties:
     booking:
       $ref: "#/Booking"
+      description: |-
+        The booking just created (status BOOKED).
+
+        การจองที่เพิ่งสร้าง (สถานะ BOOKED)
     order:
-      description: QUOTA desks — the order created and sent with this booking (status SENT). BASKET desks — null.
+      description: |-
+        QUOTA desks — the order created and sent with this booking (status SENT). BASKET desks — null.
+
+        โต๊ะ QUOTA — คำสั่งซื้อที่สร้างและส่งพร้อมการจองนี้ (สถานะ SENT) · โต๊ะ BASKET — null
       oneOf:
         - $ref: "#/Order"
         - type: "null"
@@ -331,48 +558,94 @@ Order:
   properties:
     orderId:
       type: string
+      description: |-
+        Order id, e.g. `sub-1005`.
+
+        รหัสคำสั่งซื้อ เช่น `sub-1005`
       example: sub-1005
     productId:
       type: string
+      description: |-
+        Product (book) the order is for.
+
+        รหัสสินค้า (book) ของคำสั่งซื้อนี้
       example: fi-mqdc482b-0
     bookingIds:
       type: array
-      description: Only the signed-in IC's bookings; other ICs' are counted in `amount` but not listed.
+      description: |-
+        Only the signed-in IC's bookings; other ICs' are counted in `amount` but not listed.
+
+        เฉพาะการจองของ IC ที่ login การจองของ IC อื่นนับรวมใน `amount` แต่ไม่แสดงรายการ
       items:
         type: string
     amount:
       $ref: "../../common/schemas.yaml#/Money"
-      description: Total of the order, all ICs (the "round" the page shows once a basket is sent).
+      description: |-
+        Total of the order, all ICs (the "round" the page shows once a basket is sent).
+
+        ยอดรวมของคำสั่งซื้อ ทุก IC รวมกัน (ยอด "รอบที่ส่งไป" ที่หน้า book แสดงหลัง basket ถูกส่ง) เป็นสกุลของสินค้า
     status:
       $ref: "#/OrderStatus"
+      description: |-
+        Where the order is downstream: SENT = sent, back office has not taken it (QUOTA only; the only time it can be cancelled) · PROCESSING = taken by the back office · COMPLETED = done · REJECTED = refused (amount returns to the quota).
+
+        สถานะคำสั่งซื้อ: SENT = ส่งแล้ว หลังบ้านยังไม่รับ (เฉพาะ QUOTA ช่วงเดียวที่ยกเลิกได้) · PROCESSING = หลังบ้านรับไปแล้ว · COMPLETED = สำเร็จ · REJECTED = ถูกปฏิเสธ (คืนยอดเข้าโควตา)
     backendRef:
       type: string
-      description: Reference number in the order system.
+      description: |-
+        Reference number in the order system. Shown in the order detail and searchable.
+
+        เลขอ้างอิงคำสั่งซื้อในระบบคำสั่งซื้อ เช่น `ORD-2026-001201` แสดงในรายละเอียดคำสั่งซื้อและค้นหาได้
       example: ORD-2026-001201
     submittedAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the order was sent downstream (UTC).
+
+        เวลาที่ส่งคำสั่งซื้อ (UTC)
     submittedBy:
       $ref: "#/IcRef"
-      description: The IC (QUOTA) or the back-office user (BASKET).
+      description: |-
+        The IC (QUOTA) or the back-office user (BASKET).
+
+        ผู้ส่งคำสั่งซื้อ: IC (QUOTA) หรือผู้ใช้หลังบ้าน (BASKET)
     settledAt:
       type: [string, "null"]
       format: date-time
-      description: Set when COMPLETED or REJECTED.
+      description: |-
+        Set when COMPLETED or REJECTED. Null before that.
+
+        มีค่าเมื่อคำสั่งซื้อจบเป็น COMPLETED หรือ REJECTED ก่อนหน้านั้นเป็น null
     rejectReason:
-      description: Set when REJECTED. OPEN QUESTION Q-OR-08 — list of reason codes.
+      description: |-
+        Set when REJECTED. OPEN QUESTION Q-OR-08 — list of reason codes. Null or absent otherwise.
+
+        มีค่าเมื่อถูก REJECTED (นอกนั้น null หรือไม่ส่ง) · รายการ code ยังเป็นคำถามเปิด Q-OR-08
       oneOf:
         - type: object
           required: [code, message]
           properties:
             code:
               type: string
+              description: |-
+                Machine-readable reason code, e.g. `ISSUER_ALLOCATION_CUT`. List of codes — open question Q-OR-08.
+
+                รหัสเหตุผลที่ถูกปฏิเสธ เช่น `ISSUER_ALLOCATION_CUT` รายการ code ยังเป็นคำถามเปิด Q-OR-08
               example: ISSUER_ALLOCATION_CUT
             message:
               type: string
+              description: |-
+                Human-readable reason shown in the order detail, e.g. "Issuer reduced the allocation".
+
+                ข้อความเหตุผลที่แสดงในรายละเอียดคำสั่งซื้อ เช่น "Issuer reduced the allocation"
               example: Issuer reduced the allocation
         - type: "null"
     version:
       type: integer
+      description: |-
+        Increases on every change to the order; webhooks carry it as `resource.version` so a late, older `order.status_changed` is dropped.
+
+        เลขเวอร์ชันของคำสั่งซื้อ เพิ่มทุกครั้งที่เปลี่ยน webhook ส่งเป็น `resource.version` เพื่อทิ้ง `order.status_changed` ที่มาช้าและเก่ากว่า
       example: 1
 
 # ── Readiness (the four checks) ──────────────────────────────────────────────
@@ -386,17 +659,30 @@ RequirementDetail:
   properties:
     code:
       type: string
+      description: |-
+        Why the check is not PASSED: DECLARATION_EXPIRED = wealth declaration out of date · NO_KYC = no KYC on file · KYC_UNREADABLE = KYC document cannot be read · KYC_EXPIRED_TODAY = KYC expires today · KYC_EXPIRED = KYC expired `days` ago · RISK_BELOW = client's risk profile is below the product's (`required`).
+
+        เหตุที่ข้อนี้ไม่ผ่าน: DECLARATION_EXPIRED = แบบแจ้งความมั่งคั่งหมดอายุ · NO_KYC = ไม่มี KYC · KYC_UNREADABLE = เอกสาร KYC อ่านไม่ได้ · KYC_EXPIRED_TODAY = KYC หมดอายุวันนี้ · KYC_EXPIRED = KYC หมดอายุมาแล้ว `days` วัน · RISK_BELOW = risk profile ของลูกค้าต่ำกว่าที่สินค้าต้องการ (`required`)
       enum:
         [DECLARATION_EXPIRED, NO_KYC, KYC_UNREADABLE, KYC_EXPIRED_TODAY, KYC_EXPIRED, RISK_BELOW]
     date:
       $ref: "../../common/schemas.yaml#/BusinessDate"
-      description: KYC_* codes — the KYC expiry date.
+      description: |-
+        KYC_* codes — the KYC expiry date. (YYYY-MM-DD, Thai calendar day.)
+
+        เฉพาะ code KYC_* — วันหมดอายุของ KYC (YYYY-MM-DD เวลาไทย)
     days:
       type: integer
-      description: KYC_EXPIRED — days since expiry.
+      description: |-
+        KYC_EXPIRED — days since expiry.
+
+        เฉพาะ KYC_EXPIRED — จำนวนวันที่หมดอายุมาแล้ว
     required:
       type: string
-      description: RISK_BELOW — the risk profile the product requires.
+      description: |-
+        RISK_BELOW — the risk profile the product requires. Who sets it — Q-OR-19.
+
+        เฉพาะ RISK_BELOW — ระดับ risk profile ที่สินค้าต้องการ (ใครกำหนดดู Q-OR-19)
       example: Aggressive
 
 RequirementCheck:
@@ -405,20 +691,41 @@ RequirementCheck:
   properties:
     key:
       $ref: "#/RequirementKey"
+      description: |-
+        Which check: WEALTH = wealth declaration · ACKNOWLEDGE = product risk acknowledgement · KYC = identity verification (done at a branch) · RISK_PROFILE = client's risk profile vs the product.
+
+        ข้อที่ตรวจ: WEALTH = แบบแจ้งความมั่งคั่ง (Wealth Declare) · ACKNOWLEDGE = การรับทราบความเสี่ยงของสินค้า · KYC = การยืนยันตัวตน (ทำที่สาขา) · RISK_PROFILE = risk profile ของลูกค้าเทียบกับสินค้า
     status:
       $ref: "#/RequirementStatus"
+      description: |-
+        Result of the check: PASSED · PENDING = submitted, waiting for an approver (do not ask again) · EXPIRED = on file but stale · MISSING = not on file · FAILED = on file but below the bar (e.g. risk level lower than the product's).
+
+        ผลของข้อนี้: PASSED = ผ่าน · PENDING = ส่งแล้ว รออนุมัติ (ไม่ต้องขอซ้ำ) · EXPIRED = มีแต่หมดอายุ · MISSING = ยังไม่มี · FAILED = มีแต่ไม่ถึงเกณฑ์ (เช่น ระดับความเสี่ยงต่ำกว่าสินค้า)
     value:
       type: [string, "null"]
-      description: Only RISK_PROFILE has one — the client's rating, shown instead of the status icon.
+      description: |-
+        Only RISK_PROFILE has one — the client's rating, shown instead of the status icon. E.g. Aggressive. Null for the other checks.
+
+        มีเฉพาะ RISK_PROFILE — ระดับความเสี่ยงของลูกค้า (เช่น Aggressive) แสดงแทนไอคอนสถานะ ข้ออื่นเป็น null
       example: null
     system:
       type: string
-      description: The system where the client completes it.
+      description: |-
+        The system where the client completes it. E.g. Wealth Declare, e-KYC, Risk Consent.
+
+        ชื่อระบบที่ลูกค้าต้องไปทำข้อนี้ เช่น Wealth Declare, e-KYC, Risk Consent
       example: Wealth Declare
     selfService:
       type: boolean
-      description: Whether the client can be SENT to complete it. False for KYC (done at a branch).
+      description: |-
+        Whether the client can be SENT to complete it. False for KYC (done at a branch).
+
+        ส่งลูกค้าไปทำเองได้ไหม (ส่งคำขอเอกสารได้) KYC เป็น false เพราะต้องทำที่สาขา
     detail:
+      description: |-
+        Extra facts behind a non-PASSED status as a code plus values (never a sentence; the portal words it in the IC's language). Null when there is nothing to add.
+
+        รายละเอียดเพิ่มของสถานะที่ไม่ผ่าน เป็น code + ค่า (ไม่ใช่ประโยค Portal แปลเป็นภาษาของ IC เอง) null เมื่อไม่มีอะไรเพิ่ม
       oneOf:
         - $ref: "#/RequirementDetail"
         - type: "null"
@@ -429,20 +736,40 @@ ClientReadiness:
   properties:
     clientId:
       type: string
+      description: |-
+        Client the result is for.
+
+        รหัสลูกค้าของผลนี้
       example: "110001"
     productId:
       type: string
+      description: |-
+        Product the checks were evaluated against (e.g. RISK_PROFILE depends on the product's risk level).
+
+        สินค้าที่ใช้ตรวจ (เช่น RISK_PROFILE ขึ้นกับระดับความเสี่ยงของสินค้า)
       example: fi-mqdc482b-0
     status:
       $ref: "#/ReadinessStatus"
+      description: |-
+        Summary of the four checks: READY = all PASSED (can be booked) · IN_REVIEW = only PENDING left · BLOCKED = something MISSING / EXPIRED / FAILED. Rolled up by the backend (Q-OR-02).
+
+        สรุปผล 4 ข้อ: READY = ผ่านครบ (จองได้) · IN_REVIEW = เหลือแค่ข้อที่รออนุมัติ · BLOCKED = มีข้อที่ MISSING / EXPIRED / FAILED · Backend เป็นผู้สรุป (Q-OR-02)
     checks:
       type: array
+      description: |-
+        The four checks, always in the order WEALTH, ACKNOWLEDGE, KYC, RISK_PROFILE.
+
+        ผลทั้ง 4 ข้อ เรียงตามลำดับ WEALTH, ACKNOWLEDGE, KYC, RISK_PROFILE เสมอ
       minItems: 4
       maxItems: 4
       items:
         $ref: "#/RequirementCheck"
     asOf:
       $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the source systems (Wealth Declare, e-KYC, Risk Consent) were last read for this result.
+
+        เวลาที่อ่านข้อมูลจากระบบต้นทาง (Wealth Declare, e-KYC, Risk Consent) ล่าสุดสำหรับผลนี้
 
 ReadinessList:
   type: object
@@ -450,6 +777,10 @@ ReadinessList:
   properties:
     data:
       type: array
+      description: |-
+        One result per client — every client in the IC's book, or just `clientId` when given.
+
+        ผลรายลูกค้า — ลูกค้าทุกคนใน book ของ IC หรือเฉพาะ `clientId` ที่ส่งมา
       items:
         $ref: "#/ClientReadiness"
 
@@ -466,10 +797,22 @@ CreateRequirementRequest:
   properties:
     clientId:
       type: string
+      description: |-
+        Client to send the request to (must be in the IC's book).
+
+        ลูกค้าที่จะส่งคำขอให้ (ต้องอยู่ใน book ของ IC)
     productId:
       type: string
+      description: |-
+        Product the client is being prepared for (the booking form it was sent from).
+
+        สินค้าที่กำลังเตรียมลูกค้าให้จอง (ฟอร์มจองที่กดส่งคำขอ)
     keys:
       type: array
+      description: |-
+        Checks the client is asked to complete: WEALTH, ACKNOWLEDGE and/or RISK_PROFILE (never KYC — branch only). The backend picks the notification channel (Q-OR-11).
+
+        ข้อที่ขอให้ลูกค้าไปทำ: WEALTH, ACKNOWLEDGE และ/หรือ RISK_PROFILE (ไม่มี KYC เพราะต้องทำที่สาขา) Backend เลือกช่องทางแจ้งลูกค้าเอง (Q-OR-11)
       minItems: 1
       uniqueItems: true
       items:
@@ -481,26 +824,58 @@ RequirementRequest:
   properties:
     requestId:
       type: string
+      description: |-
+        Request id, e.g. `rq-0102`.
+
+        รหัสคำขอเอกสาร เช่น `rq-0102`
       example: rq-0102
     clientId:
       type: string
+      description: |-
+        Client the request was sent to.
+
+        ลูกค้าที่ได้รับคำขอ
       example: "110002"
     productId:
       type: string
+      description: |-
+        Product the request was sent for.
+
+        สินค้าที่ส่งคำขอนี้ให้
       example: fi-mqdc482b-0
     keys:
       type: array
+      description: |-
+        Checks the client was asked to complete (WEALTH / ACKNOWLEDGE / RISK_PROFILE).
+
+        ข้อที่ขอให้ลูกค้าไปทำ (WEALTH / ACKNOWLEDGE / RISK_PROFILE)
       items:
         $ref: "#/SelfServiceKey"
     status:
       type: string
+      description: |-
+        SENT = waiting for the client; COMPLETED = the client finished every requested item (webhook `requirement.completed`).
+
+        SENT = รอลูกค้าทำ · COMPLETED = ลูกค้าทำครบทุกข้อที่ขอแล้ว (webhook `requirement.completed`)
       enum: [SENT, COMPLETED]
     sentAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the request was sent (UTC).
+
+        เวลาที่ส่งคำขอ (UTC)
     sentBy:
       $ref: "#/IcRef"
+      description: |-
+        IC who sent the request.
+
+        IC ที่ส่งคำขอ
     completedAt:
       type: [string, "null"]
+      description: |-
+        When the client finished (UTC); null while SENT.
+
+        เวลาที่ลูกค้าทำเสร็จ (UTC) null ถ้ายังเป็น SENT
       format: date-time
 
 RequirementRequestList:
@@ -509,6 +884,10 @@ RequirementRequestList:
   properties:
     data:
       type: array
+      description: |-
+        Requests sent, newest first (filtered by `productId` / `clientId` when given).
+
+        คำขอที่ส่งไปแล้ว เรียงใหม่สุดก่อน (กรองตาม `productId` / `clientId` ถ้าส่งมา)
       items:
         $ref: "#/RequirementRequest"
 
@@ -523,16 +902,35 @@ EvidenceUpload:
   properties:
     clientId:
       type: string
+      description: |-
+        Client the evidence belongs to; a booking may only use evidence of the same client.
+
+        ลูกค้าเจ้าของหลักฐาน การจองใช้ได้เฉพาะหลักฐานของลูกค้าคนเดียวกัน
     channel:
       $ref: "#/EvidenceChannel"
+      description: |-
+        How the client gave the instruction: CALL = phone call · EMAIL = e-mail · CHAT = chat message · OTHER = anything else.
+
+        ช่องทางที่ลูกค้าสั่ง: CALL = โทรศัพท์ · EMAIL = อีเมล · CHAT = แชต · OTHER = ช่องทางอื่น
     file:
       type: string
       format: binary
-      description: Recording, e-mail (.eml/.pdf), chat export or image. Size/type limits — Q-OR-05.
+      description: |-
+        Recording, e-mail (.eml/.pdf), chat export or image. Size/type limits — Q-OR-05. Send either `file` or `callId`, not both.
+
+        ไฟล์หลักฐาน: ไฟล์เสียง อีเมล (.eml/.pdf) แชตที่ export หรือรูปภาพ ส่งอย่างใดอย่างหนึ่งระหว่าง `file` กับ `callId` · ข้อจำกัดขนาด/ชนิดดู Q-OR-05
     callId:
       type: string
+      description: |-
+        Id of a call from `GET /v1/clients/{clientId}/call-logs` to use as evidence instead of a file (CALL channel only).
+
+        รหัสสายจาก `GET /v1/clients/{clientId}/call-logs` ใช้เป็นหลักฐานแทนไฟล์ (เฉพาะช่องทาง CALL)
     note:
       type: string
+      description: |-
+        Optional note the IC types about the instruction (max 1,000 characters). PII — never logged.
+
+        หมายเหตุที่ IC พิมพ์เกี่ยวกับคำสั่งของลูกค้า (ไม่บังคับ ไม่เกิน 1,000 ตัวอักษร) เป็น PII ห้าม log
       maxLength: 1000
 
 Evidence:
@@ -541,48 +939,106 @@ Evidence:
   properties:
     evidenceId:
       type: string
+      description: |-
+        Evidence id, e.g. `ev-7f3a91`; send it as `evidenceId` when booking.
+
+        รหัสหลักฐาน เช่น `ev-7f3a91` ใช้ส่งเป็น `evidenceId` ตอนจอง
       example: ev-7f3a91
     channel:
       $ref: "#/EvidenceChannel"
+      description: |-
+        How the client gave the instruction: CALL · EMAIL · CHAT · OTHER.
+
+        ช่องทางที่ลูกค้าสั่ง: CALL (โทร) · EMAIL · CHAT · OTHER (อื่น ๆ)
     source:
       type: string
+      description: |-
+        What the evidence is: FILE = an uploaded file (see `file`); CALL_LOG = a call from the call log (see `callLog`).
+
+        หลักฐานเป็นอะไร: FILE = ไฟล์ที่อัปโหลด (ดู `file`) · CALL_LOG = สายจาก Call log (ดู `callLog`)
       enum: [FILE, CALL_LOG]
     file:
       type: object
-      description: Set when source = FILE.
+      description: |-
+        Set when source = FILE.
+
+        มีเมื่อ source = FILE — ข้อมูลของไฟล์ที่อัปโหลด
       required: [name, sizeBytes, mediaType]
       properties:
         name:
           type: string
+          description: |-
+            Original file name, e.g. `call-2026-12-14.m4a`.
+
+            ชื่อไฟล์เดิม เช่น `call-2026-12-14.m4a`
           example: call-2026-12-14.m4a
         sizeBytes:
           type: integer
+          description: |-
+            File size in bytes.
+
+            ขนาดไฟล์ (ไบต์)
           example: 1843200
         mediaType:
           type: string
+          description: |-
+            MIME type of the file, e.g. `audio/mp4`, `application/pdf`.
+
+            ชนิดไฟล์ (MIME type) เช่น `audio/mp4`, `application/pdf`
           example: audio/mp4
     callLog:
       type: object
-      description: Set when source = CALL_LOG — a copy of the call as it stood when attached.
+      description: |-
+        Set when source = CALL_LOG — a copy of the call as it stood when attached. Later edits to the call log do not change it.
+
+        มีเมื่อ source = CALL_LOG — สำเนาของสาย ณ ตอนที่แนบ (ไม่เปลี่ยนตาม Call log ภายหลัง)
       required: [callId, startedAt, durationSeconds, direction, summary]
       properties:
         callId:
           type: string
+          description: |-
+            Id of the call in the client's call log.
+
+            รหัสสายใน Call log ของลูกค้า
           example: call-0001
         startedAt:
           $ref: "../../common/schemas.yaml#/Timestamp"
+          description: |-
+            When the call started (UTC).
+
+            เวลาที่เริ่มสาย (UTC)
         durationSeconds:
           type: integer
+          description: |-
+            Call length in seconds.
+
+            ความยาวสาย (วินาที)
           example: 420
         direction:
           type: string
+          description: |-
+            INBOUND = the client called in; OUTBOUND = the IC called the client.
+
+            INBOUND = ลูกค้าโทรเข้า · OUTBOUND = IC โทรออกหาลูกค้า
           enum: [INBOUND, OUTBOUND]
         summary:
           type: string
+          description: |-
+            Summary of the call as written in the call log.
+
+            สรุปการสนทนาตามที่บันทึกใน Call log
     note:
       type: [string, "null"]
+      description: |-
+        The IC's note about the instruction; null when none. PII — never logged.
+
+        หมายเหตุของ IC เกี่ยวกับคำสั่งของลูกค้า null ถ้าไม่มี เป็น PII ห้าม log
     attachedAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the evidence was uploaded / attached (UTC).
+
+        เวลาที่อัปโหลด / แนบหลักฐาน (UTC)
 
 # ── Proposals (Offer) ────────────────────────────────────────────────────────
 
@@ -592,14 +1048,26 @@ CreateProposalRequest:
   properties:
     productId:
       type: string
+      description: |-
+        Product being offered.
+
+        สินค้าที่เสนอ
     clientIds:
       type: array
+      description: |-
+        Clients to send the offer to (one proposal each). All must be the IC's clients (`403` otherwise) and at or above the product's `minTier`, or nothing is sent (`422 CLIENT_TIER_NOT_ELIGIBLE`).
+
+        ลูกค้าที่จะส่ง Offer ให้ (ได้ 1 รายการต่อคน) ต้องเป็นลูกค้าของ IC ทุกคน (ไม่งั้น `403`) และระดับสมาชิก ≥ `minTier` ของสินค้า ถ้ามีคนไม่ผ่านจะไม่ส่งเลยทั้งชุด (`422 CLIENT_TIER_NOT_ELIGIBLE`)
       minItems: 1
       uniqueItems: true
       items:
         type: string
     channels:
       type: array
+      description: |-
+        Channels to send through: APP = mobile app · EMAIL · LINE. Which system delivers them — Q-OR-07.
+
+        ช่องทางที่ส่ง: APP = แอปลูกค้า · EMAIL = อีเมล · LINE · ระบบที่ส่งจริงดู Q-OR-07
       minItems: 1
       uniqueItems: true
       items:
@@ -612,21 +1080,45 @@ Proposal:
   properties:
     proposalId:
       type: string
+      description: |-
+        Proposal (offer) id, e.g. `prp-1002`.
+
+        รหัส Offer เช่น `prp-1002`
       example: prp-1002
     productId:
       type: string
+      description: |-
+        Product offered (a booked product, or `fund-<symbol>` for a mutual fund).
+
+        สินค้าที่เสนอ (สินค้าที่จองได้ หรือ `fund-<symbol>` สำหรับกองทุน)
       example: fi-mqdc482b-0
     clientId:
       type: string
+      description: |-
+        Client the offer was sent to.
+
+        ลูกค้าที่ได้รับ Offer
       example: "110002"
     channels:
       type: array
+      description: |-
+        Channels the offer went out on: APP · EMAIL · LINE.
+
+        ช่องทางที่ส่ง Offer: APP · EMAIL · LINE
       items:
         $ref: "#/ProposalChannel"
     sentAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the offer was sent (UTC).
+
+        เวลาที่ส่ง Offer (UTC)
     sentBy:
       $ref: "#/IcRef"
+      description: |-
+        IC who sent the offer.
+
+        IC ที่ส่ง Offer
 
 ProposalList:
   type: object
@@ -634,6 +1126,10 @@ ProposalList:
   properties:
     data:
       type: array
+      description: |-
+        Offers matching the filters (one per client per send).
+
+        Offer ที่ตรงกับตัวกรอง (หนึ่งรายการต่อลูกค้าต่อการส่ง)
       items:
         $ref: "#/Proposal"
 
@@ -661,44 +1157,97 @@ Transaction:
   properties:
     transactionId:
       type: string
+      description: |-
+        Trade id from the trading / fund system, e.g. `tx-30411`.
+
+        รหัสรายการซื้อขายจากระบบซื้อขาย / กองทุน เช่น `tx-30411`
       example: tx-30411
     executedAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the trade was placed / executed (UTC).
+
+        เวลาที่ทำรายการ (UTC)
     clientId:
       type: string
+      description: |-
+        Client who made the trade (one of the IC's clients).
+
+        ลูกค้าที่ทำรายการ (ลูกค้าของ IC)
       example: "110001"
     accountNo:
       type: string
-      description: The client's trading account the trade went through (detail sheet). A client can have several.
+      description: |-
+        The client's trading account the trade went through (detail sheet). A client can have several.
+
+        เลขบัญชีซื้อขายของลูกค้าที่ใช้ทำรายการนี้ (แผงรายละเอียด) ลูกค้ามีได้หลายบัญชี
       example: "11000122"
     asset:
       $ref: "#/TransactionAsset"
+      description: |-
+        Asset class: STOCK = Thai stock · TFEX = futures / options on TFEX · MUTUAL_FUND = mutual fund.
+
+        ประเภทสินทรัพย์: STOCK = หุ้น · TFEX = สัญญาซื้อขายล่วงหน้า (TFEX) · MUTUAL_FUND = กองทุนรวม
     symbol:
       type: string
+      description: |-
+        Ticker / fund code, e.g. `PTT`.
+
+        ชื่อย่อหลักทรัพย์ / รหัสกองทุน เช่น `PTT`
       example: PTT
     name:
       type: string
+      description: |-
+        Full name of the security or fund, e.g. `PTT PCL`.
+
+        ชื่อเต็มของหลักทรัพย์หรือกองทุน เช่น `PTT PCL`
       example: PTT PCL
     side:
       $ref: "#/TransactionSide"
+      description: |-
+        BUY · SELL · SWITCH (switch between funds — mutual funds only).
+
+        BUY = ซื้อ · SELL = ขาย · SWITCH = สับเปลี่ยนกองทุน (เฉพาะกองทุน)
     quantity:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Quantity traded — shares (STOCK), contracts (TFEX) or fund units (MUTUAL_FUND, up to 4 decimals). Decimal string.
+
+        จำนวนที่ซื้อขาย — หุ้น (STOCK), สัญญา (TFEX) หรือหน่วยลงทุน (กองทุน ทศนิยมได้ถึง 4 ตำแหน่ง) ส่งเป็น decimal string
     price:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Price per unit — share price, futures points, or NAV for funds. Decimal string, in the currency of `amount`.
+
+        ราคาต่อหน่วย — ราคาหุ้น, จุดของสัญญา หรือ NAV ของกองทุน ส่งเป็น decimal string สกุลเดียวกับ `amount`
     amount:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Value of the trade, with its currency.
+
+        มูลค่าของรายการ พร้อมสกุลเงิน
     channel:
       type: string
-      description: |
+      description: |-
         Platform the client traded on. Seen today —
         STOCK: Yuanta Pro, Streaming, Click2Win, Mobile App, Agent Portal ·
         TFEX: Yuanta Pro, Streaming, Agent Portal ·
         MUTUAL_FUND: Yuanta Fund Online, Mobile App, Agent Portal. (Q-OR-14: enum or free text?)
+
+        แพลตฟอร์มที่ลูกค้าใช้ซื้อขาย เช่น Yuanta Pro, Streaming, Click2Win, Mobile App, Agent Portal, Yuanta Fund Online · เป็น enum หรือข้อความอิสระดู Q-OR-14
       example: Streaming
     status:
       $ref: "#/TransactionStatus"
+      description: |-
+        MATCHED = fully matched · PARTIAL = partly matched (never for funds) · PENDING = waiting to match · CANCELLED = cancelled.
+
+        MATCHED = จับคู่ครบ · PARTIAL = จับคู่บางส่วน (กองทุนไม่มี) · PENDING = รอจับคู่ · CANCELLED = ยกเลิก
     version:
       type: integer
+      description: |-
+        Increases on every change to the trade; webhooks carry it as `resource.version`.
+
+        เลขเวอร์ชันของรายการ เพิ่มทุกครั้งที่เปลี่ยน webhook ส่งเป็น `resource.version`
       example: 2
 
 TransactionPage:
@@ -708,10 +1257,18 @@ TransactionPage:
   properties:
     data:
       type: array
+      description: |-
+        Trades on this page, newest first.
+
+        รายการซื้อขายในหน้านี้ เรียงใหม่สุดก่อน
       items:
         $ref: "#/Transaction"
     page:
       $ref: "../../common/schemas.yaml#/PageInfo"
+      description: |-
+        Page info; `total` is always set so the screen can show page numbers.
+
+        ข้อมูลการแบ่งหน้า มี `total` เสมอเพื่อให้หน้าจอแสดงเลขหน้าได้
 
 # ── FX ───────────────────────────────────────────────────────────────────────
 
@@ -722,11 +1279,23 @@ FxRate:
   properties:
     pair:
       type: string
+      description: |-
+        Currency pair, base then quote, e.g. `USDTHB` (THB per 1 USD).
+
+        คู่สกุลเงิน (สกุลหลักตามด้วยสกุลอ้างอิง) เช่น `USDTHB` = บาทต่อ 1 ดอลลาร์
       example: USDTHB
     rate:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Units of the quote currency per one unit of the base, e.g. `36.5000`. Used to compare a USD booking with THB cash (Q-OR-04).
+
+        จำนวนสกุลอ้างอิงต่อ 1 หน่วยของสกุลหลัก เช่น `36.5000` ใช้เทียบยอดจอง USD กับเงินสดบาท (Q-OR-04)
     asOf:
       $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the rate was published / last refreshed at the source.
+
+        เวลาที่ระบบต้นทางประกาศ / อัปเดตเรตนี้ล่าสุด
 
 # ── Webhook events (Backend → BFF) ───────────────────────────────────────────
 
@@ -737,11 +1306,23 @@ EventResource:
   properties:
     type:
       type: string
+      description: |-
+        Kind of resource the event is about: BOOKING, ORDER, REQUIREMENT_REQUEST, CLIENT_READINESS, TRANSACTION or ORDER_BOOK.
+
+        ชนิดของ resource ที่ event พูดถึง: BOOKING, ORDER, REQUIREMENT_REQUEST, CLIENT_READINESS, TRANSACTION หรือ ORDER_BOOK
       enum: [BOOKING, ORDER, REQUIREMENT_REQUEST, CLIENT_READINESS, TRANSACTION, ORDER_BOOK]
     id:
       type: string
+      description: |-
+        Id of that resource (bookingId, orderId, requestId, transactionId, productId …).
+
+        รหัสของ resource นั้น (bookingId, orderId, requestId, transactionId, productId …)
     version:
       type: integer
+      description: |-
+        The resource's version after the change; the BFF drops events older than the version it holds.
+
+        เวอร์ชันของ resource หลังเปลี่ยน BFF ทิ้ง event ที่เวอร์ชันเก่ากว่าที่ถืออยู่
 
 EventEnvelope:
   type: object
@@ -753,20 +1334,42 @@ EventEnvelope:
   properties:
     eventId:
       type: string
-      description: Unique per event; the same on every retry (dedupe key).
+      description: |-
+        Unique per event; the same on every retry (dedupe key).
+
+        ไม่ซ้ำกันต่อ event และเหมือนเดิมทุกครั้งที่ retry (ใช้ dedupe)
       example: evt_01JFA2K9Q8
     type:
       type: string
+      description: |-
+        Event name `<resource>.<past_tense>`: `booking.created`, `booking.cancelled`, `order.status_changed`, `requirement.completed`, `transaction.status_changed`, `order_book.updated`.
+
+        ชื่อ event รูปแบบ `<resource>.<past_tense>` เช่น `booking.created`, `order.status_changed`, `order_book.updated`
     occurredAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the change happened at the backend (UTC), not when it was delivered.
+
+        เวลาที่เกิดการเปลี่ยนที่ Backend (UTC) ไม่ใช่เวลาที่ส่งถึง
     icId:
       type: [string, "null"]
-      description: The IC who owns the resource; null for events every IC sees (`order_book.updated`).
+      description: |-
+        The IC who owns the resource; null for events every IC sees (`order_book.updated`). The BFF forwards the event over SSE to that IC only.
+
+        IC เจ้าของ resource (BFF ส่ง SSE ให้เฉพาะ IC คนนี้) null สำหรับ event ที่ IC ทุกคนเห็น (`order_book.updated`)
       example: IC-000231
     resource:
       $ref: "#/EventResource"
+      description: |-
+        Which resource changed and its new version (for ordering and dedupe).
+
+        resource ที่เปลี่ยนและเวอร์ชันใหม่ (ใช้เรียงลำดับและ dedupe)
     data:
       type: object
+      description: |-
+        The latest full snapshot of the resource (not a diff); its shape depends on `type`.
+
+        snapshot ล่าสุดทั้งก้อนของ resource (ไม่ใช่ diff) รูปแบบขึ้นกับ `type`
 
 BookingEvent:
   allOf:
@@ -775,9 +1378,17 @@ BookingEvent:
       properties:
         type:
           type: string
+          description: |-
+            `booking.created` = a new booking (from the portal or the client app); `booking.cancelled` = a booking was cancelled (anywhere).
+
+            `booking.created` = มีการจองใหม่ (จาก Portal หรือแอปลูกค้า) · `booking.cancelled` = การจองถูกยกเลิก (จากที่ไหนก็ได้)
           enum: [booking.created, booking.cancelled]
         data:
           $ref: "#/Booking"
+          description: |-
+            The booking as it is now.
+
+            ข้อมูลการจองล่าสุด
 
 OrderStatusChangedEvent:
   allOf:
@@ -785,9 +1396,17 @@ OrderStatusChangedEvent:
     - type: object
       properties:
         type:
+          description: |-
+            Always `order.status_changed` — the back office created a basket order, took an order up, or answered it (COMPLETED / REJECTED).
+
+            เป็น `order.status_changed` เสมอ — หลังบ้านสร้างคำสั่งจาก basket, รับงาน หรือตอบผล (COMPLETED / REJECTED)
           const: order.status_changed
         data:
           $ref: "#/Order"
+          description: |-
+            The order as it is now.
+
+            ข้อมูลคำสั่งซื้อล่าสุด
 
 RequirementCompletedEvent:
   allOf:
@@ -796,15 +1415,31 @@ RequirementCompletedEvent:
       description: The client finished what a requirement request asked for. `data` is the client's new readiness.
       properties:
         type:
+          description: |-
+            Always `requirement.completed` — the client finished what a requirement request asked for.
+
+            เป็น `requirement.completed` เสมอ — ลูกค้ากรอกเอกสารที่ถูกขอครบแล้ว
           const: requirement.completed
         data:
           type: object
+          description: |-
+            The completed request and the client's readiness after it.
+
+            คำขอที่เสร็จแล้ว และผลความพร้อมของลูกค้าหลังจากนั้น
           required: [request, readiness]
           properties:
             request:
               $ref: "#/RequirementRequest"
+              description: |-
+                The requirement request, now COMPLETED.
+
+                คำขอเอกสารที่ตอนนี้เป็น COMPLETED
             readiness:
               $ref: "#/ClientReadiness"
+              description: |-
+                The client's four checks for that product after completion (e.g. READY, so the booking button can be enabled).
+
+                ผล 4 ข้อของลูกค้าสำหรับสินค้านั้นหลังทำเสร็จ (เช่น READY ปุ่มจองจึงกดได้)
 
 TransactionStatusChangedEvent:
   allOf:
@@ -812,9 +1447,17 @@ TransactionStatusChangedEvent:
     - type: object
       properties:
         type:
+          description: |-
+            Always `transaction.status_changed` — a new trade, or its status changed (MATCHED / PARTIAL / CANCELLED).
+
+            เป็น `transaction.status_changed` เสมอ — มีรายการซื้อขายใหม่ หรือสถานะเปลี่ยน (MATCHED / PARTIAL / CANCELLED)
           const: transaction.status_changed
         data:
           $ref: "#/Transaction"
+          description: |-
+            The trade as it is now.
+
+            ข้อมูลรายการซื้อขายล่าสุด
 
 OrderBookUpdatedEvent:
   allOf:
@@ -826,25 +1469,57 @@ OrderBookUpdatedEvent:
         `otherIcsBooked`; the BFF subtracts the IC's own bookings.
       properties:
         type:
+          description: |-
+            Always `order_book.updated` — amounts / quota changed, or the book opened or closed. Sent to every IC (`icId` null).
+
+            เป็น `order_book.updated` เสมอ — ยอด/โควตาเปลี่ยน หรือสินค้าเปิด/ปิดจอง ส่งให้ IC ทุกคน (`icId` เป็น null)
           const: order_book.updated
         data:
           type: object
+          description: |-
+            The book's new status and totals, for every IC together (no per-IC split).
+
+            สถานะและยอดรวมใหม่ของ book ของทุก IC รวมกัน (ไม่แยกราย IC)
           required: [productId, status, target, quotaUsed, allIcsBooked]
           properties:
             productId:
               type: string
+              description: |-
+                Product (book) that changed.
+
+                รหัสสินค้า (book) ที่เปลี่ยน
             status:
               $ref: "#/OrderBookStatus"
+              description: |-
+                OPEN = still takes bookings; CLOSED = closed for booking.
+
+                OPEN = ยังรับจอง · CLOSED = ปิดจองแล้ว
             closedReason:
               type: [string, "null"]
+              description: |-
+                Why the book closed, for display; null while OPEN. Real list of reasons — Q-OR-01.
+
+                เหตุผลที่ปิดจอง ใช้แสดง null ถ้ายังเปิดอยู่ · รายการเหตุผลจริงดู Q-OR-01
             target:
               $ref: "../../common/schemas.yaml#/Money"
+              description: |-
+                BASKET = notional to reach; QUOTA = quota allotted. Product currency.
+
+                BASKET = notional ที่ต้องจองให้ครบ · QUOTA = โควตาที่ได้รับ เป็นสกุลของสินค้า
             quotaUsed:
+              description: |-
+                QUOTA books: amount of orders not REJECTED and not cancelled, all ICs. Null on BASKET books.
+
+                book แบบ QUOTA: ยอดของคำสั่งซื้อที่ไม่ถูก REJECTED และไม่ถูกยกเลิก ของทุก IC · book แบบ BASKET เป็น null
               oneOf:
                 - $ref: "../../common/schemas.yaml#/Money"
                 - type: "null"
             allIcsBooked:
               $ref: "../../common/schemas.yaml#/Money"
+              description: |-
+                Every IC's bookings that count toward the book now, together; the BFF subtracts the IC's own to get `otherIcsBooked`.
+
+                ยอดจองที่นับเข้า book ตอนนี้ของทุก IC รวมกัน BFF ลบยอดของ IC เองออกเพื่อได้ `otherIcsBooked`
 
 MembershipTier:
   type: string
@@ -858,10 +1533,29 @@ BookingOrderRef:
   properties:
     orderId:
       type: string
+      description: |-
+        Id of the order carrying the booking.
+
+        รหัสคำสั่งซื้อที่ถือการจองนี้
     status:
       $ref: "#/OrderStatus"
+      description: |-
+        That order's status: SENT · PROCESSING · COMPLETED · REJECTED (see `Order.status`).
+
+        สถานะของคำสั่งซื้อนั้น: SENT · PROCESSING · COMPLETED · REJECTED (ดู `Order.status`)
     backendRef:
       type: [string, "null"]
+      description: |-
+        The order's reference in the order system (`Order.backendRef`), shown and searchable in the tables. The schema allows null; when it would be null is not stated (the mock always sets it).
+
+        เลขอ้างอิงของคำสั่งซื้อในระบบคำสั่งซื้อ (`Order.backendRef`) แสดงและค้นหาได้ในตาราง · schema อนุญาต null แต่ยังไม่ได้ระบุว่าเป็น null เมื่อไร (mock ใส่ค่าเสมอ)
+    amount:
+      $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        The order's total, every IC's bookings together. On `OrderBook.latestOrder` it is the
+        fill a list shows once a basket has gone out (its open round is 0 by then).
+
+        ยอดรวมของคำสั่งซื้อ การจองของทุก IC รวมกัน · ใน `OrderBook.latestOrder` คือยอดที่รายการแสดงหลัง basket ถูกส่ง (ตอนนั้นรอบที่เปิดอยู่เป็น 0)
 
 OrderActivityType:
   type: string
@@ -876,25 +1570,59 @@ OrderActivity:
   properties:
     id:
       type: string
+      description: |-
+        Activity id, e.g. `act-9013`.
+
+        รหัสกิจกรรม เช่น `act-9013`
       example: act-9013
     type:
       $ref: "#/OrderActivityType"
+      description: |-
+        What happened: REQUIREMENT_COMPLETED = a client finished requested documents · ORDER_SETTLED = an order came back COMPLETED or REJECTED · BASKET_FULL = a basket reached its target.
+
+        เกิดอะไรขึ้น: REQUIREMENT_COMPLETED = ลูกค้ากรอกเอกสารที่ขอครบ · ORDER_SETTLED = คำสั่งซื้อจบ (COMPLETED หรือ REJECTED) · BASKET_FULL = basket ครบเป้า
     occurredAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When it happened (UTC); the bell sorts and dates rows by it.
+
+        เวลาที่เกิด (UTC) กระดิ่งใช้เรียงและแสดงวันที่
     productId:
       type: string
+      description: |-
+        Product (book) it happened on; the bell row opens that book.
+
+        สินค้า (book) ที่เกิดเหตุการณ์ แถวในกระดิ่งเปิดไปที่ book นี้
     clientId:
       type: [string, "null"]
-      description: REQUIREMENT_COMPLETED only.
+      description: |-
+        REQUIREMENT_COMPLETED only. Null on the other types (book-level events).
+
+        ลูกค้าที่กรอกเอกสาร มีเฉพาะ REQUIREMENT_COMPLETED ชนิดอื่นเป็น null (เหตุการณ์ระดับ book)
     requirementKeys:
       type: array
-      description: REQUIREMENT_COMPLETED — the documents the client completed.
+      description: |-
+        REQUIREMENT_COMPLETED — the documents the client completed. Empty on the other types.
+
+        เฉพาะ REQUIREMENT_COMPLETED — เอกสารที่ลูกค้ากรอกครบ ชนิดอื่นเป็น array ว่าง
       items:
         $ref: "#/RequirementKey"
     order:
-      description: ORDER_SETTLED — the order and how it ended.
+      description: |-
+        ORDER_SETTLED — the order and how it ended. Null on the other types.
+
+        เฉพาะ ORDER_SETTLED — คำสั่งซื้อและผลที่จบ (COMPLETED / REJECTED) ชนิดอื่นเป็น null
       oneOf:
         - $ref: "#/BookingOrderRef"
+        - type: "null"
+    amount:
+      description: |-
+        BASKET_FULL — every IC's open round on the book at the moment it reached its target
+        (the bell says "ยอด 100,000 USD"). Null on the other types.
+
+        เฉพาะ BASKET_FULL — ยอดรอบที่เปิดอยู่ของทุก IC ตอนที่ครบเป้า (กระดิ่งแสดง "ยอด 100,000 USD") ชนิดอื่นเป็น null
+      oneOf:
+        - $ref: "../../common/schemas.yaml#/Money"
         - type: "null"
 
 OrderActivityList:
@@ -903,6 +1631,9 @@ OrderActivityList:
   properties:
     data:
       type: array
-      description: Newest first.
+      description: |-
+        Newest first.
+
+        กิจกรรมเรียงใหม่สุดก่อน
       items:
         $ref: "#/OrderActivity"

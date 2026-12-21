@@ -13,12 +13,42 @@ export type ResearchItem = {
   title: string;
   /** The tickers the report covers — how a stock's own Research tab finds it. */
   symbols?: string[];
+  /** The report's own PDF. http mode only — mock mode opens {@link RESEARCH_PDF_URL}. */
+  pdfHref?: string;
 };
+
+/**
+ * The Research categories, in the order the filter lists them (mock mode; http
+ * mode reads `GET /insights/research-categories`). A report may carry a
+ * category that isn't listed ("Wealth Signal") — it shows under "all" only.
+ */
+export const RESEARCH_CATEGORY_NAMES = [
+  "Wealth Designs Daily",
+  "Chart Perspective Morning",
+  "Chart Perspective Afternoon",
+  "Derivative",
+  "บทวิเคราะห์หุ้นรายตัว",
+  "บทวิเคราะห์อุตสาหกรรม",
+  "ความเห็นนักวิเคราะห์",
+  "Theme Strategy",
+  "Trading Portfolio",
+  "Wealth Compass",
+  "ELN Pick",
+  "Technical Trading Portfolio",
+  "SBL IDEA",
+  "Top 5 DCA",
+  "Yuanta Universe",
+  "เอกสารการสัมมนา",
+  "จับข่าวมาเล่าหุ้น",
+  "Yuanta Global Wealth",
+  "Commodities Highlight",
+  "Power Investing",
+] as const;
 
 /** Every report opens the same sample PDF until there is a document store. */
 export const RESEARCH_PDF_URL = "/mock-reports/sample-report.pdf";
 
-const MOCK_RESEARCH: ResearchItem[] = [
+export const MOCK_RESEARCH: ResearchItem[] = [
   {
     id: "r24",
     date: "03/08/2569",
@@ -181,10 +211,19 @@ const MOCK_RESEARCH: ResearchItem[] = [
   },
 ];
 
-export type ResearchFeed = { reports: ResearchItem[]; analysts: Analyst[] };
+export type ResearchFeed = {
+  reports: ResearchItem[];
+  analysts: Analyst[];
+  /** The filter's categories, in order. */
+  categories: readonly string[];
+};
 
 /** One object, built once, so the resource hands back a stable reference. */
-export const RESEARCH_FEED: ResearchFeed = { reports: MOCK_RESEARCH, analysts: mockAnalysts };
+export const RESEARCH_FEED: ResearchFeed = {
+  reports: MOCK_RESEARCH,
+  analysts: mockAnalysts,
+  categories: RESEARCH_CATEGORY_NAMES,
+};
 
 /** Years between the Buddhist and Gregorian calendars. Only for reading the
  *  feed's stored strings — display goes through `@/i18n/format`. */

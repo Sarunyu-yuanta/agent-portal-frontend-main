@@ -9,31 +9,50 @@ Note:
   properties:
     id:
       type: string
+      description: |-
+        Id of the note, e.g. `nt-8f21c0`.
+
+        รหัสโน้ต เช่น `nt-8f21c0`
       example: nt-8f21c0
     clientIds:
       type: array
-      description: Clients the note is about. Empty = a general note. Every id must be in the IC's book.
+      description: |-
+        Clients the note is about. Empty = a general note. Every id must be in the IC's book.
+
+        ลูกค้าที่โน้ตเกี่ยวข้อง เป็น `[]` = โน้ตทั่วไป ทุก id ต้องอยู่ใน book ของ IC
       items:
         type: string
       example: ["110002"]
     title:
       type: [string, "null"]
-      description: Null when blank — the portal shows "New Note".
+      description: |-
+        Null when blank — the portal shows "New Note".
+
+        หัวข้อโน้ต เป็น null เมื่อเว้นว่าง หน้าจอแสดง "New Note"
       x-pii: true
       maxLength: 200
     body:
       type: string
-      description: Plain text; line breaks kept. No rich text. May contain client details — never log it.
+      description: |-
+        Plain text; line breaks kept. No rich text. May contain client details — never log it.
+
+        เนื้อหาเป็นข้อความล้วน เก็บการขึ้นบรรทัด ไม่ใช่ rich text อาจมีข้อมูลลูกค้า ห้าม log
       x-pii: true
       maxLength: 10000
     reminderDate:
       type: [string, "null"]
       format: date
-      description: |
+      description: |-
         Day to be reminded on (date only, Asia/Bangkok). Null = no reminder.
         The portal shows Overdue / Due today / Reminder by comparing with today.
+
+        วันเตือน (วันที่อย่างเดียว เวลาไทย) เป็น null = ไม่มีวันเตือน หน้าจอแสดง เลยกำหนด / ถึงวันนี้ / วันเตือน โดยเทียบกับวันนี้
     updatedAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the note was last saved (UTC); lists sort on it.
+
+        เวลาที่บันทึกโน้ตล่าสุด (UTC) ใช้เรียงรายการ
 
 NotePage:
   type: object
@@ -41,11 +60,18 @@ NotePage:
   properties:
     data:
       type: array
-      description: Newest `updatedAt` first.
+      description: |-
+        Newest `updatedAt` first.
+
+        โน้ต เรียง `updatedAt` ใหม่สุดก่อน
       items:
         $ref: "#/Note"
     page:
       $ref: "../../common/schemas.yaml#/CountedPageInfo"
+      description: |-
+        Paging info; `total` is always set so the portal knows it has every note (the BFF returns them all in one page).
+
+        ข้อมูลการแบ่งหน้า ส่ง `total` เสมอเพื่อให้หน้าจอรู้ว่าได้โน้ตครบ (BFF ส่งทั้งหมดในหน้าเดียว)
 
 CreateNoteRequest:
   type: object
@@ -54,16 +80,32 @@ CreateNoteRequest:
   properties:
     clientIds:
       type: array
+      description: |-
+        Clients the note is about; empty = a general note. Every id must be in the IC's book (else 403 `CLIENT_NOT_IN_BOOK`).
+
+        ลูกค้าที่โน้ตเกี่ยวข้อง เป็น `[]` = โน้ตทั่วไป ทุก id ต้องอยู่ใน book ของ IC (ไม่เช่นนั้นตอบ 403 `CLIENT_NOT_IN_BOOK`)
       items:
         type: string
     title:
       type: [string, "null"]
+      description: |-
+        Note title; null (or blank) when the IC left it empty — the portal shows "New Note". Max 200 characters (Q-NC-04).
+
+        หัวข้อโน้ต เป็น null เมื่อ IC เว้นว่าง (หน้าจอแสดง "New Note") ยาวไม่เกิน 200 ตัวอักษร (Q-NC-04)
       maxLength: 200
     body:
       type: string
+      description: |-
+        Note text, plain text with line breaks kept; may contain client details (PII, never log). Max 10,000 characters (Q-NC-04).
+
+        เนื้อหาโน้ต ข้อความล้วนเก็บการขึ้นบรรทัด อาจมีข้อมูลลูกค้า (PII ห้าม log) ยาวไม่เกิน 10,000 ตัวอักษร (Q-NC-04)
       maxLength: 10000
     reminderDate:
       type: [string, "null"]
+      description: |-
+        Day to be reminded on (date only, Asia/Bangkok); null = no reminder. Past dates are allowed.
+
+        วันเตือน (วันที่อย่างเดียว เวลาไทย) เป็น null = ไม่มีวันเตือน ตั้งเป็นวันในอดีตได้
       format: date
 
 UpdateNoteRequest:
@@ -77,14 +119,30 @@ UpdateNoteRequest:
   properties:
     clientIds:
       type: array
+      description: |-
+        Only when it changed. Clients the note is about; empty = a general note. Every id must be in the IC's book (else 403 `CLIENT_NOT_IN_BOOK`).
+
+        ส่งเฉพาะเมื่อเปลี่ยน ลูกค้าที่โน้ตเกี่ยวข้อง เป็น `[]` = โน้ตทั่วไป ทุก id ต้องอยู่ใน book ของ IC (ไม่เช่นนั้นตอบ 403 `CLIENT_NOT_IN_BOOK`)
       items:
         type: string
     title:
       type: [string, "null"]
+      description: |-
+        Only when it changed. Note title; null (or blank) when the IC left it empty — the portal shows "New Note". Max 200 characters (Q-NC-04).
+
+        ส่งเฉพาะเมื่อเปลี่ยน หัวข้อโน้ต เป็น null เมื่อ IC เว้นว่าง (หน้าจอแสดง "New Note") ยาวไม่เกิน 200 ตัวอักษร (Q-NC-04)
       maxLength: 200
     body:
       type: string
+      description: |-
+        Only when it changed. Note text, plain text with line breaks kept; may contain client details (PII, never log). Max 10,000 characters (Q-NC-04).
+
+        ส่งเฉพาะเมื่อเปลี่ยน เนื้อหาโน้ต ข้อความล้วนเก็บการขึ้นบรรทัด อาจมีข้อมูลลูกค้า (PII ห้าม log) ยาวไม่เกิน 10,000 ตัวอักษร (Q-NC-04)
       maxLength: 10000
     reminderDate:
       type: [string, "null"]
+      description: |-
+        Only when it changed. New reminder day (date only, Asia/Bangkok); send null to remove the reminder.
+
+        ส่งเฉพาะเมื่อเปลี่ยน วันเตือนใหม่ (วันที่อย่างเดียว เวลาไทย) ส่ง null เพื่อลบวันเตือน
       format: date

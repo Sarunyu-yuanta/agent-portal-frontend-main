@@ -194,7 +194,7 @@ export function GlobalBondAllTable({
                   className="flex h-[65px] w-[122px] shrink-0 items-center justify-center px-3 py-[11px]"
                   style={border}
                 >
-                  <FactsheetButton />
+                  <FactsheetButton href={row.factsheetHref} />
                 </div>
                 <div
                   className="flex h-[65px] w-[138px] shrink-0 items-center justify-center px-4 py-3"

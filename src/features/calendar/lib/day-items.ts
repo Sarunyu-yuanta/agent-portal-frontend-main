@@ -1,7 +1,6 @@
 import { dayKey } from "./calendar-grid";
 import { actionKindRank, assetClassRank } from "@/features/calendar/components/market-taxonomy";
-import { marketFeed } from "./mock-market-feed";
-import type { MarketFact } from "./market-feed";
+import type { MarketCalendarFeed, MarketFact } from "./market-feed";
 import type { Dictionary } from "@/i18n/dictionaries/th";
 import type { Note } from "@/types/note";
 
@@ -23,7 +22,7 @@ import type { Note } from "@/types/note";
  *   an exchange X-code against a share (XD, XW, XT, …), or a bond's, a
  *   structured note's or a fund's own date (coupon, maturity, close). The
  *   row's `assetClass` says which. This replaced the old `dividend` source,
- *   which was the same thing said in prose; see `mock-market-feed`.
+ *   which was the same thing said in prose; see `market-feed`.
  * - `event` — a seminar, a campaign, anything dated the desk puts up itself.
  *
  * A **holiday is not here**, deliberately. It has no holders, nothing to open
@@ -125,10 +124,10 @@ function dayFromIso(iso: string): Date {
  * Notes with no reminder are dropped — an undated note isn't on the calendar at
  * all.
  *
- * @param anchorMonth the month the market feeds are asked for. Passed in rather
- * than read from the clock so the whole view agrees on which month it is
- * showing, and so paging the Calendar re-anchors the feed to the month on
- * screen; see `mock-market-feed`.
+ * @param feed the market feed for the month on screen (`useMonthFeed`). Passed
+ * in rather than read from the clock so the whole view agrees on which month it
+ * is showing, and so paging the Calendar re-anchors the feed to the month on
+ * screen.
  * @param clientId narrows every source to the rows that name this client — what
  * a client's own Reminders tab asks for. Applied here rather than by the caller
  * because an action's holder list is the feed's business, not the UI's, and
@@ -138,7 +137,7 @@ function dayFromIso(iso: string): Date {
  */
 export function groupDayItems(
   notes: Note[],
-  anchorMonth: Date,
+  feed: MarketCalendarFeed,
   t: Dictionary,
   clientId?: string,
 ): Map<string, DayItem[]> {
@@ -156,8 +155,6 @@ export function groupDayItems(
     if (clientId && !note.clientIds.includes(clientId)) continue;
     push(new Date(note.reminderAt), fromNote(note, t));
   }
-
-  const feed = marketFeed(anchorMonth);
 
   for (const action of feed.corporateActions) {
     const clientIds = action.clientIds ?? [];

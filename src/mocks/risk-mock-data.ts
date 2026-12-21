@@ -171,8 +171,16 @@ function metricOf(raw: RawMetric, clientId: string | null): RiskMetric {
   };
 }
 
-/** The seed dataset, dates stamped from today. */
-export const mockRiskAlerts: RiskAlert[] = (riskAlertsRaw as RawRiskAlert[]).map((raw) => {
+/**
+ * The seed dataset, dates stamped from now. A function so the mock backend can
+ * stamp each response afresh (`src/server/be/mock/command-center.ts`) — a list
+ * stamped once when the server started would age with it.
+ */
+export function buildMockRiskAlerts(): RiskAlert[] {
+  return (riskAlertsRaw as RawRiskAlert[]).map(riskAlertOf);
+}
+
+function riskAlertOf(raw: RawRiskAlert): RiskAlert {
   const kind = raw.kind as RiskAlertKind;
   const clientId = raw.clientId;
   // `dueDate` is the field of record; `daysLeft` is read back out of it
@@ -206,4 +214,7 @@ export const mockRiskAlerts: RiskAlert[] = (riskAlertsRaw as RawRiskAlert[]).map
     daysLeft,
     zone: daysLeft === null ? null : zoneForDays(daysLeft),
   };
-});
+}
+
+/** The seed dataset, dates stamped from today. */
+export const mockRiskAlerts: RiskAlert[] = buildMockRiskAlerts();

@@ -2,6 +2,11 @@ import type { StructuredProduct } from "./structured-product-data";
 import type { Dictionary } from "@/i18n/dictionaries/th";
 
 export type ThaiStructuredProduct = {
+  /**
+   * The product's id — the one Catalog and Orders both key it by
+   * (`thai-big-data`), and the detail route's segment. The theme is a label.
+   */
+  productId: string;
   theme: string;
   product: string;
   ccy: string;
@@ -18,6 +23,7 @@ export type ThaiStructuredProduct = {
 
 export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
   {
+    productId: "thai-big-data",
     theme: "Big Data",
     product: "Thai FCN",
     ccy: "USD",
@@ -32,6 +38,7 @@ export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
     tenor: 6,
   },
   {
+    productId: "thai-chips",
     theme: "Chips",
     product: "Thai FCN",
     ccy: "USD",
@@ -46,6 +53,7 @@ export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
     tenor: 6,
   },
   {
+    productId: "thai-magnificent-7",
     theme: "Magnificent 7",
     product: "Thai FCN",
     ccy: "USD",
@@ -60,6 +68,7 @@ export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
     tenor: 6,
   },
   {
+    productId: "thai-streaming-media",
     theme: "Streaming Media",
     product: "Thai FCN",
     ccy: "USD",
@@ -74,6 +83,7 @@ export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
     tenor: 6,
   },
   {
+    productId: "thai-semiconductor",
     theme: "Semiconductor",
     product: "Thai FCN",
     ccy: "USD",
@@ -88,6 +98,7 @@ export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
     tenor: 6,
   },
   {
+    productId: "thai-enterprise-software",
     theme: "Enterprise Software",
     product: "Thai FCN",
     ccy: "USD",
@@ -102,6 +113,7 @@ export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
     tenor: 6,
   },
   {
+    productId: "thai-metaverse",
     theme: "Metaverse",
     product: "Thai FCN",
     ccy: "USD",
@@ -116,6 +128,7 @@ export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
     tenor: 6,
   },
   {
+    productId: "thai-healthcare",
     theme: "Healthcare",
     product: "Thai FCN",
     ccy: "USD",
@@ -130,6 +143,7 @@ export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
     tenor: 6,
   },
   {
+    productId: "thai-energy",
     theme: "Energy",
     product: "Thai FCN",
     ccy: "USD",
@@ -144,6 +158,7 @@ export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
     tenor: 6,
   },
   {
+    productId: "thai-bank",
     theme: "Bank",
     product: "Thai FCN",
     ccy: "USD",
@@ -158,6 +173,7 @@ export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
     tenor: 6,
   },
   {
+    productId: "thai-investment",
     theme: "Investment",
     product: "Thai FCN",
     ccy: "USD",
@@ -172,6 +188,7 @@ export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
     tenor: 6,
   },
   {
+    productId: "thai-payments",
     theme: "Payments",
     product: "Thai FCN",
     ccy: "USD",
@@ -186,6 +203,7 @@ export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
     tenor: 6,
   },
   {
+    productId: "thai-sharing-economy",
     theme: "Sharing Economy",
     product: "Thai FCN",
     ccy: "USD",
@@ -200,6 +218,7 @@ export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
     tenor: 6,
   },
   {
+    productId: "thai-apparel",
     theme: "Apparel",
     product: "Thai FCN",
     ccy: "USD",
@@ -214,6 +233,7 @@ export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
     tenor: 6,
   },
   {
+    productId: "thai-food-&-beverage",
     theme: "Food & Beverage",
     product: "Thai FCN",
     ccy: "USD",
@@ -229,8 +249,16 @@ export const THAI_STRUCTURED_PRODUCTS: ThaiStructuredProduct[] = [
   },
 ];
 
-/** `theme` is the row's natural key — it doubles as the detail route segment. */
-export function getThaiStructuredProduct(theme: string): ThaiStructuredProduct | null {
+/** One note by its `productId` — the detail route's segment. */
+export function getThaiStructuredProduct(productId: string): ThaiStructuredProduct | null {
+  return THAI_STRUCTURED_PRODUCTS.find((p) => p.productId === productId) ?? null;
+}
+
+/**
+ * The note a theme named, for links made before the route moved to the
+ * `productId` (`/thai-structured/Big%20Data`) — the page redirects them.
+ */
+export function findThaiStructuredByTheme(theme: string): ThaiStructuredProduct | null {
   return THAI_STRUCTURED_PRODUCTS.find((p) => p.theme === theme) ?? null;
 }
 
@@ -248,22 +276,14 @@ export function getThaiStructuredProduct(theme: string): ThaiStructuredProduct |
  * One constant rather than a column repeated fifteen times — and here, next to
  * the rows it describes, rather than in the order module, so that whoever adds
  * a sixteenth theme finds it.
+ *
+ * **Mock fixture input only.** Screens read the minimum and the target off the
+ * product's book (`OrderBook.minTicket` / `targetAmount`: the BFF card in http
+ * mode, the order store in mock mode) — these only seed what the store and the
+ * mock upstream book against.
  */
 const THAI_MIN_TICKET = "10,000 USD";
 const THAI_NOTIONAL = "100,000";
-
-/**
- * The id a Thai theme is booked and routed under.
- *
- * Prefixed because `/orders/:id` is one namespace shared with the global desk,
- * and a theme that slugged to the same string as a global product's id would
- * resolve to the wrong book. The prefix is also what
- * {@link findBookableProduct} splits on, so it is load-bearing rather than
- * decorative.
- */
-export function thaiBookableId(theme: string): string {
-  return `thai-${theme.toLowerCase().replace(/\s+/g, "-")}`;
-}
 
 /**
  * Each underlying's own mock photograph, in `public/underlying-logos`.
@@ -304,7 +324,7 @@ export function toBookableProduct(p: ThaiStructuredProduct, t: Dictionary): Stru
   const tickers = [p.bbg1, p.bbg2, p.bbg3].filter(Boolean);
   const underlying = tickers.join(" - ");
   return {
-    id: thaiBookableId(p.theme),
+    id: p.productId,
     underlying,
     coupon: p.couponPa,
     tenor: t.products.structured.tenorMonths(p.tenor),

@@ -5,7 +5,6 @@ import Image from "next/image";
 import { Button } from "@sarunyu/system-one";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import {
-  BOND_LOGOS,
   type FixedIncomeBond,
   type FixedIncomeCompany,
 } from "@/features/catalog/fixed-income/lib/fixed-income-data";
@@ -203,7 +202,7 @@ function BondTableRow({
     >
       <div className={`${cell} gap-2`} style={border()}>
         <BondLogo
-          src={BOND_LOGOS[bond.logoIdx]}
+          src={bond.logo ?? undefined}
           logoCrop={bond.logoCrop}
           className="size-8 rounded"
         />
@@ -394,7 +393,7 @@ export function FixedIncomeCompanyDetail({
     }
   }, [companyId]);
 
-  const logoSrc = BOND_LOGOS[company.logoIdx];
+  const logoSrc = company.logo ?? undefined;
 
   return (
     <div

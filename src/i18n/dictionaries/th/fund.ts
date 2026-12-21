@@ -113,6 +113,8 @@ const fund = {
     feeSell: "ขาย",
     feeManagement: "จัดการ",
     frontEndFee: "(Front-end Fee)",
+    backEndFee: "(Back-end Fee)",
+    managementFeeType: "(Management Fee)",
     lastDividend: "การจ่ายปันผลครั้งล่าสุด",
     lastDividendPaymentDate: "วันที่จ่าย",
     fundDetails: "รายละเอียดกองทุน",
@@ -153,6 +155,34 @@ const fund = {
       item: "รายการค่าธรรมเนียม",
       actual: "เก็บจริง",
       maximum: "ไม่เกิน",
+    },
+    /** Values the portal writes from the backend's fund record (http mode). */
+    values: {
+      navAsOf: (date: string) => `ราคาหน่วยลงทุน (NAV) ณ ${date}`,
+      /** The FX tag in the header, keyed by `fxRiskPolicy`. */
+      fxRiskTag: {
+        NONE: "ความเสี่ยง FX: ไม่ป้องกัน",
+        FULL: "ความเสี่ยง FX: ป้องกันทั้งหมด",
+        PARTIAL: "ความเสี่ยง FX: ป้องกันบางส่วน",
+        DISCRETIONARY: "ความเสี่ยง FX: ตามดุลยพินิจ",
+        NOT_APPLICABLE: "ความเสี่ยง FX: ไม่มี",
+      },
+      /** The "นโยบายค่าเงิน" row, keyed by `fxRiskPolicy`. */
+      currencyPolicy: {
+        NONE: "ไม่ป้องกันความเสี่ยงอัตราแลกเปลี่ยน",
+        FULL: "ป้องกันความเสี่ยงอัตราแลกเปลี่ยนทั้งหมด",
+        PARTIAL: "ป้องกันความเสี่ยงอัตราแลกเปลี่ยนบางส่วน",
+        DISCRETIONARY: "ป้องกันความเสี่ยงอัตราแลกเปลี่ยนตามดุลยพินิจของผู้จัดการกองทุน",
+        NOT_APPLICABLE: "ไม่มีความเสี่ยงอัตราแลกเปลี่ยน",
+      },
+      yes: "มี",
+      no: "ไม่มี",
+      taxBenefit: (type: string) => `มี (${type})`,
+      dividendPolicy: { PAY: "จ่าย", NO_PAY: "ไม่จ่าย" },
+      perYear: (pct: string) => `${pct} ต่อปี`,
+      baht: (amount: string) => `${amount} บาท`,
+      before: (time: string) => `ก่อน ${time}`,
+      settlement: (days: number) => `${days} วันหลังทำรายการขาย (T+${days})`,
     },
   },
 

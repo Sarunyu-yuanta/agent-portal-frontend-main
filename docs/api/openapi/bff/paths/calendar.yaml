@@ -16,20 +16,29 @@ calendarFeed:
       - name: from
         in: query
         required: true
-        description: First day (inclusive).
+        description: |-
+          First day (inclusive).
+
+          วันแรกของช่วง (รวมวันนั้นด้วย) ปฏิทินรายเดือนขอ 6 สัปดาห์ที่เห็น ส่วน /reminders ขอเดือนก่อน เดือนนี้ และเดือนหน้า
         schema:
           type: string
           format: date
       - name: to
         in: query
         required: true
-        description: Last day (inclusive). At most 400 days after `from`.
+        description: |-
+          Last day (inclusive). At most 400 days after `from`.
+
+          วันสุดท้ายของช่วง (รวมวันนั้นด้วย) ห่างจาก `from` ได้ไม่เกิน 400 วัน
         schema:
           type: string
           format: date
       - name: clientId
         in: query
-        description: "Client Reminders tab: only items for this client (holidays are still returned)."
+        description: |-
+          Client Reminders tab: only items for this client (holidays are still returned).
+
+          แท็บ Reminders ของลูกค้า: เฉพาะรายการของลูกค้าคนนี้ (วันหยุดยังส่งมาเหมือนเดิม)
         schema:
           type: string
     responses:

@@ -15,25 +15,37 @@ corporateActions:
       - name: from
         in: query
         required: true
-        description: First day (inclusive).
+        description: |-
+          First day (inclusive).
+
+          วันแรกของช่วง (รวมวันนั้นด้วย)
         schema:
           type: string
           format: date
       - name: to
         in: query
         required: true
-        description: Last day (inclusive). At most 400 days after `from`.
+        description: |-
+          Last day (inclusive). At most 400 days after `from`.
+
+          วันสุดท้ายของช่วง (รวมวันนั้นด้วย) ห่างจาก `from` ได้ไม่เกิน 400 วัน
         schema:
           type: string
           format: date
       - name: assetClass
         in: query
-        description: Comma-separated `CalendarAssetClass` values.
+        description: |-
+          Comma-separated `CalendarAssetClass` values.
+
+          ค่า `CalendarAssetClass` คั่นด้วย comma (EQUITY, FIXED_INCOME, STRUCTURED_NOTE, MUTUAL_FUND)
         schema:
           type: string
       - name: clientId
         in: query
-        description: Only items this client holds (client Reminders tab).
+        description: |-
+          Only items this client holds (client Reminders tab).
+
+          เฉพาะรายการที่ลูกค้าคนนี้ถือ (แท็บ Reminders ของลูกค้า)
         schema:
           type: string
     responses:
@@ -66,20 +78,29 @@ marketEvents:
       - name: from
         in: query
         required: true
-        description: First day (inclusive).
+        description: |-
+          First day (inclusive).
+
+          วันแรกของช่วง (รวมวันนั้นด้วย)
         schema:
           type: string
           format: date
       - name: to
         in: query
         required: true
-        description: Last day (inclusive). At most 400 days after `from`.
+        description: |-
+          Last day (inclusive). At most 400 days after `from`.
+
+          วันสุดท้ายของช่วง (รวมวันนั้นด้วย) ห่างจาก `from` ได้ไม่เกิน 400 วัน
         schema:
           type: string
           format: date
       - name: clientId
         in: query
-        description: Only events that concern this client.
+        description: |-
+          Only events that concern this client.
+
+          เฉพาะงานที่เกี่ยวกับลูกค้าคนนี้ (แท็บ Reminders ของลูกค้า)
         schema:
           type: string
     responses:
@@ -112,20 +133,29 @@ marketHolidays:
       - name: from
         in: query
         required: true
-        description: First day (inclusive).
+        description: |-
+          First day (inclusive).
+
+          วันแรกของช่วง (รวมวันนั้นด้วย)
         schema:
           type: string
           format: date
       - name: to
         in: query
         required: true
-        description: Last day (inclusive). At most 400 days after `from`.
+        description: |-
+          Last day (inclusive). At most 400 days after `from`.
+
+          วันสุดท้ายของช่วง (รวมวันนั้นด้วย) ห่างจาก `from` ได้ไม่เกิน 400 วัน
         schema:
           type: string
           format: date
       - name: market
         in: query
-        description: Omit for both.
+        description: |-
+          Omit for both.
+
+          ตลาด: SET หรือ BANK ไม่ส่งเพื่อเอาทั้งสอง
         schema:
           type: string
           enum:

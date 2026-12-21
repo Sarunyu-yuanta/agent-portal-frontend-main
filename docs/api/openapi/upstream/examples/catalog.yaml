@@ -192,6 +192,7 @@ topIdeas:
         sector: Energy
         theme: สงครามน้ำมันแพง
         subtitle: หุ้นพลังงานได้ประโยชน์จากราคาน้ำมันที่สูงขึ้น
+        imageUrl: null
         maxCouponPa: 30.5
         productIds: [ko-wmt, sp-msft-orcl]
         updatedAt: "2026-12-14T02:00:00Z"
@@ -203,6 +204,7 @@ topIdea:
     sector: Energy
     theme: สงครามน้ำมันแพง
     subtitle: หุ้นพลังงานได้ประโยชน์จากราคาน้ำมันที่สูงขึ้น
+    imageUrl: null
     maxCouponPa: 30.5
     productIds: [ko-wmt, sp-msft-orcl]
     updatedAt: "2026-12-14T02:00:00Z"
@@ -794,6 +796,7 @@ listedProductPage:
           country: CN,
         }
     page: { nextCursor: null, total: 1 }
+    asOf: "2026-12-14T03:30:00Z"
 
 advisoryPlans:
   summary: Robo plans for client 110001

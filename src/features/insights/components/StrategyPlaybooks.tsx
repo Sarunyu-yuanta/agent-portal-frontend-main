@@ -94,9 +94,11 @@ function reportFileName(group: PeriodGroup) {
 }
 
 function downloadFullReport(group: PeriodGroup) {
+  // http mode: the edition's own PDF, through the BFF. Mock mode: a sample file.
+  const pdf = group.items[0]?.pdf;
   const a = document.createElement("a");
-  a.href = FULL_REPORT_PDF_URL;
-  a.download = reportFileName(group);
+  a.href = pdf?.href ?? FULL_REPORT_PDF_URL;
+  a.download = pdf?.fileName ?? reportFileName(group);
   a.click();
 }
 

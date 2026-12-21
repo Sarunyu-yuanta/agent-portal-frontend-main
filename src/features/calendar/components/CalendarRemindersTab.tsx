@@ -8,7 +8,7 @@ import {
   IdentificationCardIcon,
 } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/ui/empty-state";
-import { kycExpiry, kycExpiryLabel } from "@/features/client-profile/lib/client-detail-data";
+import { clientKycExpiry, kycExpiryLabel } from "@/features/client-profile/lib/client-detail-data";
 import { kycCheckpointTone } from "@/features/shell/hooks/use-kyc-notification-feed";
 import {
   addDays,
@@ -30,10 +30,13 @@ import { useT } from "@/i18n/I18nProvider";
 import { useLocale } from "@/i18n/I18nProvider";
 import type { Client } from "@/types/client";
 import type { Note } from "@/types/note";
+import type { MarketCalendarFeed } from "@/features/calendar/lib/market-feed";
+import { useMonthFeed } from "@/features/calendar/hooks/use-month-feed";
 
 /** How far either side of today this tab reaches — the same three months the
- *  mini calendar can point at. Notes ignore it (see `buildAllReminders`); it
- *  only decides how much of the market and desk feeds is here. */
+ *  mini calendar can point at: last month, this one and the next. Notes ignore
+ *  it (see `buildAllReminders`); it only decides how much of the market and
+ *  desk feeds is here. */
 const MONTHS_EITHER_SIDE = 1;
 
 /** The scrolling list's own top padding (`p-4`), for parking a day inside it
@@ -78,7 +81,7 @@ export type ReminderDay = { key: string; day: Date; daysUntil: number; items: Re
  * `groupDayItems` treats its rows differently and the difference is the shape
  * of this list. A note carries its own `reminderAt`, so one call returns every
  * note reminder whatever month it is anchored to. The market and desk feeds are
- * asked for a month at a time (see `mock-market-feed`), so the anchor decides
+ * asked for a month at a time (`useMonthFeed`), so the anchor decides
  * how much of them comes back — hence the three passes, and hence notes being
  * passed only on the first, where they have already all arrived.
  *
@@ -120,6 +123,8 @@ export type ReminderDay = { key: string; day: Date; daysUntil: number; items: Re
  */
 export function buildAllReminders(
   notes: Note[],
+  /** The market feeds of last month, this month and the next, in that order. */
+  feeds: MarketCalendarFeed[],
   clients: Client[],
   clientNames: Map<string, string>,
   today: Date,
@@ -128,12 +133,8 @@ export function buildAllReminders(
 ): ReminderRow[] {
   const rows: ReminderRow[] = [];
 
-  for (let offset = -MONTHS_EITHER_SIDE; offset <= MONTHS_EITHER_SIDE; offset += 1) {
-    const map = groupDayItems(
-      offset === -MONTHS_EITHER_SIDE ? notes : [],
-      addMonths(today, offset),
-      t,
-    );
+  for (const [index, feed] of feeds.entries()) {
+    const map = groupDayItems(index === 0 ? notes : [], feed, t);
     for (const [key, items] of map) {
       const day = dayFromKey(key);
       const daysUntil = dayOffset(day, today);
@@ -152,7 +153,7 @@ export function buildAllReminders(
   }
 
   for (const client of clients) {
-    const expiry = kycExpiry(client.id);
+    const expiry = clientKycExpiry(client);
     // No record at all (the roster carries one such client), or a `nextReview`
     // that would not parse — either way there is no day to put a row on.
     if (!expiry || expiry.daysLeft === null) continue;
@@ -169,7 +170,7 @@ export function buildAllReminders(
       // under it is the same `kycExpiryLabelTh` the Dashboard card prints, so
       // the two surfaces word the same deadline the same way.
       title: clientNames.get(client.id) ?? client.id,
-      meta: kycExpiryLabel(client.id, t, locale) ?? undefined,
+      meta: kycExpiryLabel(expiry, t, locale) ?? undefined,
       day: addDays(today, expiry.daysLeft),
       daysUntil: expiry.daysLeft,
       clientId: client.id,
@@ -312,9 +313,24 @@ export function CalendarRemindersTab({
 }) {
   const locale = useLocale();
   const t = useT();
+  const { data: lastMonthFeed } = useMonthFeed(addMonths(today, -MONTHS_EITHER_SIDE));
+  const { data: thisMonthFeed } = useMonthFeed(today);
+  const { data: nextMonthFeed } = useMonthFeed(addMonths(today, MONTHS_EITHER_SIDE));
   const days = useMemo(
-    () => byDay(buildAllReminders(notes, clients, clientNames, today, t, locale), today),
-    [notes, clients, clientNames, today, t, locale],
+    () =>
+      byDay(
+        buildAllReminders(
+          notes,
+          [lastMonthFeed, thisMonthFeed, nextMonthFeed],
+          clients,
+          clientNames,
+          today,
+          t,
+          locale,
+        ),
+        today,
+      ),
+    [notes, lastMonthFeed, thisMonthFeed, nextMonthFeed, clients, clientNames, today, t, locale],
   );
 
   /** The client whose contact card is open, from a KYC row. A row opens the

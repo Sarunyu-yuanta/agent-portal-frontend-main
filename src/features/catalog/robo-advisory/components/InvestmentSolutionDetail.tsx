@@ -5,16 +5,8 @@ import Image from "next/image";
 import { Button } from "@sarunyu/system-one";
 import { ArrowLeftIcon, FunnelSimpleIcon } from "@phosphor-icons/react";
 import { StructuredProductCard } from "@/features/catalog/structured-product/components/StructuredProductCard";
-import {
-  INVESTMENT_SOLUTION_UPDATED_AT,
-  INVESTMENT_SOLUTION_UPDATED_AT_MOBILE,
-  type InvestmentSolution,
-} from "@/features/catalog/robo-advisory/lib/investment-solution-data";
-import {
-  INVESTMENT_SOLUTION_DETAIL_PRODUCTS,
-  type StructuredProduct,
-} from "@/features/catalog/structured-product/lib/structured-product-data";
-import { useOpenProducts } from "@/features/orders/hooks/use-order-books";
+import { type InvestmentSolution } from "@/features/catalog/robo-advisory/lib/investment-solution-data";
+import { type StructuredProduct } from "@/features/catalog/structured-product/lib/structured-product-data";
 import { CatalogSectionEmpty } from "@/features/catalog/components/ProductCatalogEmpty";
 import { useT } from "@/i18n/I18nProvider";
 
@@ -368,17 +360,19 @@ function SolutionHeroBanner({ solution }: { solution: InvestmentSolution }) {
   );
 }
 
+/** One package's page — `products` are its open ones, in its order (`useInvestmentSolution`). */
 export function InvestmentSolutionDetail({
   solution,
+  products,
   onBack,
   onProductSelect,
 }: {
   solution: InvestmentSolution;
+  products: StructuredProduct[];
   onBack: () => void;
   onProductSelect: (product: StructuredProduct) => void;
 }) {
   const t = useT();
-  const products = useOpenProducts(INVESTMENT_SOLUTION_DETAIL_PRODUCTS, (p) => p.id);
 
   useEffect(() => {
     const main = document.querySelector("main");
@@ -446,10 +440,10 @@ export function InvestmentSolutionDetail({
             </div>
             <p className="w-full text-micro leading-[18px] text-neutral-500 lg:text-xs lg:leading-[20px]">
               <span className="lg:hidden">
-                {t.products.common.updatedAt(INVESTMENT_SOLUTION_UPDATED_AT_MOBILE)}
+                {t.products.common.updatedAt(solution.updatedAt.short)}
               </span>
               <span className="hidden lg:inline">
-                {t.products.common.updatedAt(INVESTMENT_SOLUTION_UPDATED_AT)}
+                {t.products.common.updatedAt(solution.updatedAt.long)}
               </span>
             </p>
 

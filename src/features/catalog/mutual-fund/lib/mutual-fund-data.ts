@@ -15,7 +15,8 @@ export type MutualFundCategoryId =
   | "commodities"
   | "gold";
 
-export type MutualFundThemeId = "ai" | "finance" | "tech" | "energy" | "health";
+/** A theme's id — the catalogue's are "ai", "finance", "tech", "energy", "health"; the backend may name others. */
+export type MutualFundThemeId = string;
 
 export type MutualFundThemeIcon = "head-circuit" | "bank" | "cpu" | "rocket-launch" | "cube";
 
@@ -31,6 +32,10 @@ export type MutualFund = {
   isPick: boolean;
   /** Theme card "View" tag (Figma 360:76695) — only set on theme funds. */
   isView?: boolean;
+  /** "Highlight" tag; the catalogue has none of its own, so it falls back to `isPick`. */
+  isHighlight?: boolean;
+  /** The card's small NAV line, oldest first — from the backend; the catalogue works it out from the NAV history. */
+  sparkline?: number[];
 };
 
 export type MutualFundCategory = {
@@ -52,6 +57,10 @@ export type MutualFundTheme = {
   title: string;
   icon: MutualFundThemeIcon;
   funds: MutualFund[];
+  /** Heading on the card and hero ("Semiconductor & Memory"); the catalogue keeps it apart — `getThemeHeroTitle`. */
+  heroTitle?: string;
+  /** Subtitle on the card and hero; the catalogue keeps it apart — `getThemeDescription`. */
+  description?: string;
 };
 
 export type MutualFundHistoricalReturn = {
@@ -194,6 +203,11 @@ export function findMutualFundInsightByDetailId(detailId: string): MutualFundIns
   return MUTUAL_FUND_CATALOG.insights.find((insight) => insight.detailId === detailId);
 }
 
+/** The catalog id of the fund with this symbol, if the catalog has it. */
+export function fundIdForSymbol(symbol: string): string | undefined {
+  return MUTUAL_FUNDS_BY_SYMBOL.get(symbol)?.id;
+}
+
 /**
  * Resolves a Mutual Fund insight's `recommendedFunds` symbols (plain strings)
  * to full catalog records, so they can render as real `MutualFundListCard`s.
@@ -258,6 +272,29 @@ export const MOBILE_FUND_GROUPS: MobileFundGroup[] = [
   { id: "tax-saving" },
   { id: "others" },
 ];
+
+/**
+ * The backend's fund category behind each tab (contract `FundCategory`). A fund
+ * has one; `TAX_SAVING` is the exception — asked for, it means every fund with a
+ * tax-saving type, whatever its own category.
+ */
+export const FUND_GROUP_CATEGORY = {
+  "fixed-income": "FIXED_INCOME",
+  "global-fixed-income": "GLOBAL_FIXED_INCOME",
+  "thai-equity": "THAI_EQUITY",
+  "foreign-equity": "FOREIGN_EQUITY",
+  "commodities-group": "COMMODITIES",
+  "tax-saving": "TAX_SAVING",
+  others: "OTHERS",
+} as const satisfies Record<Exclude<MobileFundGroupId, "all">, string>;
+
+export type FundCategoryCode = (typeof FUND_GROUP_CATEGORY)[keyof typeof FUND_GROUP_CATEGORY];
+
+/** The tab a backend category falls under (`null` for one the portal does not know). */
+export function fundGroupOfCategory(category: string): Exclude<MobileFundGroupId, "all"> | null {
+  const entry = Object.entries(FUND_GROUP_CATEGORY).find(([, code]) => code === category);
+  return entry ? (entry[0] as Exclude<MobileFundGroupId, "all">) : null;
+}
 
 /** Funds for a mobile tab — pools every underlying category, deduped by fund id. */
 export function getMobileGroupFunds(groupId: MobileFundGroupId): MutualFund[] {
@@ -550,7 +587,7 @@ export function fundHasViewTag(fund: MutualFund): boolean {
 }
 
 export function fundHasHighlightTag(fund: MutualFund): boolean {
-  return fund.isPick;
+  return fund.isHighlight ?? fund.isPick;
 }
 
 /** Search box on the fund list pages: case-insensitive match on the fund code or full name. */
@@ -623,12 +660,6 @@ export function getTaxSavingFunds(pickOnly: boolean, targetCount = 16): MutualFu
   return getFilterResultFunds(pickOnly, targetCount);
 }
 
-/** Figma 38372:395507 — "ลงทุนได้สูงสุด" is 30% of entered annual income for every fund type. */
-export function taxSavingMaxInvestment(annualIncomeThb: number): number {
-  if (!Number.isFinite(annualIncomeThb) || annualIncomeThb <= 0) return 0;
-  return Math.round(annualIncomeThb * 0.3);
-}
-
 function allCatalogFunds(): MutualFund[] {
   const byId = new Map<string, MutualFund>();
   for (const funds of Object.values(MUTUAL_FUND_CATALOG.topPerformers)) {
@@ -653,7 +684,7 @@ function allCatalogFunds(): MutualFund[] {
  * follow its category, AMC and tax type. */
 
 /** Latest priced day for generated funds — same as the hand-written one. */
-const MOCK_LATEST_NAV_DATE = "2026-07-08";
+export const MOCK_LATEST_NAV_DATE = "2026-07-08";
 const MOCK_NAV_DATE_LABEL = "ราคาหน่วยลงทุน (NAV) ณ 8 ก.ค 69";
 
 function seededRandom(seed: string): () => number {
@@ -1035,4 +1066,26 @@ function buildNavHistory(fundId: string): NavHistory | undefined {
     currency: raw.currency,
     points: raw.points.map(([date, nav]) => ({ date: String(date), nav: Number(nav) })),
   };
+}
+
+const SPARK_SAMPLES = 24;
+
+/**
+ * The card's small line: the last year of a fund's NAV, cut down to about 24
+ * points (the latest always kept). `null` when there is too little history.
+ */
+export function navSparkline(history: NavHistory | undefined): number[] | null {
+  if (!history || history.points.length < 2) return null;
+  const all = history.points;
+  const latest = Date.parse(all[all.length - 1].date);
+  const year = all.filter((p) => Date.parse(p.date) >= latest - 365 * 86_400_000);
+  const series = year.length >= 2 ? year : all;
+  const step = Math.max(1, (series.length - 1) / (SPARK_SAMPLES - 1));
+  const sampled: number[] = [];
+  for (let i = 0; i < SPARK_SAMPLES && Math.round(i * step) < series.length; i += 1) {
+    sampled.push(series[Math.round(i * step)].nav);
+  }
+  if (sampled[sampled.length - 1] !== series[series.length - 1].nav)
+    sampled.push(series[series.length - 1].nav);
+  return sampled;
 }

@@ -32,6 +32,7 @@ import { buildCallLog, type CallLogRow } from "@/features/command-center/lib/cal
 import { useT } from "@/i18n/I18nProvider";
 import { relativeCallDate } from "@/features/clients/lib/call-log-format";
 import { useClientsResource } from "@/features/clients/hooks/use-clients";
+import { useBookCallLog } from "@/features/command-center/hooks/use-book-call-log";
 import { PAGE_SIZE_OPTIONS } from "@/lib/constants";
 import { pageCount, pageSlice } from "@/lib/pagination";
 import { ROUTES, clientPath } from "@/lib/routes";
@@ -60,7 +61,9 @@ const ALL_CLIENTS = "all";
 /** Matches Client 360's table, so the two pages page the same way. */
 
 export function CallLogView() {
-  const { data: clients, isLoading } = useClientsResource();
+  const { data: clients, isLoading: clientsLoading } = useClientsResource();
+  const { data: calls, isLoading: callsLoading } = useBookCallLog();
+  const isLoading = clientsLoading || callsLoading;
   const { isPrivate } = usePrivacy();
   const router = useLocalizedRouter();
   const t = useT();
@@ -71,7 +74,10 @@ export function CallLogView() {
   // Same in reverse: opened from a Dashboard that was scrolled down.
   useScrollTopOnChange([]);
 
-  const rows = useMemo(() => buildCallLog(clients ?? [], isPrivate), [clients, isPrivate]);
+  const rows = useMemo(
+    () => buildCallLog(calls, clients ?? [], isPrivate),
+    [calls, clients, isPrivate],
+  );
   const [detail, setDetail] = useState<CallLogRow | null>(null);
   const [clientId, setClientId] = useState(ALL_CLIENTS);
 

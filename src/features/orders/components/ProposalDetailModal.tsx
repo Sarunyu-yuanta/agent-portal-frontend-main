@@ -27,7 +27,7 @@ import { CheckIcon, PaperPlaneTiltIcon, XIcon } from "@phosphor-icons/react";
 import { Tag } from "@sarunyu/system-one";
 import { ResponsiveBottomSheetModal } from "@/components/ui/responsive-bottom-sheet-modal";
 import { usePrivacy } from "@/features/shell/store/privacy-context";
-import { useOrders } from "@/features/orders/store/orders-context";
+import { useProductProposals } from "@/features/orders/hooks/use-order-books";
 import { maskName } from "@/lib/mask-name";
 import { PROPOSAL_CHANNEL_META } from "./proposal-channels";
 import type { BookableProduct } from "@/features/orders/lib/bookable-products";
@@ -110,7 +110,7 @@ function Body({
   const locale = useLocale();
   const t = useT();
   const { isPrivate } = usePrivacy();
-  const { proposals } = useOrders();
+  const proposals = useProductProposals(book.productId);
 
   const profile = getAccountIdentity(proposal.clientId);
   const name = maskName(proposal.clientName, isPrivate);

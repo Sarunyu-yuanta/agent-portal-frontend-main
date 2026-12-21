@@ -18,12 +18,8 @@ import {
 import { StockMiniChart } from "./StockMiniChart";
 import {
   MARKET_CATALOG,
-  MARKET_LATEST_UPDATE,
-  MARKET_STATUS,
   MARKET_STATUS_STYLE,
   MARKET_WATCHLIST,
-  STOCK_DR_ROWS,
-  STOCK_ETF_ROWS,
   type CrossSellRow,
   type MarketCatalog,
   type MarketId,
@@ -32,7 +28,7 @@ import {
   type Trend,
 } from "@/features/catalog/stock/lib/stock-data";
 import { stockProductHref } from "@/features/catalog/stock/lib/stock-product-detail-data";
-import { marketIndexHref } from "@/features/catalog/stock/lib/stock-index-data";
+import { indexHref } from "@/features/catalog/stock/lib/stock-index-data";
 import { SetIndustrySectorSection } from "./IndustrySectorSection";
 import { CARD_SHADOW, PercentPill, StockSectionEmpty, TREND_TEXT } from "./stock-ui";
 import { setQueryState, withQuery } from "@/lib/query-state";
@@ -191,10 +187,12 @@ function MarketBoardCard({
 }
 
 function MarketStatusSection({
+  status,
   indices,
   market,
   updatedAt,
 }: {
+  status: MarketStatusValue;
   indices: MarketCatalog["indices"];
   market: MarketId;
   updatedAt: string;
@@ -207,7 +205,7 @@ function MarketStatusSection({
         className="mx-auto flex max-w-[1280px] flex-col gap-4 px-4 lg:px-6"
         style={{ paddingBottom: 16 }}
       >
-        <MarketStatusTag status={MARKET_STATUS} />
+        <MarketStatusTag status={status} />
         {/* `py-1 -my-1` costs no layout but stops the scroller clipping the
             cards' hover shadow. */}
         {indices.length === 0 ? (
@@ -221,7 +219,7 @@ function MarketStatusSection({
               <MarketBoardCard
                 key={idx.code}
                 {...idx}
-                onSelect={() => router.push(marketIndexHref(idx.code, market))}
+                onSelect={() => router.push(indexHref(idx, market))}
               />
             ))}
           </div>
@@ -385,7 +383,7 @@ function RecommendationCard({
               series={row.series}
               featured={row.featured}
               logo={row.logo}
-              currency={currency}
+              currency={row.currency ?? currency}
               showBorder={i < rows.length - 1}
               onSelect={() => router.push(stockProductHref(row.symbol))}
             />
@@ -556,6 +554,7 @@ function CrossSellCard({
   icon,
   headerFrom,
   rows,
+  updatedAt,
   onNavigate,
 }: {
   title: string;
@@ -564,6 +563,7 @@ function CrossSellCard({
    *  the Figma "BG overlay" mask gradient rather than a flat pastel fill. */
   headerFrom: string;
   rows: CrossSellRow[];
+  updatedAt: string;
   /** Opens the product's full asset-card list (Figma "3.4 DR_detail" /
    *  "3.6 ETF_detail") — omit to render the header as a plain, unclickable
    *  label. */
@@ -629,7 +629,7 @@ function CrossSellCard({
       >
         <span>{t.stock.chart30Day}</span>
         <span className="h-3 w-px bg-black/10" aria-hidden />
-        <span>{t.stock.latestUpdate(MARKET_LATEST_UPDATE)}</span>
+        <span>{t.stock.latestUpdate(updatedAt)}</span>
       </div>
     </div>
   );
@@ -750,14 +750,16 @@ function CrossSellSection({ catalog }: { catalog: MarketCatalog }) {
                 title={t.stock.tab.drTitle}
                 icon={<PaperPlaneTiltIcon size={24} className="text-[#0084d1]" />}
                 headerFrom="#e7f3fb"
-                rows={STOCK_DR_ROWS}
+                rows={catalog.drs}
+                updatedAt={catalog.updatedAt}
                 onNavigate={() => router.push("/product-catalog/stock/dr")}
               />
               <CrossSellCard
                 title={t.stock.tab.etfTitle}
                 icon={<GlobeIcon size={24} className="text-[#d08700]" />}
                 headerFrom="#faf3e5"
-                rows={STOCK_ETF_ROWS}
+                rows={catalog.etfs}
+                updatedAt={catalog.updatedAt}
                 onNavigate={() => router.push("/product-catalog/stock/etf")}
               />
             </>
@@ -770,7 +772,7 @@ function CrossSellSection({ catalog }: { catalog: MarketCatalog }) {
             </p>
             <span className="h-3 w-px bg-black/10" aria-hidden />
             <p className="text-xs" style={{ color: "rgba(0,0,0,0.4)" }}>
-              {t.stock.latestUpdate(MARKET_LATEST_UPDATE)}
+              {t.stock.latestUpdate(catalog.updatedAt)}
             </p>
           </div>
         </div>
@@ -812,6 +814,7 @@ export function StockTab() {
         }
       />
       <MarketStatusSection
+        status={catalog.status}
         indices={catalog.indices}
         market={marketId}
         updatedAt={catalog.indicesUpdatedAt}
@@ -821,7 +824,7 @@ export function StockTab() {
         topLoss={catalog.topLoss}
         topPick={catalog.topPick}
         currency={catalog.currency}
-        updatedAt={MARKET_LATEST_UPDATE}
+        updatedAt={catalog.updatedAt}
       />
       <CrossSellSection catalog={catalog} />
       <div className="w-full bg-white" style={{ paddingTop: 24, paddingBottom: 24 }}>
@@ -830,6 +833,7 @@ export function StockTab() {
             sectors={catalog.sectors}
             layout={catalog.heatmapLayout}
             sectorsMarket={catalog.sectorsMarket}
+            updatedAt={catalog.updatedAt}
           />
         </div>
       </div>

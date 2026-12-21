@@ -11,6 +11,8 @@ import type {
   PlanSuitability,
 } from "@/features/catalog/robo-advisory/lib/portfolio-advisory-client";
 import type { DefinitPlan } from "@/features/catalog/robo-advisory/lib/definit-plan-data";
+import { documentHref, downloadFrom } from "@/lib/api/documents";
+import type { AdvisoryDocument } from "@/features/catalog/robo-advisory/lib/robo-advisory-plan-data";
 import {
   definitPlanToDetailView,
   roboPlanToDetailView,
@@ -87,7 +89,18 @@ function ModalBodyPadding({ isMobile, children }: { isMobile: boolean; children:
   return <div className={`pt-4 pb-6 ${isMobile ? "" : MODAL_BODY_PX_DESKTOP}`}>{children}</div>;
 }
 
-function DownloadDocumentsButton({ className }: { className?: string }) {
+/**
+ * Saves each of the plan's files, one by one (http mode). In mock mode the
+ * plan has no files and the button does nothing, as before; a plan the
+ * backend lists no files for gets a disabled button.
+ */
+function DownloadDocumentsButton({
+  documents,
+  className,
+}: {
+  documents?: AdvisoryDocument[];
+  className?: string;
+}) {
   const t = useT();
   return (
     <Button
@@ -95,6 +108,8 @@ function DownloadDocumentsButton({ className }: { className?: string }) {
       size="lg"
       leftIcon={<DownloadSimpleIcon size={20} />}
       className={className ?? "shrink-0"}
+      disabled={documents?.length === 0}
+      onClick={() => documents?.forEach((d) => downloadFrom(documentHref(d.documentId)))}
     >
       {t.products.advisory.detail.downloadDocuments}
     </Button>
@@ -145,7 +160,7 @@ function PlanDetailContent({
               {plan.name}
             </p>
           </div>
-          {!isMobile ? <DownloadDocumentsButton /> : null}
+          {!isMobile ? <DownloadDocumentsButton documents={plan.documents} /> : null}
         </div>
         <PlanSummary summary={plan.summary} />
         <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1">
@@ -306,7 +321,7 @@ function PlanDetailContent({
 
       <Alert status="warning" message={detail.accountOpeningNote} className="w-full" />
 
-      {isMobile ? <DownloadDocumentsButton className="w-full" /> : null}
+      {isMobile ? <DownloadDocumentsButton documents={plan.documents} className="w-full" /> : null}
     </div>
   );
 }

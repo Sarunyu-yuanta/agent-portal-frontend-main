@@ -12,6 +12,19 @@ export type RoboPlanFee = {
   value: string;
 };
 
+/** A plan file behind "Download documents" (http mode; the fixture has none). */
+export type AdvisoryDocument = { documentId: string; fileName: string };
+
+/**
+ * What only the backend knows about a plan: whether it suits the selected
+ * client (`suitability`, http mode — mock mode applies `planSuitability`) and
+ * its files.
+ */
+export type AdvisoryPlanExtras = {
+  suitability?: "suitable" | "exceeds";
+  documents?: AdvisoryDocument[];
+};
+
 export type RoboPlanDetail = {
   topUpMin: string;
   tradingStyle: string;
@@ -39,7 +52,7 @@ export type RoboAdvisoryPlan = {
   dividendPerYear: string;
   maxDrawdown: string;
   detail: RoboPlanDetail;
-};
+} & AdvisoryPlanExtras;
 
 const GROWTH_ALLOCATION: RoboPlanAllocation[] = [
   { label: "Thai Equity", percent: 35, color: "#7E2A0C" },

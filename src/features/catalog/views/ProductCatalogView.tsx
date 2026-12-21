@@ -22,6 +22,7 @@ import { setQueryState, withQuery } from "@/lib/query-state";
 import { useProductCatalogLoading } from "@/features/catalog/hooks/use-catalog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/i18n/I18nProvider";
+import { thaiStructuredPath } from "@/lib/routes";
 
 export function ProductCatalogView() {
   return (
@@ -82,15 +83,14 @@ function ProductCatalogPageInner() {
   const navigation: CatalogNavigation = {
     onProductSelect: (p) => router.push(`/product-catalog/product/${p.id}`),
     onAllProductsView: () => router.push("/product-catalog/product"),
-    onTopIdeaSelect: (sector) =>
-      router.push(`/product-catalog/top-idea/${encodeURIComponent(sector)}`),
+    onTopIdeaSelect: (ideaId) =>
+      router.push(`/product-catalog/top-idea/${encodeURIComponent(ideaId)}`),
     onAllTopIdeasView: () => router.push("/product-catalog/top-idea"),
     onInvestmentSolutionSelect: (id) => router.push(`/product-catalog/investment-solution/${id}`),
     onFixedIncomeBondSelect: (bond) => router.push(`/product-catalog/fixed-income/bond/${bond.id}`),
     onGlobalBondIssuerSelect: (id) => router.push(`/product-catalog/global-bond/${id}`),
     onAllGlobalBondsView: () => router.push("/product-catalog/global-bond"),
-    onThaiProductSelect: (p) =>
-      router.push(`/product-catalog/thai-structured/${encodeURIComponent(p.theme)}`),
+    onThaiProductSelect: (p) => router.push(thaiStructuredPath(p.productId)),
     onMutualFundSelect: (fundId) =>
       router.push(`/product-catalog/mutual-fund/${encodeURIComponent(fundId)}`),
     onMutualFundTopPerformersSeeAll: (groupId) =>

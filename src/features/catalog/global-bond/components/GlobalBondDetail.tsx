@@ -6,6 +6,7 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 import {
   filterGlobalBonds,
   globalBondBookableId,
+  type DetailRecommendedCard,
   type GlobalBondIssuer,
   type GlobalBondIssuerId,
   type MaturityFilter,
@@ -33,10 +34,13 @@ import { useT } from "@/i18n/I18nProvider";
  */
 export function GlobalBondDetail({
   issuer,
+  recommended,
   onBack,
   onIssuerSelect,
 }: {
   issuer: GlobalBondIssuer;
+  /** The recommended issuers' cards under the bond list. */
+  recommended: DetailRecommendedCard[];
   onBack: () => void;
   onIssuerSelect?: (issuerId: GlobalBondIssuerId) => void;
 }) {
@@ -174,7 +178,11 @@ export function GlobalBondDetail({
                 </GlobalBondBookingContext.Provider>
               </div>
 
-              <GlobalBondDetailRecommended issuerId={issuerId} onIssuerSelect={onIssuerSelect} />
+              <GlobalBondDetailRecommended
+                issuerId={issuerId}
+                cards={recommended}
+                onIssuerSelect={onIssuerSelect}
+              />
             </>
           )}
           {booking.ui}

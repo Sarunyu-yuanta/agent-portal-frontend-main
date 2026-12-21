@@ -8,6 +8,7 @@ import {
   fundHasHighlightTag,
   fundHasViewTag,
   getNavHistory,
+  navSparkline,
   type MutualFund,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import {
@@ -282,7 +283,6 @@ function PriceChange({ fund }: { fund: MutualFund }) {
 
 const SPARK_W = 48;
 const SPARK_H = 30;
-const SPARK_SAMPLES = 24;
 
 /**
  * The fund's last year of NAV as a 48×30 line + fade, styled like the original
@@ -291,22 +291,13 @@ const SPARK_SAMPLES = 24;
  */
 function Sparkline({ fund }: { fund: MutualFund }) {
   const gradientId = useId();
-  const points = useMemo(() => {
-    const history = getNavHistory(fund.id);
-    if (!history || history.points.length < 2) return null;
-    const all = history.points;
-    const latest = Date.parse(all[all.length - 1].date);
-    const year = all.filter((p) => Date.parse(p.date) >= latest - 365 * 86_400_000);
-    const series = year.length >= 2 ? year : all;
-    const step = Math.max(1, (series.length - 1) / (SPARK_SAMPLES - 1));
-    const sampled: number[] = [];
-    for (let i = 0; i < SPARK_SAMPLES && Math.round(i * step) < series.length; i += 1) {
-      sampled.push(series[Math.round(i * step)].nav);
-    }
-    if (sampled[sampled.length - 1] !== series[series.length - 1].nav)
-      sampled.push(series[series.length - 1].nav);
-    return sampled;
-  }, [fund.id]);
+  const points = useMemo(
+    () =>
+      fund.sparkline && fund.sparkline.length >= 2
+        ? fund.sparkline
+        : navSparkline(getNavHistory(fund.id)),
+    [fund.id, fund.sparkline],
+  );
 
   if (!points) return <div className="h-[30px] w-12 shrink-0" />;
 

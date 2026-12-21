@@ -1,5 +1,6 @@
 "use client";
 
+import { downloadFrom } from "@/lib/api/documents";
 import { useState } from "react";
 import { CaretDownIcon, CaretUpIcon, FileTextIcon } from "@phosphor-icons/react";
 import type { GlobalBondRow } from "@/features/catalog/global-bond/lib/global-bond-data";
@@ -127,6 +128,7 @@ export function GlobalBondAllAccordion({
                     <button
                       type="button"
                       className="inline-flex cursor-pointer items-center gap-0.5 border-none bg-transparent p-0"
+                      onClick={() => row.factsheetHref && downloadFrom(row.factsheetHref)}
                     >
                       <span className="text-sm text-[#2b7fff] underline">
                         {t.products.common.factsheet}

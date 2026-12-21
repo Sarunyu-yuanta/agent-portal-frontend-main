@@ -1,7 +1,7 @@
-import { CALL_LOG_DATA } from "@/mocks/call-log-data";
 import { maskName } from "@/lib/mask-name";
 import type { Client } from "@/types/client";
 import type { CallLogEntry } from "@/types/call-log";
+import type { BookCall } from "@/features/command-center/api/command-center.api";
 
 /**
  * Every logged call across the whole book, newest first.
@@ -48,27 +48,33 @@ function entryDate(entry: CallLogEntry): Date {
 }
 
 /**
- * The merged feed.
+ * The merged feed, from `bookCallLogEndpoint`.
  *
- * Reads `CALL_LOG_DATA` directly rather than `getCallLogs`. That helper falls
- * back to a shared `DEFAULT_LOGS` for the three clients who have no entries —
- * fine on a client's own page, where it stands in for "no history yet", and
- * wrong here: merging through it would print the same four invented calls three
- * times over, under three different names, as though they had happened. A
- * client with no logged calls simply does not appear.
+ * The calls come straight from `CALL_LOG_DATA` in mock mode, not through
+ * `getCallLogs`. That helper falls back to a shared `DEFAULT_LOGS` for the
+ * three clients who have no entries — fine on a client's own page, where it
+ * stands in for "no history yet", and wrong here: merging through it would
+ * print the same four invented calls three times over, under three different
+ * names, as though they had happened. A client with no logged calls simply
+ * does not appear.
+ *
+ * Names come from the client list, as every other screen's do; the BFF's
+ * `clientName` only stands in for a client the list doesn't have.
  */
-export function buildCallLog(clients: Client[], isPrivate: boolean): CallLogRow[] {
+export function buildCallLog(
+  calls: BookCall[],
+  clients: Client[],
+  isPrivate: boolean,
+): CallLogRow[] {
   const nameById = new Map(clients.map((c) => [c.id, c.name]));
 
-  return Object.entries(CALL_LOG_DATA)
-    .flatMap(([clientId, entries]) =>
-      entries.map((entry) => ({
-        id: `${clientId}:${entry.id}`,
-        clientId,
-        clientName: maskName(nameById.get(clientId) ?? clientId, isPrivate),
-        entry,
-        at: entryDate(entry),
-      })),
-    )
+  return calls
+    .map(({ clientId, clientName, entry }) => ({
+      id: `${clientId}:${entry.id}`,
+      clientId,
+      clientName: maskName(nameById.get(clientId) ?? clientName ?? clientId, isPrivate),
+      entry,
+      at: entryDate(entry),
+    }))
     .sort((a, b) => b.at.getTime() - a.at.getTime());
 }

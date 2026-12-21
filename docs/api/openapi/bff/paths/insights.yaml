@@ -11,15 +11,26 @@ houseViewEditions:
       - $ref: ../../common/parameters.yaml#/XRequestId
       - name: period
         in: query
+        description: |-
+          Only editions of this cadence: WEEKLY or MONTHLY.
+
+          เฉพาะฉบับรอบนี้: WEEKLY (รายสัปดาห์) หรือ MONTHLY (รายเดือน)
         schema:
           $ref: ../../upstream/components/insights.yaml#/EditionPeriod
       - name: category
         in: query
+        description: |-
+          Only strategies of this House View category (the category chip).
+
+          เฉพาะกลยุทธ์ในหมวด House View นี้ (chip หมวด)
         schema:
           $ref: ../../upstream/components/insights.yaml#/StrategyCategory
       - name: limit
         in: query
-        description: Most recent editions to return.
+        description: |-
+          Most recent editions to return.
+
+          จำนวนฉบับล่าสุดที่ต้องการ (default 12 สูงสุด 52)
         schema:
           type: integer
           minimum: 1
@@ -57,6 +68,10 @@ strategy:
       - $ref: ../../common/parameters.yaml#/XRequestId
       - name: strategyId
         in: path
+        description: |-
+          Id of the House View strategy (article), e.g. `s1`.
+
+          รหัสกลยุทธ์ (บทความ) ของ House View เช่น `s1`
         required: true
         schema:
           type: string
@@ -111,22 +126,36 @@ researchReports:
       - $ref: ../../common/parameters.yaml#/XRequestId
       - name: categoryId
         in: query
+        description: |-
+          Only reports in this Research category (`ResearchCategory.id`).
+
+          เฉพาะรายงานในหมวด Research นี้ (`ResearchCategory.id`)
         schema:
           type: string
       - name: q
         in: query
-        description: Title contains (case-insensitive).
+        description: |-
+          Title contains (case-insensitive).
+
+          ชื่อรายงานมีคำนี้ (ไม่สนตัวพิมพ์) อย่างน้อย 2 ตัวอักษร
         schema:
           type: string
           minLength: 2
       - name: date
         in: query
-        description: Published on this day.
+        description: |-
+          Published on this day.
+
+          เฉพาะรายงานที่เผยแพร่ในวันนี้ (วันที่ไทย YYYY-MM-DD)
         schema:
           type: string
           format: date
       - name: symbol
         in: query
+        description: |-
+          Only reports covering this ticker (the stock page's Research tab), e.g. BDMS.
+
+          เฉพาะรายงานที่เกี่ยวกับหุ้นตัวนี้ (แท็บ Research ในหน้าหุ้น) เช่น BDMS
         schema:
           type: string
         example: BDMS
@@ -182,6 +211,10 @@ fundInsights:
       - $ref: ../../common/parameters.yaml#/XRequestId
       - name: limit
         in: query
+        description: |-
+          Cards per page (default 8 — the MF insights page shows 8 per page).
+
+          จำนวนการ์ดต่อหน้า (default 8 หน้า Insights กองทุนแสดงหน้าละ 8)
         schema:
           type: integer
           minimum: 1

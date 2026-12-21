@@ -20,17 +20,29 @@ document:
         schema:
           type: string
         example: doc-r24
+        description: |-
+          Id of the file, from a `DocumentRef`.
+
+          รหัสไฟล์จาก `DocumentRef`
       - name: disposition
         in: query
         schema:
           type: string
           enum: [inline, attachment]
           default: attachment
+        description: |-
+          `inline` opens the file in the browser (research reports) · `attachment` (default) downloads it (House View PDF, product documents).
+
+          `inline` เปิดไฟล์ในเบราว์เซอร์ (บทวิเคราะห์) · `attachment` (ค่าเริ่มต้น) ดาวน์โหลดไฟล์ (House View PDF, เอกสารสินค้า)
       - name: Range
         in: header
         required: false
         schema:
           type: string
+        description: |-
+          Optional byte range (RFC 9110), passed through to the backend for page-by-page PDF viewers.
+
+          ช่วง byte ที่ต้องการ (RFC 9110) ไม่บังคับ ส่งต่อไป backend สำหรับ PDF viewer ที่โหลดทีละหน้า
     responses:
       "200":
         description: The file. `Content-Disposition` uses the requested disposition and the document's `fileName`.
@@ -38,8 +50,15 @@ document:
           Content-Disposition:
             schema:
               type: string
+            description: |-
+              `inline` or `attachment` as requested, with the document's `fileName`.
+
+              `inline` หรือ `attachment` ตามที่ขอ พร้อม `fileName` ของเอกสาร
           Cache-Control:
-            description: "`private, max-age=300`"
+            description: |-
+              `private, max-age=300` The browser may keep it for 5 minutes, for this user only.
+
+              browser cache ไฟล์ได้ 5 นาที เฉพาะผู้ใช้คนนี้ (private)
             schema:
               type: string
         content:
@@ -54,13 +73,24 @@ document:
               format: binary
               contentMediaType: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
       "206":
-        description: Byte range.
+        description: The byte range asked for in `Range`.
+        headers:
+          Content-Range:
+            schema:
+              type: string
+            example: bytes 0-65535/1258291
+            description: |-
+              The slice returned and the file's full size, as the backend sent it.
+
+              ช่วง byte ที่ส่งกลับและขนาดเต็มของไฟล์ ตามที่ backend ส่งมา
         content:
           application/pdf:
             schema:
               type: string
               format: binary
               contentMediaType: application/pdf
+      "400":
+        $ref: ../../common/responses.yaml#/BadRequest
       "401":
         $ref: ../../common/responses.yaml#/Unauthorized
       "403":
@@ -76,23 +106,33 @@ documentPackage:
     operationId: downloadDocumentPackage
     summary: Several documents as one ZIP ("Download all" / "Download documents")
     description: |
-      Built by the BFF: fetches `GET /v1/documents/{id}/content` for each id and streams them
-      into one ZIP. Used by the structured-product package sheet (all of `documents`) and the
-      Robo / Definit plan sheet. Every file is authorised by the backend as usual. Fails (503)
-      if any file cannot be fetched — a package with a missing Term Sheet must not look complete.
-      Replaces the `alert()` in `PackageFilesModal` and the inert "Download documents" button.
+      Built by the BFF: fetches `GET /v1/documents/{id}/content` for each id (in parallel), then
+      sends one ZIP. The files are held in memory until the ZIP is complete — hence the cap of
+      20 — so nothing is sent before every file has arrived. Used by the structured-product
+      package sheet (all of `documents`) and the Robo / Definit plan sheet. Every file is
+      authorised by the backend as usual: a backend 401, 403 or 404 for any file is returned
+      as is; any other failure is 503 — a package with a missing Term Sheet must not look
+      complete. Repeated ids count once; two files with the same `fileName` are kept as
+      "name (2).ext". Replaces the `alert()` in `PackageFilesModal` and the inert
+      "Download documents" button.
     parameters:
       - $ref: ../../common/parameters.yaml#/XRequestId
       - name: ids
         in: query
         required: true
-        description: Comma-separated `documentId`s, at most 20.
+        description: |-
+          Comma-separated `documentId`s, at most 20.
+
+          `documentId` ของไฟล์ที่จะรวมใน ZIP คั่นด้วยจุลภาค ไม่เกิน 20 ไฟล์
         schema:
           type: string
         example: doc-ko-wmt-presentation,doc-ko-wmt-term-sheet,doc-ko-wmt-kfs
       - name: fileName
         in: query
-        description: ZIP name without extension.
+        description: |-
+          ZIP name without extension (default `documents`).
+
+          ชื่อไฟล์ ZIP ไม่ต้องใส่นามสกุล (เช่น `ko-wmt_Package`) ไม่ส่ง = `documents`
         schema:
           type: string
           pattern: "^[A-Za-z0-9._-]{1,80}$"
@@ -105,6 +145,18 @@ documentPackage:
             schema:
               type: string
             example: attachment; filename="ko-wmt_Package.zip"
+            description: |-
+              `attachment` with the ZIP name (`fileName` + `.zip`).
+
+              `attachment` พร้อมชื่อไฟล์ ZIP (`fileName` + `.zip`)
+          Cache-Control:
+            schema:
+              type: string
+            example: private, no-store
+            description: |-
+              `private, no-store` Built per request; not kept by the browser.
+
+              ZIP สร้างใหม่ทุกครั้ง browser ไม่เก็บ cache
         content:
           application/zip:
             schema:
@@ -115,6 +167,8 @@ documentPackage:
         $ref: ../../common/responses.yaml#/BadRequest
       "401":
         $ref: ../../common/responses.yaml#/Unauthorized
+      "403":
+        $ref: ../../common/responses.yaml#/Forbidden
       "404":
         $ref: ../../common/responses.yaml#/NotFound
       "503":

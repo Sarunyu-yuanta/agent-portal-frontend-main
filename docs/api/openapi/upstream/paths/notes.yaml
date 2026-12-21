@@ -14,18 +14,27 @@ notes:
       - $ref: ../../common/parameters.yaml#/XRequestId
       - name: clientId
         in: query
-        description: Notes that mention this client.
+        description: |-
+          Notes that mention this client.
+
+          เฉพาะโน้ตที่ระบุลูกค้าคนนี้ (แท็บ Notes ของลูกค้า)
         schema:
           type: string
       - name: reminderFrom
         in: query
-        description: Notes with `reminderDate` ≥ this day.
+        description: |-
+          Notes with `reminderDate` ≥ this day.
+
+          เฉพาะโน้ตที่ `reminderDate` ≥ วันที่ที่ระบุ (ปฏิทินและ Command Center ส่งช่วงวันเตือน)
         schema:
           type: string
           format: date
       - name: reminderTo
         in: query
-        description: Notes with `reminderDate` ≤ this day.
+        description: |-
+          Notes with `reminderDate` ≤ this day.
+
+          เฉพาะโน้ตที่ `reminderDate` ≤ วันที่ที่ระบุ
         schema:
           type: string
           format: date
@@ -77,7 +86,10 @@ notes:
         description: Created.
         headers:
           Location:
-            description: …/notes/{noteId}
+            description: |-
+              …/notes/{noteId}
+
+              URL ของโน้ตที่สร้าง (`…/notes/{noteId}`)
             schema:
               type: string
         content:
@@ -112,6 +124,10 @@ note:
       - $ref: ../../common/parameters.yaml#/XRequestId
       - name: noteId
         in: path
+        description: |-
+          Id of the note (`Note.id`), e.g. `nt-8f21c0`. Another IC's note answers 404 `NOTE_NOT_FOUND`.
+
+          รหัสโน้ต (`Note.id`) เช่น `nt-8f21c0` ถ้าเป็นโน้ตของ IC อื่นจะตอบ 404 `NOTE_NOT_FOUND`
         required: true
         schema:
           type: string
@@ -163,6 +179,10 @@ note:
       - $ref: ../../common/parameters.yaml#/XRequestId
       - name: noteId
         in: path
+        description: |-
+          Id of the note to delete. Deleting it again still answers 204.
+
+          รหัสโน้ตที่จะลบ ลบซ้ำก็ยังตอบ 204
         required: true
         schema:
           type: string

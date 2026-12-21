@@ -1,8 +1,12 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { env } from "@/config/env";
+import { useLiveEventsConnected } from "./live-events";
 import type { Resource } from "./resource";
+
+/** Poll interval for a `live` endpoint while the event stream is down. */
+export const LIVE_FALLBACK_POLL_MS = 60_000;
 
 /** Arguments an endpoint is keyed by — kept primitive so query keys stay stable. */
 type Args = readonly (string | number | boolean | null)[];
@@ -64,6 +68,17 @@ type UseEndpointOptions<T> = {
   pollMs?: number;
   /** `false` skips the request (e.g. while a required id is still unknown). */
   enabled?: boolean;
+  /**
+   * Kept fresh by server-sent events (`useLiveEvents`). While that stream is
+   * down the endpoint polls every {@link LIVE_FALLBACK_POLL_MS} instead.
+   */
+  live?: boolean;
+  /**
+   * While the next arguments' answer is on its way, keep showing the last
+   * one (`isLoading` stays false) — a search box, so results don't blank out
+   * on every keystroke.
+   */
+  keepPrevious?: boolean;
 };
 
 /**
@@ -78,8 +93,11 @@ type UseEndpointOptions<T> = {
 export function useEndpoint<A extends Args, T>(
   endpoint: Endpoint<A, T>,
   args: A,
-  { fallback, pollMs, enabled = true }: UseEndpointOptions<T>,
+  { fallback, pollMs, enabled = true, live = false, keepPrevious = false }: UseEndpointOptions<T>,
 ): Resource<T> {
+  const streaming = useLiveEventsConnected();
+  const interval =
+    live && !streaming ? Math.min(pollMs ?? Infinity, LIVE_FALLBACK_POLL_MS) : pollMs;
   const query = useQuery({
     queryKey: [endpoint.key, ...args],
     // Boxed: TanStack Query rejects `undefined` data, and "not found" lookups
@@ -88,7 +106,8 @@ export function useEndpoint<A extends Args, T>(
     initialData: () => (endpoint.isMock ? box(endpoint.peek(args) as T) : undefined),
     // Bundled data never changes underneath us; don't re-"fetch" it.
     staleTime: endpoint.isMock ? Infinity : undefined,
-    refetchInterval: endpoint.isMock ? false : pollMs,
+    refetchInterval: endpoint.isMock ? false : interval,
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
     enabled,
   });
 

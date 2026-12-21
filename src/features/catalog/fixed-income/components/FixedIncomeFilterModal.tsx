@@ -4,13 +4,11 @@ import { useEffect, useState } from "react";
 import { BottomSheet, Button, Chip, useIsMobile } from "@sarunyu/system-one";
 import { FunnelSimpleIcon, XIcon } from "@phosphor-icons/react";
 import {
-  BOND_LOGOS,
   EMPTY_FIXED_INCOME_FILTERS,
   FIXED_INCOME_COUPON_FILTERS,
   FIXED_INCOME_OFFER_FILTERS,
   FIXED_INCOME_RISK_FILTERS,
   countFixedIncomeFilters,
-  getFixedIncomeFilterCompanies,
   type FixedIncomeCouponFilter,
   type FixedIncomeFilterCompany,
   type FixedIncomeFilters,
@@ -18,6 +16,7 @@ import {
   type FixedIncomeRiskFilter,
 } from "@/features/catalog/fixed-income/lib/fixed-income-data";
 import { BondLogo } from "./fixed-income-shared";
+import { useFixedIncomeFilterCompanies } from "@/features/catalog/hooks/use-catalog";
 import { useT } from "@/i18n/I18nProvider";
 
 function CompanyFilterChip({
@@ -43,7 +42,7 @@ function CompanyFilterChip({
       }}
     >
       <BondLogo
-        src={BOND_LOGOS[company.logoIdx]}
+        src={company.logo ?? undefined}
         logoCrop={company.logoCrop}
         className="size-5 rounded"
       />
@@ -94,7 +93,7 @@ function FilterContent({
 }: FilterContentProps) {
   const t = useT();
   const labels = t.products.fixedIncome.filter;
-  const companies = getFixedIncomeFilterCompanies();
+  const { data: companies } = useFixedIncomeFilterCompanies();
   const gridClass = mobile
     ? "grid w-full grid-cols-2 gap-x-3 gap-y-2"
     : "grid w-full grid-cols-3 gap-x-3 gap-y-2";

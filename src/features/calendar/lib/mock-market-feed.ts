@@ -583,7 +583,7 @@ function substituteFor(day: Date, taken: Set<string>): Date | null {
   return next;
 }
 
-function holidaysForYear(year: number): MarketHoliday[] {
+export function holidaysForYear(year: number): MarketHoliday[] {
   const seeds = [...HOLIDAY_DATA.recurring, ...(HOLIDAY_DATA.byYear[String(year)] ?? [])];
   const days = seeds
     .map((seed) => ({ seed, date: new Date(year, seed.month - 1, seed.day) }))

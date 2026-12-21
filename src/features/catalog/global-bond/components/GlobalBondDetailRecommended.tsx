@@ -2,8 +2,6 @@
 
 import { Button } from "@sarunyu/system-one";
 import {
-  DETAIL_RECOMMENDED_CARDS,
-  DETAIL_RECOMMENDED_ISSUERS,
   type DetailRecommendedCard,
   type GlobalBondIssuerId,
 } from "@/features/catalog/global-bond/lib/global-bond-data";
@@ -84,15 +82,17 @@ function RecommendedBondCard({
 
 export function GlobalBondDetailRecommended({
   issuerId,
+  cards,
   onIssuerSelect,
 }: {
   issuerId: GlobalBondIssuerId;
+  /** The recommended issuers' cards (`useGlobalBondIssuer`). */
+  cards: DetailRecommendedCard[];
   onIssuerSelect?: (issuerId: GlobalBondIssuerId) => void;
 }) {
   const t = useT();
-  const highlightedIssuerId = DETAIL_RECOMMENDED_ISSUERS.includes(issuerId)
-    ? issuerId
-    : DETAIL_RECOMMENDED_ISSUERS[0];
+  // The page's own issuer is highlighted when it is among the cards, else the first.
+  const highlightedIssuerId = cards.some((c) => c.id === issuerId) ? issuerId : cards[0]?.id;
 
   return (
     <div className="flex w-full flex-col gap-4">
@@ -109,7 +109,7 @@ export function GlobalBondDetailRecommended({
       </div>
       <div className="hide-scrollbar -mx-4 w-[calc(100%+2rem)] overflow-x-auto md:-mx-8 md:w-[calc(100%+4rem)] lg:mx-0 lg:w-full lg:overflow-visible">
         <div className="flex min-w-max gap-4 px-4 md:px-8 lg:grid lg:w-full lg:min-w-0 lg:grid-cols-3 lg:px-0">
-          {DETAIL_RECOMMENDED_CARDS.map((card) => (
+          {cards.map((card) => (
             <RecommendedBondCard
               key={card.id}
               card={card}

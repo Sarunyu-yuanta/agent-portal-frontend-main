@@ -4,15 +4,14 @@ import { useLocalizedRouter } from "@/i18n/navigation";
 import { useMemo, type CSSProperties } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import {
-  MARKET_LATEST_UPDATE,
   type HeatmapLayout,
   type IndustrySectorMarket,
   type SectorRow,
   type Trend,
 } from "@/features/catalog/stock/lib/stock-data";
 import {
-  industrySectorHref,
   localizeSector,
+  sectorHref,
 } from "@/features/catalog/stock/lib/stock-industry-sector-data";
 import { CARD_SHADOW, PercentPill, SectorGlyph, StockSectionEmpty, TREND_TEXT } from "./stock-ui";
 import { useT } from "@/i18n/I18nProvider";
@@ -392,9 +391,11 @@ export function SetIndustrySectorSection({
   sectors: feedSectors,
   layout,
   sectorsMarket,
+  updatedAt,
 }: {
   sectors: SectorRow[];
   layout: HeatmapLayout;
+  updatedAt: string;
   /** Taxonomy the rows drill into — decides which detail route they open. */
   sectorsMarket: IndustrySectorMarket;
 }) {
@@ -416,7 +417,7 @@ export function SetIndustrySectorSection({
           </p>
         </div>
         <p className="shrink-0 text-xs" style={{ color: "#6a7282" }}>
-          {t.stock.latestUpdate(MARKET_LATEST_UPDATE)}
+          {t.stock.latestUpdate(updatedAt)}
         </p>
       </div>
       {sectors.length === 0 ? (
@@ -428,7 +429,7 @@ export function SetIndustrySectorSection({
               <SectorListRow
                 key={s.id}
                 sector={s}
-                onNavigate={() => router.push(industrySectorHref(s.id, sectorsMarket))}
+                onNavigate={() => router.push(sectorHref(s, sectorsMarket))}
               />
             ))}
           </div>

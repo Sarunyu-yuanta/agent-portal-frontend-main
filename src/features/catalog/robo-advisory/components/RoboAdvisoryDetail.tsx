@@ -17,7 +17,7 @@ import {
 } from "./AdvisoryClientBar";
 import {
   advisoryCta,
-  planSuitability,
+  suitabilityOf,
 } from "@/features/catalog/robo-advisory/lib/portfolio-advisory-client";
 import {
   AdvisoryCtaButton,
@@ -145,7 +145,7 @@ function RoboPlanCard({
           </div>
           <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1">
             <RoboRiskLevel tier={plan.riskTier} />
-            <PlanSuitabilityBadge suitability={planSuitability(client, plan.riskTier)} />
+            <PlanSuitabilityBadge suitability={suitabilityOf(client, plan)} />
             <div className="flex min-w-0 flex-[1_0_0] items-center justify-end gap-1 whitespace-nowrap">
               <p className="text-xs leading-[20px] font-bold text-neutral-900">
                 {t.products.advisory.planLabels.availableRoom}
@@ -477,10 +477,12 @@ export function RoboAdvisoryDetail({ onBack }: { onBack?: () => void }) {
   const [detailPlan, setDetailPlan] = useState<RoboAdvisoryPlan | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<RoboAdvisoryFilters>(EMPTY_ROBO_ADVISORY_FILTERS);
-  const { data: plans, isLoading: plansLoading } = useRoboAdvisoryPlans();
+  const advisory = useAdvisoryClient("robo");
+  const { data: plans, isLoading: plansLoading } = useRoboAdvisoryPlans(
+    advisory.client?.id ?? null,
+  );
   const { isLoading: clientsLoading } = useClientsResource();
   const filteredPlans = filterRoboAdvisoryPlans(plans, filters);
-  const advisory = useAdvisoryClient("robo");
   const client = advisory.client;
   // Every plan filtered away reads differently from there being none.
   const plansEmpty = (
@@ -578,9 +580,7 @@ export function RoboAdvisoryDetail({ onBack }: { onBack?: () => void }) {
         open={detailPlan != null}
         onClose={() => setDetailPlan(null)}
         cta={client ? advisoryCta(client, "robo") : undefined}
-        suitability={
-          client && detailPlan ? planSuitability(client, detailPlan.riskTier) : undefined
-        }
+        suitability={client && detailPlan ? suitabilityOf(client, detailPlan) : undefined}
       />
     </div>
   );

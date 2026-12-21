@@ -1,6 +1,6 @@
 import { parseAmount } from "@/lib/client-utils";
-import type { BookableProduct } from "@/features/orders/lib/bookable-products";
-import { minTicketFor } from "@/features/orders/lib/order-book";
+import { bookingRemaining, isBookingOpen } from "@/features/orders/lib/order-book";
+import type { OrderBook } from "@/types/order";
 
 /**
  * The amount's own validity, shared by the field and the submit button.
@@ -16,15 +16,13 @@ import { minTicketFor } from "@/features/orders/lib/order-book";
 export const hasNonDigit = (raw: string) => /[^0-9,]/.test(raw);
 
 export function amountCheck(
-  product: BookableProduct,
   /**
-   * The cap on this booking, or `null` where the desk has none — see
-   * `bookingRemaining`. A basket has none: its notional is a target, not a
-   * limit, and it can be over-booked.
+   * The product's book — the minimum ticket, the cap and whether it is open
+   * all come from it (the order store in mock mode, the BFF in http mode), not
+   * from the catalogue's own figures. `null` while it loads: nothing can be
+   * booked until it has.
    */
-  cap: number | null,
-  /** The product takes no more bookings at all — see `isBookingOpen`. */
-  closed: boolean,
+  book: OrderBook | null | undefined,
   /** The client's own cash, in the product's currency — see `overCash`. */
   cashAvailable: number,
   raw: string,
@@ -44,8 +42,15 @@ export function amountCheck(
   // Read off the product rather than inferred from the cap running out. A
   // basket at its notional is not closed — it can take more — and a quota book
   // with nothing left is closed whatever anyone types.
+  /**
+   * The cap on this booking, or `null` where the desk has none — see
+   * `bookingRemaining`. A basket has none: its notional is a target, not a
+   * limit, and it can be over-booked.
+   */
+  const cap = book ? bookingRemaining(book) : null;
+  const closed = book ? !isBookingOpen(book) : false;
   const full = closed || cap === 0;
-  const tooSmall = amount > 0 && amount < minTicketFor(product);
+  const tooSmall = !!book && amount > 0 && amount < book.minTicket;
   const tooBig = !full && cap !== null && amount > cap;
   /**
    * More than the client can fund.
@@ -65,6 +70,6 @@ export function amountCheck(
     tooSmall,
     tooBig,
     overCash,
-    ok: !invalid && amount > 0 && !full && !tooSmall && !tooBig && !overCash,
+    ok: !!book && !invalid && amount > 0 && !full && !tooSmall && !tooBig && !overCash,
   };
 }

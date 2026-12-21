@@ -17,7 +17,8 @@ export type FixedIncomeBond = {
   symbol: string;
   fullCompanyName: string;
   companyName: string;
-  logoIdx: number;
+  /** The issuer's logo; `null` draws the placeholder. */
+  logo: string | null;
   logoCrop?: boolean;
   status: FixedIncomeStatus;
   statusLabel: string;
@@ -42,7 +43,7 @@ export type FixedIncomeBond = {
 export type FixedIncomeCompany = {
   id: string;
   fullName: string;
-  logoIdx: number;
+  logo: string | null;
   description: string;
   ticker: string;
   offeringType: string;
@@ -52,12 +53,36 @@ export type FixedIncomeCompany = {
 
 export const BOND_LOGOS: string[] = fixedIncomeRaw.logos;
 
-type RawFixedIncomeBond = Omit<FixedIncomeBond, "category">;
+type RawFixedIncomeBond = Omit<FixedIncomeBond, "category" | "logo"> & { logoIdx: number };
+type RawFixedIncomeCompany = Omit<FixedIncomeCompany, "logo"> & { logoIdx: number };
+
+/** The feed indexes into its logo table; screens read the URL. */
+const logoAt = (idx: number): string | null => BOND_LOGOS[idx] ?? null;
+
+/**
+ * Logos drawn cropped to their mark (the feed's `logoCrop`) — the portal's
+ * presentation for that image, so a bond from the backend with the same logo
+ * is drawn the same way.
+ */
+const CROPPED_LOGOS = new Set(
+  [
+    ...(fixedIncomeRaw.bonds as RawFixedIncomeBond[]),
+    ...(fixedIncomeRaw.secondaryMarketBonds as RawFixedIncomeBond[]),
+  ].flatMap((b) => (b.logoCrop && BOND_LOGOS[b.logoIdx] ? [BOND_LOGOS[b.logoIdx]!] : [])),
+);
+
+export function isCroppedBondLogo(url: string | null): boolean {
+  return url !== null && CROPPED_LOGOS.has(url);
+}
 
 /** The feed splits bonds by market, so the category id comes from which list a bond is in. */
 const withCategory =
   (category: FixedIncomeBondCategory) =>
-  (bond: RawFixedIncomeBond): FixedIncomeBond => ({ ...bond, category });
+  ({ logoIdx, ...bond }: RawFixedIncomeBond): FixedIncomeBond => ({
+    ...bond,
+    logo: logoAt(logoIdx),
+    category,
+  });
 
 export const FIXED_INCOME_BONDS = (fixedIncomeRaw.bonds as RawFixedIncomeBond[]).map(
   withCategory("primary"),
@@ -66,7 +91,9 @@ export const FIXED_INCOME_BONDS = (fixedIncomeRaw.bonds as RawFixedIncomeBond[])
 const COMPANY_ONLY_BONDS = (fixedIncomeRaw.secondaryMarketBonds as RawFixedIncomeBond[]).map(
   withCategory("secondary"),
 );
-const FIXED_INCOME_COMPANIES = fixedIncomeRaw.companies as FixedIncomeCompany[];
+const FIXED_INCOME_COMPANIES: FixedIncomeCompany[] = (
+  fixedIncomeRaw.companies as RawFixedIncomeCompany[]
+).map(({ logoIdx, ...company }) => ({ ...company, logo: logoAt(logoIdx) }));
 const FIXED_INCOME_COMPANY_ORDER: string[] = fixedIncomeRaw.companyOrder;
 
 function allBonds(): FixedIncomeBond[] {
@@ -88,7 +115,7 @@ export function resolveFixedIncomeCompany(companyId: string): FixedIncomeCompany
   return {
     id: companyId,
     fullName: first.fullCompanyName,
-    logoIdx: first.logoIdx,
+    logo: first.logo,
     description: "",
     ticker: companyId,
     offeringType: first.offerType,
@@ -153,7 +180,7 @@ export function fixedIncomeToBookableProduct(bond: FixedIncomeBond): StructuredP
     strike: "-",
     ki: "-",
     tags: [],
-    logos: BOND_LOGOS[bond.logoIdx] ? [BOND_LOGOS[bond.logoIdx]] : [],
+    logos: bond.logo ? [bond.logo] : [],
     offerDate: bond.subscriptionPeriod,
     couponPeriod: bond.couponPeriod,
     detailTenor: bond.tenor,
@@ -307,7 +334,7 @@ export function removeFixedIncomeFilterChip(
 export type FixedIncomeFilterCompany = {
   id: string;
   name: string;
-  logoIdx: number;
+  logo: string | null;
   logoCrop?: boolean;
 };
 
@@ -318,7 +345,7 @@ export function getFixedIncomeFilterCompanies(): FixedIncomeFilterCompany[] {
       byId.set(bond.companyName, {
         id: bond.companyName,
         name: bond.companyName,
-        logoIdx: bond.logoIdx,
+        logo: bond.logo,
         logoCrop: bond.logoCrop,
       });
     }

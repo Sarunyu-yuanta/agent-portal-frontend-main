@@ -29,9 +29,9 @@ import type { EvidenceChannel, OrderEvidence } from "@/types/order";
  * the same thing, and the IC should see it is coming without it being open yet.
  *
  * ─── Backend handoff ─────────────────────────────────────────────────────────
- * The `File` goes no further than this component — see `OrderEvidence`. What
- * leaves is its name, size and type, and the note at the foot says so rather
- * than implying the recording has been filed somewhere.
+ * The `File` rides on the evidence (`OrderEvidence.file`) and is uploaded with
+ * the booking in http mode; mock mode keeps only its name, size and type. The
+ * progress bar is a short stand-in either way: the upload happens on placing.
  */
 export function EvidenceSection({
   clientId,
@@ -123,6 +123,8 @@ export function EvidenceSection({
           fileSize: file.size,
           fileType: file.type,
           attachedAt: new Date().toISOString(),
+          // Uploaded with the booking in http mode — see `OrderEvidence.file`.
+          file,
         }),
       );
     }, 700);

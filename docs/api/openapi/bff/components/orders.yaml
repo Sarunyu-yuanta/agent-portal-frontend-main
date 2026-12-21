@@ -21,23 +21,51 @@ RequirementCheck:
   properties:
     key:
       type: string
+      description: |-
+        Which check: WEALTH = wealth declaration · ACKNOWLEDGE = product risk acknowledgement · KYC = identity verification (done at a branch) · RISK_PROFILE = client's risk profile vs the product.
+
+        ข้อที่ตรวจ: WEALTH = แบบแจ้งความมั่งคั่ง (Wealth Declare) · ACKNOWLEDGE = การรับทราบความเสี่ยงของสินค้า · KYC = การยืนยันตัวตน (ทำที่สาขา) · RISK_PROFILE = risk profile ของลูกค้าเทียบกับสินค้า
       enum: [WEALTH, ACKNOWLEDGE, KYC, RISK_PROFILE]
     status:
       type: string
+      description: |-
+        Result of the check: PASSED · PENDING = submitted, waiting for an approver (do not ask again) · EXPIRED = on file but stale · MISSING = not on file · FAILED = on file but below the bar (e.g. risk level lower than the product's).
+
+        ผลของข้อนี้: PASSED = ผ่าน · PENDING = ส่งแล้ว รออนุมัติ (ไม่ต้องขอซ้ำ) · EXPIRED = มีแต่หมดอายุ · MISSING = ยังไม่มี · FAILED = มีแต่ไม่ถึงเกณฑ์ (เช่น ระดับความเสี่ยงต่ำกว่าสินค้า)
       enum: [PASSED, PENDING, EXPIRED, MISSING, FAILED]
     value:
       type: [string, "null"]
+      description: |-
+        Only RISK_PROFILE has one — the client's risk rating (e.g. Aggressive), shown instead of the status icon. Null for the other checks.
+
+        มีเฉพาะ RISK_PROFILE — ระดับความเสี่ยงของลูกค้า (เช่น Aggressive) แสดงแทนไอคอนสถานะ ข้ออื่นเป็น null
     system:
       type: string
+      description: |-
+        Name of the system where the client completes this check, e.g. Wealth Declare.
+
+        ชื่อระบบที่ลูกค้าต้องไปทำข้อนี้ เช่น Wealth Declare
     selfService:
       type: boolean
+      description: |-
+        Whether the client can be sent a requirement request to complete it. False for KYC (branch only).
+
+        ส่งคำขอให้ลูกค้าไปทำเองได้ไหม KYC เป็น false เพราะต้องทำที่สาขา
     detail:
+      description: |-
+        Extra facts behind a non-PASSED status, as a code plus values that the screen words in the IC's language. Null when there is nothing to add.
+
+        รายละเอียดเพิ่มของสถานะที่ไม่ผ่าน เป็น code + ค่า ที่หน้าจอแปลเป็นภาษาของ IC เอง null เมื่อไม่มีอะไรเพิ่ม
       oneOf:
         - type: object
           required: [code]
           properties:
             code:
               type: string
+              description: |-
+                Why the check is not PASSED: DECLARATION_EXPIRED = wealth declaration out of date · NO_KYC = no KYC on file · KYC_UNREADABLE = KYC document cannot be read · KYC_EXPIRED_TODAY = KYC expires today · KYC_EXPIRED = KYC expired `days` ago · RISK_BELOW = client's risk profile is below the product's (`required`).
+
+                เหตุที่ข้อนี้ไม่ผ่าน: DECLARATION_EXPIRED = แบบแจ้งความมั่งคั่งหมดอายุ · NO_KYC = ไม่มี KYC · KYC_UNREADABLE = เอกสาร KYC อ่านไม่ได้ · KYC_EXPIRED_TODAY = KYC หมดอายุวันนี้ · KYC_EXPIRED = KYC หมดอายุมาแล้ว `days` วัน · RISK_BELOW = risk profile ของลูกค้าต่ำกว่าที่สินค้าต้องการ (`required`)
               enum:
                 [
                   DECLARATION_EXPIRED,
@@ -49,11 +77,23 @@ RequirementCheck:
                 ]
             date:
               type: string
+              description: |-
+                KYC_* codes — the KYC expiry date (YYYY-MM-DD, Thai calendar day).
+
+                เฉพาะ code KYC_* — วันหมดอายุของ KYC (YYYY-MM-DD)
               format: date
             days:
               type: integer
+              description: |-
+                KYC_EXPIRED — days since the KYC expired.
+
+                เฉพาะ KYC_EXPIRED — จำนวนวันที่ KYC หมดอายุมาแล้ว
             required:
               type: string
+              description: |-
+                RISK_BELOW — the risk profile the product requires, e.g. Aggressive (Q-OR-19).
+
+                เฉพาะ RISK_BELOW — ระดับ risk profile ที่สินค้าต้องการ เช่น Aggressive (Q-OR-19)
         - type: "null"
 
 Evidence:
@@ -62,42 +102,102 @@ Evidence:
   properties:
     id:
       type: string
+      description: |-
+        Evidence id (upstream `evidenceId`); send it as `evidenceId` when booking.
+
+        รหัสหลักฐาน (`evidenceId` ของ upstream) ใช้ส่งเป็น `evidenceId` ตอนจอง
     channel:
       type: string
+      description: |-
+        How the client gave the instruction: CALL = phone · EMAIL = e-mail · CHAT = chat · OTHER = anything else.
+
+        ช่องทางที่ลูกค้าสั่ง: CALL = โทรศัพท์ · EMAIL = อีเมล · CHAT = แชต · OTHER = ช่องทางอื่น
       enum: [CALL, EMAIL, CHAT, OTHER]
     source:
       type: string
+      description: |-
+        FILE = an uploaded file (see `file`); CALL_LOG = a call picked from the client's call log (see `callLog`).
+
+        FILE = ไฟล์ที่อัปโหลด (ดู `file`) · CALL_LOG = สายที่เลือกจาก Call log ของลูกค้า (ดู `callLog`)
       enum: [FILE, CALL_LOG]
     file:
       type: object
+      description: |-
+        Set when source = FILE — the uploaded file's details.
+
+        มีเมื่อ source = FILE — ข้อมูลของไฟล์ที่อัปโหลด
       required: [name, sizeBytes, mediaType]
       properties:
         name:
           type: string
+          description: |-
+            Original file name.
+
+            ชื่อไฟล์เดิม
         sizeBytes:
           type: integer
+          description: |-
+            File size in bytes.
+
+            ขนาดไฟล์ (ไบต์)
         mediaType:
           type: string
+          description: |-
+            MIME type of the file, e.g. `audio/mp4`.
+
+            ชนิดไฟล์ (MIME type) เช่น `audio/mp4`
     callLog:
       type: object
+      description: |-
+        Set when source = CALL_LOG — a copy of the call as it stood when attached.
+
+        มีเมื่อ source = CALL_LOG — สำเนาของสาย ณ ตอนที่แนบ
       required: [callId, startedAt, durationSeconds, direction, summary]
       properties:
         callId:
           type: string
+          description: |-
+            Id of the call in the client's call log.
+
+            รหัสสายใน Call log ของลูกค้า
         startedAt:
           type: string
+          description: |-
+            When the call started (UTC).
+
+            เวลาที่เริ่มสาย (UTC)
           format: date-time
         durationSeconds:
           type: integer
+          description: |-
+            Call length in seconds.
+
+            ความยาวสาย (วินาที)
         direction:
           type: string
+          description: |-
+            INBOUND = the client called in; OUTBOUND = the IC called the client.
+
+            INBOUND = ลูกค้าโทรเข้า · OUTBOUND = IC โทรออกหาลูกค้า
           enum: [INBOUND, OUTBOUND]
         summary:
           type: string
+          description: |-
+            Summary of the call as written in the call log.
+
+            สรุปการสนทนาตามที่บันทึกใน Call log
     note:
       type: [string, "null"]
+      description: |-
+        The IC's note about the instruction; null when none.
+
+        หมายเหตุของ IC เกี่ยวกับคำสั่งของลูกค้า null ถ้าไม่มี
     attachedAt:
       type: string
+      description: |-
+        When the evidence was uploaded / attached (UTC).
+
+        เวลาที่อัปโหลด / แนบหลักฐาน (UTC)
       format: date-time
 
 # ── Order books ──────────────────────────────────────────────────────────────
@@ -119,64 +219,138 @@ OrderBookCard:
       bookedAmount,
       myBookedAmount,
       otherIcsAmount,
+      confirmedAmount,
       phase,
       isOpen,
     ]
   properties:
     productId:
       type: string
+      description: |-
+        Product id of the book; links to `/orders/{productId}`.
+
+        รหัสสินค้าของ book ใช้ลิงก์ไปหน้า `/orders/{productId}`
     productName:
       type: string
+      description: |-
+        Name on the card — underlying(s) of a structured product or the bond name, e.g. `KO - WMT`.
+
+        ชื่อบนการ์ด — หุ้นอ้างอิงของ structured product หรือชื่อหุ้นกู้ เช่น `KO - WMT`
     productType:
       type: string
+      description: |-
+        Product type shown under the name, e.g. `Yield Enhancement`.
+
+        ประเภทสินค้าที่แสดงใต้ชื่อ เช่น `Yield Enhancement`
     desk:
       $ref: "#/Desk"
+      description: |-
+        The desk (Order Management tab) the product belongs to: GLOBAL_STRUCTURED, THAI_STRUCTURED (BASKET) · FIXED_INCOME, GLOBAL_BOND (QUOTA).
+
+        โต๊ะ (แท็บใน Order Management) ของสินค้า: GLOBAL_STRUCTURED, THAI_STRUCTURED (แบบ BASKET) · FIXED_INCOME, GLOBAL_BOND (แบบ QUOTA)
     mode:
       type: string
+      description: |-
+        BASKET = bookings collect until the target, then the back office sends one order · QUOTA = each booking is its own order, sent at once, until the quota runs out.
+
+        BASKET = รวมการจองจนครบเป้าแล้วหลังบ้านส่งเป็นคำสั่งเดียว · QUOTA = การจองแต่ละรายการเป็นคำสั่งซื้อ ส่งทันทีจนโควตาหมด
       enum: [BASKET, QUOTA]
     currency:
       type: string
+      description: |-
+        ISO 4217 currency of the book; every amount on the card and in the page is in it (USD global desks, THB Thai desks).
+
+        สกุลเงินของ book (ISO 4217) ยอดทุกตัวบนการ์ดและในหน้า book เป็นสกุลนี้ (โต๊ะ Global = USD โต๊ะไทย = THB)
     logos:
       type: array
+      description: |-
+        Underlying / issuer logo URLs for the card; empty when there are none.
+
+        URL โลโก้หุ้นอ้างอิง / ผู้ออก สำหรับการ์ด ไม่มีเป็น array ว่าง
       items:
         type: string
     targetAmount:
       type: number
+      description: |-
+        BASKET = notional the basket must reach (may be over-booked); QUOTA = quota allotted. Book currency. The booking form and the order picker read it.
+
+        BASKET = notional ที่ basket ต้องจองให้ครบ (จองเกินได้) · QUOTA = โควตาที่ได้รับ เป็นสกุลของ book ฟอร์มจองและ picker สร้างคำสั่งซื้ออ่านค่านี้
     minTicket:
       type: number
+      description: |-
+        Minimum amount per booking, in the book's currency — the booking form's minimum and the "ลงทุนขั้นต่ำ" row; the backend rejects less (`BELOW_MIN_TICKET`).
+
+        ยอดขั้นต่ำต่อการจอง เป็นสกุลของ book ใช้เป็นขั้นต่ำในฟอร์มจองและแถว "ลงทุนขั้นต่ำ" ต่ำกว่านี้ Backend ไม่รับ (`BELOW_MIN_TICKET`)
     bookedAmount:
       type: number
-      description: |
+      description: |-
         All ICs together (= myBookedAmount + otherIcsAmount), counting what fills
         the book now — BASKET: the open round; QUOTA: not rejected.
+
+        ยอดของทุก IC รวมกัน (= myBookedAmount + otherIcsAmount) นับเฉพาะที่ยังนับเข้า book — BASKET: รอบที่เปิดอยู่ · QUOTA: ไม่ถูกปฏิเสธ
     myBookedAmount:
       type: number
+      description: |-
+        The signed-in IC's bookings that count toward the book now (BASKET: open round; QUOTA: order not rejected). Book currency.
+
+        ยอดจองของ IC ที่ login ที่ยังนับเข้า book (BASKET: รอบที่เปิดอยู่ · QUOTA: คำสั่งซื้อไม่ถูกปฏิเสธ) เป็นสกุลของ book
     otherIcsAmount:
       type: number
-      description: Every other IC together — shown as one line in Deal Progress.
+      description: |-
+        Every other IC together — shown as one line in Deal Progress. No IC or client names (Q-OR-12).
+
+        ยอดของ IC อื่นทั้งหมดรวมกัน แสดงเป็นบรรทัดเดียวใน Deal Progress (ไม่มีชื่อ IC หรือลูกค้า Q-OR-12)
+    confirmedAmount:
+      type: number
+      description: |-
+        Bookings whose order came back COMPLETED, every IC together ("สำเร็จทั้งดีล").
+        From upstream `OrderBook.confirmed`. 0 when upstream omits it.
+
+        ยอดการจองที่คำสั่งซื้อกลับมา COMPLETED ของทุก IC รวมกัน มาจาก `OrderBook.confirmed` ของ upstream (ไม่มีเป็น 0)
     quotaUsed:
       type: [number, "null"]
-      description: QUOTA only.
+      description: |-
+        QUOTA only. Quota taken by orders not rejected and not cancelled, all ICs; null on BASKET books.
+
+        เฉพาะ QUOTA — ยอดโควตาที่ใช้ไป (คำสั่งซื้อไม่ถูกปฏิเสธและไม่ถูกยกเลิก ทุก IC) โหมด BASKET เป็น null
     quotaRemaining:
       type: [number, "null"]
-      description: QUOTA only.
+      description: |-
+        QUOTA only. Quota still bookable (target − quotaUsed, never below 0); null on BASKET books.
+
+        เฉพาะ QUOTA — โควตาที่ยังจองได้ (target − quotaUsed ไม่ต่ำกว่า 0) โหมด BASKET เป็น null
     phase:
       type: string
-      description: |
+      description: |-
         Derived by the BFF (≈ `OrderBookStatus`): COLLECTING → READY (basket full,
-        waiting for the back office) → PROCESSING → COMPLETED / REJECTED.
+        waiting for the back office) → PROCESSING → COMPLETED / REJECTED. PROCESSING / COMPLETED / REJECTED follow the product's latest order once there is one.
+
+        BFF คำนวณ: COLLECTING = กำลังรับจอง → READY = basket ครบเป้า รอหลังบ้าน → PROCESSING = หลังบ้านรับคำสั่งแล้ว → COMPLETED = สำเร็จ / REJECTED = ถูกปฏิเสธ (ตามคำสั่งซื้อล่าสุดของสินค้า)
       enum: [COLLECTING, READY, PROCESSING, COMPLETED, REJECTED]
     isOpen:
       type: boolean
-      description: False once upstream says CLOSED — the "Create order" action is hidden.
+      description: |-
+        False once upstream says CLOSED — the "Create order" action is hidden.
+
+        เป็น false เมื่อ upstream บอกว่า CLOSED — ซ่อนปุ่ม "สร้าง Order"
     closedReason:
       type: [string, "null"]
+      description: |-
+        Why the book closed, for display on the card; null while open. Real list of reasons — Q-OR-01.
+
+        เหตุผลที่ปิดจอง แสดงบนการ์ด null ถ้ายังเปิดอยู่ · รายการเหตุผลจริงดู Q-OR-01
     couponPct:
       type: [number, "null"]
-      description: Coupon, percent a year — bond desks; null for structured products.
+      description: |-
+        Coupon, percent a year — bond desks; null for structured products.
+
+        คูปองต่อปี (%) — โต๊ะตราสารหนี้ null สำหรับ structured product ที่ไม่มีคูปอง
     minTier:
       type: [string, "null"]
-      description: Lowest membership tier the product may be offered to (upstream `OrderBook.minTier`); null = any.
+      description: |-
+        Lowest membership tier the product may be offered to (upstream `OrderBook.minTier`); null = any. Send Proposal greys out clients below it. Tiers low to high: MEMBER, BRONZE, SILVER, GOLD, PLATINUM, ELITE, PRESTIGE, SIGNATURE.
+
+        ระดับสมาชิกต่ำสุดที่เสนอขายสินค้านี้ได้ (Send Proposal ทำลูกค้าที่ต่ำกว่าเป็นสีเทา) null = ทุกระดับ · ระดับจากต่ำไปสูง: MEMBER, BRONZE, SILVER, GOLD, PLATINUM, ELITE, PRESTIGE, SIGNATURE
       enum: [MEMBER, BRONZE, SILVER, GOLD, PLATINUM, ELITE, PRESTIGE, SIGNATURE, null]
 
 OrderBookCardList:
@@ -185,6 +359,10 @@ OrderBookCardList:
   properties:
     data:
       type: array
+      description: |-
+        The desk's books, one card each (Order Management desk tab).
+
+        book ของโต๊ะ หนึ่งการ์ดต่อสินค้า (แท็บโต๊ะใน Order Management)
       items:
         $ref: "#/OrderBookCard"
 
@@ -208,50 +386,108 @@ BookingView:
   properties:
     id:
       type: string
+      description: |-
+        Booking id (upstream `bookingId`), e.g. `bk-1005`.
+
+        รหัสการจอง (`bookingId` ของ upstream) เช่น `bk-1005`
     productId:
       type: string
+      description: |-
+        Product (book) the booking is on.
+
+        รหัสสินค้า (book) ที่จอง
     productName:
       type: string
-      description: Only on `/clients/{clientId}/bookings` (the list spans products).
+      description: |-
+        Only on `/clients/{clientId}/bookings` (the list spans products).
+
+        ชื่อสินค้า มีเฉพาะใน `/clients/{clientId}/bookings` (รายการมีหลายสินค้า)
     clientId:
       type: string
+      description: |-
+        Client the booking is for.
+
+        รหัสลูกค้าที่จองให้
     clientName:
       type: string
+      description: |-
+        Client display name joined in by the BFF from `/v1/clients`; falls back to the client id when the name is not found.
+
+        ชื่อลูกค้าที่ BFF join มาจาก `/v1/clients` ถ้าหาชื่อไม่เจอจะใช้รหัสลูกค้าแทน
     amount:
       type: number
-      description: In the book's currency.
+      description: |-
+        In the book's currency.
+
+        จำนวนเงินที่จอง เป็นสกุลของ book
     currency:
       type: string
-      description: Only on `/clients/{clientId}/bookings`; elsewhere read it from the book.
+      description: |-
+        Only on `/clients/{clientId}/bookings`; elsewhere read it from the book.
+
+        สกุลเงิน มีเฉพาะใน `/clients/{clientId}/bookings` ที่อื่นให้อ่านจาก book
     status:
       type: string
+      description: |-
+        BOOKED = live booking; CANCELLED = cancelled. A REJECTED order leaves its bookings BOOKED.
+
+        BOOKED = การจองที่ยังมีผล · CANCELLED = ยกเลิกแล้ว ถ้าคำสั่งซื้อถูก REJECTED การจองยังเป็น BOOKED
       enum: [BOOKED, CANCELLED]
     placedVia:
       type: string
+      description: |-
+        IC = booked by the IC in the portal; APP = booked by the client in the mobile app.
+
+        IC = IC จองใน Portal · APP = ลูกค้าจองเองในแอป
       enum: [IC, APP]
     createdAt:
       type: string
+      description: |-
+        When the booking was accepted (UTC).
+
+        เวลาที่ระบบรับการจอง (UTC)
       format: date-time
     createdBy:
       type: string
-      description: IC name.
+      description: |-
+        IC name. For APP bookings, the IC who looks after the client.
+
+        ชื่อ IC เจ้าของการจอง (การจองจากแอปเป็น IC ที่ดูแลลูกค้า)
     cancelledAt:
       type: [string, "null"]
+      description: |-
+        When the booking was cancelled (UTC); null while BOOKED.
+
+        เวลาที่ยกเลิก (UTC) null ถ้ายังเป็น BOOKED
       format: date-time
     cancellable:
       type: boolean
-      description: BASKET — basket not sent yet; QUOTA — order still SENT.
+      description: |-
+        BASKET — basket not sent yet; QUOTA — order still SENT. Derived by the BFF; the Cancel button in the booking detail shows only when true.
+
+        ยกเลิกได้ไหม (BFF คำนวณ) — BASKET: basket ยังไม่ถูกส่ง · QUOTA: คำสั่งซื้อยัง SENT · ปุ่มยกเลิกในรายละเอียดการจองแสดงเฉพาะเมื่อเป็น true
     evidence:
+      description: |-
+        Proof of the client's instruction; null only for APP bookings.
+
+        หลักฐานว่าลูกค้าสั่งจริง null เฉพาะการจองจากแอป
       oneOf:
         - $ref: "#/Evidence"
         - type: "null"
     checks:
       type: array
+      description: |-
+        The four checks as the backend evaluated them when the booking was accepted (snapshot), shown in the booking detail.
+
+        ผล 4 ข้อตามที่ Backend ตรวจตอนรับการจอง (snapshot) แสดงในรายละเอียดการจอง
       items:
         $ref: "#/RequirementCheck"
     accountNo:
       type: string
-      description: Trading account the booking is under.
+      description: |-
+        Trading account the booking is under.
+
+        เลขบัญชีซื้อขายที่ใช้จอง
 
 OrderView:
   type: object
@@ -260,29 +496,63 @@ OrderView:
   properties:
     id:
       type: string
+      description: |-
+        Order id (upstream `orderId`), e.g. `sub-1005`.
+
+        รหัสคำสั่งซื้อ (`orderId` ของ upstream) เช่น `sub-1005`
     bookingIds:
       type: array
+      description: |-
+        The signed-in IC's bookings in this order (other ICs' are counted in `amount` but not listed).
+
+        การจองของ IC ที่ login ในคำสั่งซื้อนี้ (ของ IC อื่นนับรวมใน `amount` แต่ไม่แสดงรายการ)
       items:
         type: string
     amount:
       type: number
-      description: Total of the order, all ICs — the round shown after a basket is sent.
+      description: |-
+        Total of the order, all ICs — the round shown after a basket is sent. Also the total on the order sheet.
+
+        ยอดรวมของคำสั่งซื้อ ทุก IC รวมกัน — ยอดรอบที่แสดงหลัง basket ถูกส่ง และเป็นยอดรวมในใบคำสั่งซื้อ
     status:
       type: string
+      description: |-
+        SENT = sent, back office has not taken it (QUOTA; still cancellable) · PROCESSING = taken by the back office · COMPLETED · REJECTED (amount returns to the quota).
+
+        SENT = ส่งแล้ว หลังบ้านยังไม่รับ (QUOTA ยังยกเลิกได้) · PROCESSING = หลังบ้านรับแล้ว · COMPLETED = สำเร็จ · REJECTED = ถูกปฏิเสธ (คืนยอดเข้าโควตา)
       enum: [SENT, PROCESSING, COMPLETED, REJECTED]
     backendRef:
       type: string
+      description: |-
+        Reference number in the order system, e.g. `ORD-2026-001201`.
+
+        เลขอ้างอิงในระบบคำสั่งซื้อ เช่น `ORD-2026-001201`
     submittedAt:
       type: string
+      description: |-
+        When the order was sent (UTC).
+
+        เวลาที่ส่งคำสั่งซื้อ (UTC)
       format: date-time
     submittedBy:
       type: string
+      description: |-
+        Name of who sent it — the IC (QUOTA) or the back-office user (BASKET).
+
+        ชื่อผู้ส่ง — IC (QUOTA) หรือผู้ใช้หลังบ้าน (BASKET)
     settledAt:
       type: [string, "null"]
+      description: |-
+        When it ended COMPLETED or REJECTED (UTC); null before that.
+
+        เวลาที่จบเป็น COMPLETED หรือ REJECTED (UTC) ก่อนหน้านั้นเป็น null
       format: date-time
     rejectReason:
       type: [string, "null"]
-      description: Human text of the upstream reject reason.
+      description: |-
+        Human text of the upstream reject reason. Null unless REJECTED. List of reasons — Q-OR-08.
+
+        ข้อความเหตุผลที่ถูกปฏิเสธ (จาก `rejectReason.message` ของ upstream) null ถ้าไม่ได้ถูก REJECTED · รายการเหตุผลดู Q-OR-08
 
 ProposalView:
   type: object
@@ -290,22 +560,50 @@ ProposalView:
   properties:
     id:
       type: string
+      description: |-
+        Offer id (upstream `proposalId`).
+
+        รหัส Offer (`proposalId` ของ upstream)
     productId:
       type: string
+      description: |-
+        Product offered.
+
+        สินค้าที่เสนอ
     clientId:
       type: string
+      description: |-
+        Client the offer was sent to.
+
+        ลูกค้าที่ได้รับ Offer
     clientName:
       type: string
+      description: |-
+        Client display name joined in by the BFF from `/v1/clients`; falls back to the client id when the name is not found.
+
+        ชื่อลูกค้าที่ BFF join มาจาก `/v1/clients` ถ้าหาชื่อไม่เจอจะใช้รหัสลูกค้าแทน
     channels:
       type: array
+      description: |-
+        Channels the offer went out on: APP = mobile app · EMAIL · LINE.
+
+        ช่องทางที่ส่ง Offer: APP = แอปลูกค้า · EMAIL = อีเมล · LINE
       items:
         type: string
         enum: [APP, EMAIL, LINE]
     sentAt:
       type: string
+      description: |-
+        When the offer was sent (UTC).
+
+        เวลาที่ส่ง Offer (UTC)
       format: date-time
     sentBy:
       type: string
+      description: |-
+        Name of the IC who sent it.
+
+        ชื่อ IC ที่ส่ง
 
 ProposalViewList:
   type: object
@@ -313,6 +611,10 @@ ProposalViewList:
   properties:
     data:
       type: array
+      description: |-
+        Offers matching the filters (order book → Proposals, client page → Orders, "ส่ง Proposal แล้ว" chips).
+
+        Offer ที่ตรงกับตัวกรอง (หน้า book → Proposals, หน้าลูกค้า → Orders, chip "ส่ง Proposal แล้ว")
       items:
         $ref: "#/ProposalView"
 
@@ -322,28 +624,122 @@ RequirementRequestView:
   properties:
     id:
       type: string
+      description: |-
+        Request id (upstream `requestId`), e.g. `rq-0102`.
+
+        รหัสคำขอ (`requestId` ของ upstream) เช่น `rq-0102`
     clientId:
       type: string
+      description: |-
+        Client the request was sent to.
+
+        ลูกค้าที่ได้รับคำขอ
     clientName:
       type: string
+      description: |-
+        Client display name joined in by the BFF from `/v1/clients`; falls back to the client id when the name is not found.
+
+        ชื่อลูกค้าที่ BFF join มาจาก `/v1/clients` ถ้าหาชื่อไม่เจอจะใช้รหัสลูกค้าแทน
     productId:
       type: string
+      description: |-
+        Product the request was sent for.
+
+        สินค้าที่ส่งคำขอนี้ให้
     keys:
       type: array
+      description: |-
+        Checks the client was asked to complete: WEALTH, ACKNOWLEDGE, RISK_PROFILE (never KYC).
+
+        ข้อที่ขอให้ลูกค้าไปทำ: WEALTH, ACKNOWLEDGE, RISK_PROFILE (ไม่มี KYC)
       items:
         type: string
         enum: [WEALTH, ACKNOWLEDGE, RISK_PROFILE]
     status:
       type: string
+      description: |-
+        SENT = waiting for the client; COMPLETED = the client finished everything requested.
+
+        SENT = รอลูกค้าทำ · COMPLETED = ลูกค้าทำครบทุกข้อที่ขอแล้ว
       enum: [SENT, COMPLETED]
     sentAt:
       type: string
+      description: |-
+        When the request was sent (UTC).
+
+        เวลาที่ส่งคำขอ (UTC)
       format: date-time
     sentBy:
       type: string
+      description: |-
+        Name of the IC who sent it.
+
+        ชื่อ IC ที่ส่งคำขอ
     completedAt:
       type: [string, "null"]
+      description: |-
+        When the client finished (UTC); null while SENT.
+
+        เวลาที่ลูกค้าทำเสร็จ (UTC) null ถ้ายังเป็น SENT
       format: date-time
+
+OtherIcsGroup:
+  type: object
+  required: [phase, cancelled, count, amount]
+  properties:
+    phase:
+      $ref: "#/BookingPhase"
+      description: |-
+        Phase of these other-IC bookings, in the chips' words (PENDING / PROCESSING / COMPLETED / CANCELLED).
+
+        phase ของการจองของ IC อื่นกลุ่มนี้ ตามคำของชิป (PENDING / PROCESSING / COMPLETED / CANCELLED)
+    cancelled:
+      type: boolean
+      description: |-
+        The bookings themselves were cancelled (as opposed to their order rejected).
+
+        true = การจองถูกยกเลิกเอง · false = ไม่ได้ยกเลิก (ถ้า phase เป็น CANCELLED แปลว่าคำสั่งซื้อถูกปฏิเสธ)
+    count:
+      type: integer
+      description: |-
+        Number of other-IC bookings in this group.
+
+        จำนวนการจองของ IC อื่นในกลุ่มนี้
+    amount:
+      type: number
+      description: |-
+        Total of those bookings, in the book's currency.
+
+        ยอดรวมของการจองกลุ่มนี้ เป็นสกุลของ book
+
+BookingPhase:
+  type: string
+  description: |
+    Derived by the BFF (`bookingPhase`), in the words the chips use:
+    PENDING — BASKET booking no order carries yet · PROCESSING — its order is SENT or PROCESSING
+    (a QUOTA order is downstream from the moment it is sent; `cancellable` says whether the IC can
+    still pull it) · COMPLETED · CANCELLED — booking cancelled or its order REJECTED.
+  enum: [PENDING, PROCESSING, COMPLETED, CANCELLED]
+
+BookFill:
+  type: object
+  description: |
+    How full the product is, as the line under its name says — BASKET: the open round, or the
+    round last sent once nothing is open; QUOTA: quota used. Against `target`.
+  required: [amount, target]
+  properties:
+    amount:
+      type: number
+      description: |-
+        How much is filled, in the book's currency — BASKET: the open round (or the last round sent when nothing is open); QUOTA: quota used.
+
+        ยอดที่เต็มแล้ว เป็นสกุลของ book — BASKET: รอบที่เปิดอยู่ (หรือรอบที่ส่งล่าสุดถ้าไม่มีรอบเปิด) · QUOTA: โควตาที่ใช้ไป
+    target:
+      type: number
+      description: |-
+        What it is measured against — BASKET notional or QUOTA quota, in the book's currency.
+
+        ยอดที่ใช้เทียบ — notional ของ BASKET หรือโควตาของ QUOTA เป็นสกุลของ book
 
 OrderBookView:
   type: object
@@ -352,40 +748,86 @@ OrderBookView:
     `GET /v1/order-books/{id}`, `/v1/proposals?productId=`,
     `/v1/requirement-requests?productId=`, `/v1/fx-rates` (USD books),
     `/v1/clients` (names). Failing side calls are listed in `unavailable`.
-  required: [book, bookings, orders, proposals, requirementRequests, fx, unavailable]
+  required: [book, bookings, orders, otherIcs, proposals, requirementRequests, fx, unavailable]
   properties:
     book:
       $ref: "#/OrderBookCard"
+      description: |-
+        The book's terms and figures (same card as the desk list).
+
+        เงื่อนไขและยอดของ book (การ์ดเดียวกับในรายการของโต๊ะ)
+    otherIcs:
+      type: array
+      description: |-
+        Every other IC's bookings, counted per phase (upstream `OrderBookDetail.otherIcs`) — the
+        "ลูกค้าของ IC อื่น N รายการ · ยอดรวม …" line, which follows the phase chip. `cancelled`
+        separates cancelled bookings from rejected ones (both phase CANCELLED): the line's amount
+        leaves cancelled bookings out except on the CANCELLED chip.
+
+        การจองของ IC อื่นแบบนับจำนวนและยอดต่อ phase (จาก `OrderBookDetail.otherIcs`) ใช้แสดงบรรทัด "ลูกค้าของ IC อื่น N รายการ · ยอดรวม …" ที่กรองตามชิป phase
+      items:
+        $ref: "#/OtherIcsGroup"
     bookings:
       type: array
+      description: |-
+        The signed-in IC's own bookings on this book, cancelled ones included.
+
+        การจองของ IC ที่ login บน book นี้ รวมที่ยกเลิกแล้ว
       items:
         $ref: "#/BookingView"
     orders:
       type: array
+      description: |-
+        Orders carrying the IC's bookings (BASKET: rounds sent; QUOTA: one per booking).
+
+        คำสั่งซื้อที่มีการจองของ IC (BASKET: รอบที่ส่งไป · QUOTA: หนึ่งคำสั่งต่อการจอง)
       items:
         $ref: "#/OrderView"
     proposals:
       type: array
+      description: |-
+        Offers the IC sent on this product. Empty (and `proposals` in `unavailable`) if that call failed.
+
+        Offer ที่ IC ส่งสำหรับสินค้านี้ ถ้าเรียกไม่สำเร็จจะเป็น array ว่างและมี `proposals` ใน `unavailable`
       items:
         $ref: "#/ProposalView"
     requirementRequests:
       type: array
+      description: |-
+        Requirement requests sent for this product. Empty (and listed in `unavailable`) if that call failed.
+
+        คำขอเอกสารที่ส่งสำหรับสินค้านี้ ถ้าเรียกไม่สำเร็จจะเป็น array ว่างและมีชื่ออยู่ใน `unavailable`
       items:
         $ref: "#/RequirementRequestView"
     fx:
-      description: For USD books — the rate the amount check uses against THB cash. Null for THB books.
+      description: |-
+        For USD books — the rate the amount check uses against THB cash. Null for THB books. Also null if the rate could not be read (`fx` is then in `unavailable`).
+
+        เฉพาะ book สกุล USD — เรตที่ใช้เทียบยอดจองกับเงินสดบาทของลูกค้า null สำหรับ book สกุล THB (หรือเมื่อดึงเรตไม่ได้ ซึ่งจะมี `fx` ใน `unavailable`)
       oneOf:
         - type: object
           required: [usdThb, asOf]
           properties:
             usdThb:
               type: number
+              description: |-
+                THB per 1 USD (upstream `FxRate.rate` for `USDTHB`).
+
+                บาทต่อ 1 ดอลลาร์ (`FxRate.rate` ของ `USDTHB` จาก upstream)
             asOf:
               type: string
+              description: |-
+                When the rate was last refreshed at the source.
+
+                เวลาที่ระบบต้นทางอัปเดตเรตนี้ล่าสุด
               format: date-time
         - type: "null"
     unavailable:
       $ref: "./schemas.yaml#/Unavailable"
+      description: |-
+        Side calls that failed (`names`, `proposals`, `requirementRequests`, `fx` on USD books); their parts are empty / null and the page says so.
+
+        ส่วนที่เรียกไม่สำเร็จ (`names`, `proposals`, `requirementRequests`, `fx` เฉพาะ book USD) ส่วนนั้นจะว่าง / null และหน้าจอแจ้งผู้ใช้
 
 BookingViewList:
   type: object
@@ -393,6 +835,10 @@ BookingViewList:
   properties:
     data:
       type: array
+      description: |-
+        The client's bookings across products (Client Full Profile → Orders).
+
+        การจองของลูกค้าทุกสินค้า (Client Full Profile → แท็บ Orders)
       items:
         $ref: "#/BookingView"
 
@@ -404,13 +850,29 @@ ClientReadinessView:
   properties:
     clientId:
       type: string
+      description: |-
+        Client in the IC's book.
+
+        รหัสลูกค้าใน book ของ IC
     clientName:
       type: string
+      description: |-
+        Client display name joined in by the BFF from `/v1/clients`; falls back to the client id when the name is not found.
+
+        ชื่อลูกค้าที่ BFF join มาจาก `/v1/clients` ถ้าหาชื่อไม่เจอจะใช้รหัสลูกค้าแทน
     status:
       type: string
+      description: |-
+        READY = all four PASSED (can be booked) · IN_REVIEW = only PENDING left · BLOCKED = something MISSING / EXPIRED / FAILED.
+
+        READY = ผ่านครบ 4 ข้อ (จองได้) · IN_REVIEW = เหลือแค่ข้อที่รออนุมัติ · BLOCKED = มีข้อที่ MISSING / EXPIRED / FAILED
       enum: [READY, IN_REVIEW, BLOCKED]
     checks:
       type: array
+      description: |-
+        The four checks in order WEALTH, ACKNOWLEDGE, KYC, RISK_PROFILE (booking form client picker).
+
+        ผล 4 ข้อ เรียง WEALTH, ACKNOWLEDGE, KYC, RISK_PROFILE (ใช้ในตัวเลือกลูกค้าของฟอร์มจอง)
       items:
         $ref: "#/RequirementCheck"
 
@@ -420,6 +882,10 @@ ReadinessViewList:
   properties:
     data:
       type: array
+      description: |-
+        One result per client in the IC's book, for the product asked.
+
+        ผลรายลูกค้าทุกคนใน book ของ IC สำหรับสินค้าที่ขอ
       items:
         $ref: "#/ClientReadinessView"
 
@@ -431,14 +897,29 @@ CreateBooking:
   properties:
     productId:
       type: string
+      description: |-
+        Product (book) to book; must be open.
+
+        รหัสสินค้า (book) ที่จะจอง ต้องยังเปิดจอง
     clientId:
       type: string
+      description: |-
+        Client to book for; must be READY on all four checks.
+
+        ลูกค้าที่จองให้ ต้องผ่านครบ 4 ข้อ (READY)
     amount:
       type: number
       exclusiveMinimum: 0
-      description: In the book's currency. The BFF sends it upstream as a Money decimal string.
+      description: |-
+        In the book's currency. The BFF sends it upstream as a Money decimal string. Must be > 0; the backend re-checks minimum, quota and cash.
+
+        เป็นสกุลของ book (> 0) BFF ส่งต่อ upstream เป็น Money แบบ decimal string · Backend ตรวจขั้นต่ำ โควตา และเงินสดซ้ำ
     evidenceId:
       type: string
+      description: |-
+        Id returned by `POST /api/v1/order-evidence` for this client; required on every desk.
+
+        รหัสที่ได้จาก `POST /api/v1/order-evidence` ของลูกค้าคนนี้ ต้องมีทุกโต๊ะ
 
 CreateBookingResult:
   type: object
@@ -446,7 +927,15 @@ CreateBookingResult:
   properties:
     booking:
       $ref: "#/BookingView"
+      description: |-
+        The booking just created.
+
+        การจองที่เพิ่งสร้าง
     order:
+      description: |-
+        QUOTA desks — the order created and sent with the booking (status SENT); BASKET desks — null.
+
+        โต๊ะ QUOTA — คำสั่งซื้อที่สร้างและส่งพร้อมการจอง (สถานะ SENT) · โต๊ะ BASKET — null
       oneOf:
         - $ref: "#/OrderView"
         - type: "null"
@@ -458,16 +947,36 @@ EvidenceUpload:
   properties:
     clientId:
       type: string
+      description: |-
+        Client the evidence belongs to.
+
+        ลูกค้าเจ้าของหลักฐาน
     channel:
       type: string
+      description: |-
+        How the client gave the instruction: CALL · EMAIL · CHAT · OTHER.
+
+        ช่องทางที่ลูกค้าสั่ง: CALL (โทร) · EMAIL · CHAT · OTHER (อื่น ๆ)
       enum: [CALL, EMAIL, CHAT, OTHER]
     file:
       type: string
+      description: |-
+        The evidence file (recording, e-mail, chat export or image). Send this or `callId`. Size / type limits — Q-OR-05.
+
+        ไฟล์หลักฐาน (ไฟล์เสียง อีเมล แชต หรือรูป) ส่งอันนี้หรือ `callId` อย่างใดอย่างหนึ่ง · ข้อจำกัดขนาด/ชนิดดู Q-OR-05
       format: binary
     callId:
       type: string
+      description: |-
+        Id of a call from the client's call log to use instead of a file (CALL channel only).
+
+        รหัสสายจาก Call log ของลูกค้า ใช้แทนไฟล์ (เฉพาะช่องทาง CALL)
     note:
       type: string
+      description: |-
+        Optional note typed in the booking form (max 1,000 characters).
+
+        หมายเหตุที่พิมพ์ในฟอร์มจอง (ไม่บังคับ ไม่เกิน 1,000 ตัวอักษร)
       maxLength: 1000
 
 CreateRequirementRequest:
@@ -476,10 +985,22 @@ CreateRequirementRequest:
   properties:
     clientId:
       type: string
+      description: |-
+        Client to send the request to.
+
+        ลูกค้าที่จะส่งคำขอให้
     productId:
       type: string
+      description: |-
+        Product the booking form is for.
+
+        สินค้าของฟอร์มจองที่กดส่งคำขอ
     keys:
       type: array
+      description: |-
+        Checks to ask the client to complete: WEALTH, ACKNOWLEDGE, RISK_PROFILE (KYC cannot be sent).
+
+        ข้อที่ขอให้ลูกค้าไปทำ: WEALTH, ACKNOWLEDGE, RISK_PROFILE (KYC ส่งไม่ได้)
       minItems: 1
       uniqueItems: true
       items:
@@ -492,14 +1013,26 @@ CreateProposals:
   properties:
     productId:
       type: string
+      description: |-
+        Product to offer.
+
+        สินค้าที่จะเสนอ
     clientIds:
       type: array
+      description: |-
+        Clients to offer it to (one offer each). All must be the IC's clients (`403`) and at or above `minTier`, or nothing is sent (`422 CLIENT_TIER_NOT_ELIGIBLE`).
+
+        ลูกค้าที่จะส่ง Offer (1 รายการต่อคน) ต้องเป็นลูกค้าของ IC ทุกคน (`403`) และระดับ ≥ `minTier` ไม่งั้นไม่ส่งเลยทั้งชุด (`422 CLIENT_TIER_NOT_ELIGIBLE`)
       minItems: 1
       uniqueItems: true
       items:
         type: string
     channels:
       type: array
+      description: |-
+        Channels to send through: APP = mobile app · EMAIL · LINE (Voice AI is "coming soon", not in the contract).
+
+        ช่องทางที่ส่ง: APP = แอปลูกค้า · EMAIL · LINE (Voice AI ยังเป็น "เร็ว ๆ นี้" ไม่อยู่ใน contract)
       minItems: 1
       uniqueItems: true
       items:
@@ -532,37 +1065,97 @@ TransactionView:
   properties:
     id:
       type: string
+      description: |-
+        Trade id (upstream `transactionId`).
+
+        รหัสรายการซื้อขาย (`transactionId` ของ upstream)
     at:
       type: string
+      description: |-
+        When the trade was made (upstream `executedAt`, UTC).
+
+        เวลาที่ทำรายการ (`executedAt` ของ upstream, UTC)
       format: date-time
     clientId:
       type: string
+      description: |-
+        Client who made the trade.
+
+        ลูกค้าที่ทำรายการ
     clientName:
       type: string
+      description: |-
+        Client display name joined in by the BFF from `/v1/clients`; falls back to the client id when the name is not found.
+
+        ชื่อลูกค้าที่ BFF join มาจาก `/v1/clients` ถ้าหาชื่อไม่เจอจะใช้รหัสลูกค้าแทน
     accountNo:
       type: string
+      description: |-
+        Trading account the trade went through (detail sheet); a client can have several.
+
+        เลขบัญชีซื้อขายที่ใช้ทำรายการ (แผงรายละเอียด) ลูกค้ามีได้หลายบัญชี
     asset:
       type: string
+      description: |-
+        STOCK = stock · TFEX = futures / options · MUTUAL_FUND = mutual fund.
+
+        STOCK = หุ้น · TFEX = สัญญาซื้อขายล่วงหน้า · MUTUAL_FUND = กองทุนรวม
       enum: [STOCK, TFEX, MUTUAL_FUND]
     symbol:
       type: string
+      description: |-
+        Ticker / fund code, e.g. `PTT`.
+
+        ชื่อย่อหลักทรัพย์ / รหัสกองทุน เช่น `PTT`
     name:
       type: string
+      description: |-
+        Full name of the security or fund.
+
+        ชื่อเต็มของหลักทรัพย์หรือกองทุน
     side:
       type: string
+      description: |-
+        BUY · SELL · SWITCH (mutual funds only).
+
+        BUY = ซื้อ · SELL = ขาย · SWITCH = สับเปลี่ยน (เฉพาะกองทุน)
       enum: [BUY, SELL, SWITCH]
     quantity:
       type: number
+      description: |-
+        Shares (STOCK), contracts (TFEX) or fund units (MUTUAL_FUND, 4 decimals).
+
+        จำนวนหุ้น (STOCK), สัญญา (TFEX) หรือหน่วยลงทุน (กองทุน ทศนิยม 4 ตำแหน่ง)
     price:
       type: number
+      description: |-
+        Price per unit — share price, futures points, or NAV — in `currency`.
+
+        ราคาต่อหน่วย — ราคาหุ้น, จุดของสัญญา หรือ NAV เป็นสกุล `currency`
     amount:
       type: number
+      description: |-
+        Value of the trade, in `currency`.
+
+        มูลค่าของรายการ เป็นสกุล `currency`
     currency:
       type: string
+      description: |-
+        ISO 4217 currency of `price` and `amount`.
+
+        สกุลเงินของ `price` และ `amount` (ISO 4217)
     channel:
       type: string
+      description: |-
+        Platform the client traded on, e.g. Yuanta Pro, Streaming, Click2Win, Mobile App, Agent Portal, Yuanta Fund Online (Q-OR-14: enum or free text).
+
+        แพลตฟอร์มที่ลูกค้าใช้ซื้อขาย เช่น Yuanta Pro, Streaming, Click2Win, Mobile App, Agent Portal, Yuanta Fund Online (เป็น enum หรือข้อความอิสระดู Q-OR-14)
     status:
       type: string
+      description: |-
+        MATCHED = fully matched · PARTIAL = partly matched (never for funds) · PENDING = waiting · CANCELLED.
+
+        MATCHED = จับคู่ครบ · PARTIAL = จับคู่บางส่วน (กองทุนไม่มี) · PENDING = รอ · CANCELLED = ยกเลิก
       enum: [MATCHED, PARTIAL, PENDING, CANCELLED]
 
 TransactionProposalRow:
@@ -575,32 +1168,83 @@ TransactionProposalRow:
   properties:
     kind:
       type: string
+      description: |-
+        Row type: always `PROPOSAL` (an open offer).
+
+        ชนิดของแถว: เป็น `PROPOSAL` เสมอ (Offer ที่ยังไม่จอง)
       const: PROPOSAL
     id:
       type: string
-      description: proposalId.
+      description: |-
+        proposalId.
+
+        รหัส Offer (proposalId)
     at:
       type: string
       format: date-time
-      description: sentAt.
+      description: |-
+        sentAt.
+
+        เวลาที่ส่ง Offer (sentAt) ใช้เรียงร่วมกับแถวอื่น
     clientId:
       type: string
+      description: |-
+        Client the offer was sent to.
+
+        ลูกค้าที่ได้รับ Offer
     clientName:
       type: string
+      description: |-
+        Client display name joined in by the BFF from `/v1/clients`; falls back to the client id when the name is not found.
+
+        ชื่อลูกค้าที่ BFF join มาจาก `/v1/clients` ถ้าหาชื่อไม่เจอจะใช้รหัสลูกค้าแทน
     asset:
       $ref: "#/RecordAsset"
+      description: |-
+        Tab the row belongs to: MUTUAL_FUND for a fund, otherwise the product's desk.
+
+        แท็บของแถว: MUTUAL_FUND สำหรับกองทุน นอกนั้นเป็นโต๊ะของสินค้า
     productId:
       type: string
-      description: Opens the order book (booked desks) or the fund page.
+      description: |-
+        Opens the order book (booked desks) or the fund page.
+
+        ใช้เปิดหน้า order book (โต๊ะที่จองได้) หรือหน้ากองทุน
     symbol:
       type: string
+      description: |-
+        Fund code for a fund offer; the product name for a booked desk's product.
+
+        รหัสกองทุนสำหรับ Offer กองทุน · ชื่อสินค้าสำหรับสินค้าของโต๊ะที่จองได้
     name:
       type: string
+      description: |-
+        Full name; for funds taken from a trade in that fund until `/v1/funds` is wired, else the symbol stands in.
+
+        ชื่อเต็ม · กองทุนใช้ชื่อจากรายการซื้อขายของกองทุนนั้นไปก่อนจนกว่าจะต่อ `/v1/funds` ถ้าไม่มีใช้ symbol แทน
     channels:
       type: array
+      description: |-
+        Channels the offer went out on: APP · EMAIL · LINE.
+
+        ช่องทางที่ส่ง Offer: APP · EMAIL · LINE
       items:
         type: string
         enum: [APP, EMAIL, LINE]
+    productType:
+      type: [string, "null"]
+      description: |-
+        Booked desks only (null for a fund).
+
+        ประเภทสินค้า มีเฉพาะโต๊ะที่จองได้ (กองทุนเป็น null)
+    fill:
+      description: |-
+        Booked desks only (null for a fund).
+
+        ยอดเต็มเทียบเป้าของสินค้า มีเฉพาะโต๊ะที่จองได้ (กองทุนเป็น null)
+      oneOf:
+        - $ref: "#/BookFill"
+        - type: "null"
 
 TransactionTradeRow:
   description: A client trade row.
@@ -610,6 +1254,10 @@ TransactionTradeRow:
       properties:
         kind:
           type: string
+          description: |-
+            Row type: always `TRADE` (a client trade).
+
+            ชนิดของแถว: เป็น `TRADE` เสมอ (รายการซื้อขายของลูกค้า)
           const: TRADE
     - $ref: "#/TransactionView"
 
@@ -630,10 +1278,18 @@ TransactionViewPage:
   properties:
     data:
       type: array
+      description: |-
+        Rows on this page, newest first — trades, plus offers on the Mutual Fund tab.
+
+        แถวในหน้านี้ เรียงใหม่สุดก่อน — รายการซื้อขาย และ Offer ในแท็บกองทุน
       items:
         $ref: "#/TransactionRow"
     page:
       $ref: "../../common/schemas.yaml#/PageInfo"
+      description: |-
+        Page info; `total` = all matching rows (trades + offers), for page numbers.
+
+        ข้อมูลการแบ่งหน้า `total` = จำนวนแถวทั้งหมดที่ตรงตัวกรอง (รายการซื้อขาย + Offer) ใช้แสดงเลขหน้า
 
 # ── Server-Sent Events ───────────────────────────────────────────────────────
 
@@ -655,9 +1311,16 @@ PortalEvent:
   properties:
     id:
       type: string
-      description: Same as the SSE `id:` line — send back as `Last-Event-ID` on reconnect.
+      description: |-
+        Same as the SSE `id:` line — send back as `Last-Event-ID` on reconnect.
+
+        เหมือนบรรทัด `id:` ของ SSE — ส่งกลับเป็น `Last-Event-ID` ตอนต่อใหม่
     type:
       type: string
+      description: |-
+        What changed (see the table above for what each invalidates); `resync` = the BFF could not replay, refetch everything.
+
+        สิ่งที่เปลี่ยน (ดูตารางด้านบนว่าแต่ละชนิด invalidate อะไร) · `resync` = BFF ส่งย้อนไม่ได้ ให้โหลดทุกอย่างใหม่
       enum:
         [
           booking.created,
@@ -670,13 +1333,29 @@ PortalEvent:
         ]
     occurredAt:
       type: string
+      description: |-
+        When the change happened (UTC).
+
+        เวลาที่เกิดการเปลี่ยน (UTC)
       format: date-time
     productId:
       type: [string, "null"]
+      description: |-
+        Product (book) affected, for booking / order / requirement / book events; null otherwise.
+
+        สินค้า (book) ที่เกี่ยวข้อง สำหรับ event ของการจอง / คำสั่งซื้อ / เอกสาร / book นอกนั้นเป็น null
     clientId:
       type: [string, "null"]
+      description: |-
+        Client affected, when the event is about one (bookings, requests, trades); null otherwise.
+
+        ลูกค้าที่เกี่ยวข้อง ถ้า event เป็นของลูกค้าคนเดียว (การจอง, คำขอ, รายการซื้อขาย) นอกนั้นเป็น null
     asset:
       type: [string, "null"]
+      description: |-
+        For `transaction.status_changed` — which transactions tab to refetch (STOCK / TFEX / MUTUAL_FUND); null otherwise.
+
+        สำหรับ `transaction.status_changed` — แท็บรายการซื้อขายที่ต้องโหลดใหม่ (STOCK / TFEX / MUTUAL_FUND) นอกนั้นเป็น null
       enum: [STOCK, TFEX, MUTUAL_FUND, null]
 
 # ── Records (the "ทั้งหมด" tab and the desk tabs of booked products) ─────────
@@ -708,10 +1387,13 @@ BookingRecordRow:
       asset,
       productId,
       productName,
+      productType,
+      fill,
       couponPct,
       mode,
       amount,
       currency,
+      status,
       phase,
       bucket,
       orderId,
@@ -723,55 +1405,148 @@ BookingRecordRow:
   properties:
     kind:
       type: string
+      description: |-
+        Row type: always `BOOKING`.
+
+        ชนิดของแถว: เป็น `BOOKING` เสมอ
       const: BOOKING
     id:
       type: string
-      description: bookingId.
+      description: |-
+        bookingId.
+
+        รหัสการจอง (bookingId)
     at:
       type: string
       format: date-time
-      description: createdAt.
+      description: |-
+        createdAt.
+
+        เวลาที่จอง (createdAt) ใช้เรียงร่วมกับแถวอื่น
     clientId:
       type: string
+      description: |-
+        Client the booking is for.
+
+        ลูกค้าที่จองให้
     clientName:
       type: string
+      description: |-
+        Client display name joined in by the BFF from `/v1/clients`; falls back to the client id when the name is not found.
+
+        ชื่อลูกค้าที่ BFF join มาจาก `/v1/clients` ถ้าหาชื่อไม่เจอจะใช้รหัสลูกค้าแทน
     accountNo:
       type: string
+      description: |-
+        Trading account the booking is under.
+
+        เลขบัญชีซื้อขายที่ใช้จอง
     asset:
       $ref: "#/RecordAsset"
+      description: |-
+        The product's desk — the Order Management tab the row belongs to.
+
+        โต๊ะของสินค้า — แท็บใน Order Management ที่แถวนี้อยู่
     productId:
       type: string
+      description: |-
+        Product (book) booked; opens `/orders/{productId}`.
+
+        สินค้า (book) ที่จอง ใช้เปิดหน้า `/orders/{productId}`
     productName:
       type: string
+      description: |-
+        Product name shown in the row.
+
+        ชื่อสินค้าที่แสดงในแถว
     couponPct:
       type: [number, "null"]
+      description: |-
+        Coupon p.a. (%) of the product; null when none.
+
+        คูปองต่อปี (%) ของสินค้า null ถ้าไม่มี
     mode:
       type: string
+      description: |-
+        BASKET or QUOTA — how the product's bookings become orders.
+
+        BASKET หรือ QUOTA — วิธีที่การจองของสินค้ากลายเป็นคำสั่งซื้อ
       enum: [BASKET, QUOTA]
     amount:
       type: number
+      description: |-
+        Booked amount, in `currency`.
+
+        จำนวนเงินที่จอง เป็นสกุล `currency`
     currency:
       type: string
-    phase:
+      description: |-
+        The book's currency (ISO 4217).
+
+        สกุลเงินของ book (ISO 4217)
+    status:
       type: string
-      description: |
-        Derived by the BFF (`bookingPhase`): PENDING — basket not sent / order SENT;
-        PROCESSING — order PROCESSING; COMPLETED; CANCELLED — booking cancelled or order REJECTED.
-      enum: [PENDING, PROCESSING, COMPLETED, CANCELLED]
+      enum: [BOOKED, CANCELLED]
+      description: |-
+        The booking's own status (a REJECTED order leaves it BOOKED; its amount is not struck through).
+
+        สถานะของการจองเอง (BOOKED / CANCELLED) ถ้าคำสั่งซื้อถูก REJECTED การจองยังเป็น BOOKED และยอดไม่ถูกขีดฆ่า
+    productType:
+      type: string
+      description: |-
+        Product type, shown under the name as "type · fill / target".
+
+        ประเภทสินค้า แสดงใต้ชื่อเป็น "ประเภท · ยอด/เป้า"
+    fill:
+      $ref: "#/BookFill"
+      description: |-
+        How full the product is (the "fill / target" under the name).
+
+        สินค้าเต็มแค่ไหน ("ยอด/เป้า" ใต้ชื่อสินค้า)
+    phase:
+      $ref: "#/BookingPhase"
+      description: |-
+        Where the booking stands, in the desk chips' words (derived by the BFF from booking and order status).
+
+        สถานะของการจองตามคำของชิปในแท็บโต๊ะ (BFF คำนวณจากสถานะการจองและคำสั่งซื้อ)
     bucket:
       $ref: "#/StatusBucket"
+      description: |-
+        The shared status word for the "ทั้งหมด" chips (PENDING / PROCESSING → PROCESSING, COMPLETED → DONE, CANCELLED → CANCELLED).
+
+        สถานะกลางสำหรับชิปแท็บ "ทั้งหมด" (PENDING / PROCESSING → PROCESSING, COMPLETED → DONE, CANCELLED → CANCELLED)
     orderId:
       type: [string, "null"]
+      description: |-
+        Order carrying the booking; null until there is one (BASKET before the basket is sent).
+
+        คำสั่งซื้อที่ถือการจองนี้ null จนกว่าจะมี (BASKET ก่อน basket ถูกส่ง)
     orderStatus:
       type: [string, "null"]
+      description: |-
+        That order's status (SENT / PROCESSING / COMPLETED / REJECTED); null when no order yet.
+
+        สถานะของคำสั่งซื้อนั้น (SENT / PROCESSING / COMPLETED / REJECTED) null ถ้ายังไม่มีคำสั่งซื้อ
       enum: [SENT, PROCESSING, COMPLETED, REJECTED, null]
     backendRef:
       type: [string, "null"]
+      description: |-
+        The order's reference in the order system (searchable with `q`); null when no order yet.
+
+        เลขอ้างอิงคำสั่งซื้อในระบบคำสั่งซื้อ (ค้นด้วย `q` ได้) null ถ้ายังไม่มีคำสั่งซื้อ
     placedVia:
       type: string
+      description: |-
+        IC = booked in the portal; APP = booked by the client in the app.
+
+        IC = จองใน Portal · APP = ลูกค้าจองเองในแอป
       enum: [IC, APP]
     cancellable:
       type: boolean
+      description: |-
+        Whether the IC can still cancel it (BASKET: basket not sent; QUOTA: order still SENT).
+
+        IC ยังยกเลิกได้ไหม (BASKET: basket ยังไม่ถูกส่ง · QUOTA: คำสั่งซื้อยัง SENT)
 
 OrderRecordRow:
   description: One row of Order Management — a trade, a booking or an open offer.
@@ -792,10 +1567,18 @@ OrderRecordPage:
   properties:
     data:
       type: array
+      description: |-
+        Rows on this page (trades, bookings, open offers), in the requested `sort`.
+
+        แถวในหน้านี้ (รายการซื้อขาย, การจอง, Offer ที่ยังไม่จอง) เรียงตาม `sort` ที่ขอ
       items:
         $ref: "#/OrderRecordRow"
     page:
       $ref: "../../common/schemas.yaml#/PageInfo"
+      description: |-
+        Page info; `total` = all matching rows across sources, for page numbers.
+
+        ข้อมูลการแบ่งหน้า `total` = จำนวนแถวทั้งหมดที่ตรงตัวกรองจากทุกแหล่ง ใช้แสดงเลขหน้า
 
 # ── Notification bell ────────────────────────────────────────────────────────
 
@@ -803,42 +1586,114 @@ OrderActivityView:
   type: object
   description: Upstream `OrderActivity` + names (one row in the bell).
   required:
-    [id, type, occurredAt, productId, productName, clientId, clientName, requirementKeys, order]
+    [
+      id,
+      type,
+      occurredAt,
+      productId,
+      productName,
+      clientId,
+      clientName,
+      requirementKeys,
+      order,
+      amount,
+      currency,
+    ]
   properties:
     id:
       type: string
+      description: |-
+        Activity id.
+
+        รหัสกิจกรรม
     type:
       type: string
+      description: |-
+        REQUIREMENT_COMPLETED = a client finished requested documents · ORDER_SETTLED = an order came back COMPLETED / REJECTED · BASKET_FULL = a basket reached its target.
+
+        REQUIREMENT_COMPLETED = ลูกค้ากรอกเอกสารที่ขอครบ · ORDER_SETTLED = คำสั่งซื้อจบ (COMPLETED / REJECTED) · BASKET_FULL = basket ครบเป้า
       enum: [REQUIREMENT_COMPLETED, ORDER_SETTLED, BASKET_FULL]
     occurredAt:
       type: string
+      description: |-
+        When it happened (UTC).
+
+        เวลาที่เกิด (UTC)
       format: date-time
     productId:
       type: string
+      description: |-
+        Product (book) it happened on; the bell row opens it.
+
+        สินค้า (book) ที่เกิดเหตุการณ์ แถวในกระดิ่งเปิดไปที่ book นี้
     productName:
       type: string
+      description: |-
+        Product name joined in by the BFF; the product id when not found.
+
+        ชื่อสินค้าที่ BFF join มา ถ้าหาไม่เจอใช้รหัสสินค้าแทน
     clientId:
       type: [string, "null"]
+      description: |-
+        Client who completed documents (REQUIREMENT_COMPLETED only); null on the other types.
+
+        ลูกค้าที่กรอกเอกสาร (เฉพาะ REQUIREMENT_COMPLETED) ชนิดอื่นเป็น null
     clientName:
       type: [string, "null"]
+      description: |-
+        That client's name (joined in by the BFF); null when `clientId` is null.
+
+        ชื่อลูกค้าคนนั้น (BFF join มา) null เมื่อ `clientId` เป็น null
     requirementKeys:
       type: array
+      description: |-
+        REQUIREMENT_COMPLETED — the documents the client completed; empty on the other types.
+
+        เฉพาะ REQUIREMENT_COMPLETED — เอกสารที่ลูกค้ากรอกครบ ชนิดอื่นเป็น array ว่าง
       items:
         type: string
         enum: [KYC, WEALTH, ACKNOWLEDGE, RISK_PROFILE]
     order:
+      description: |-
+        ORDER_SETTLED — the order and how it ended; null on the other types.
+
+        เฉพาะ ORDER_SETTLED — คำสั่งซื้อและผลที่จบ ชนิดอื่นเป็น null
       oneOf:
         - type: object
           required: [orderId, status, backendRef]
           properties:
             orderId:
               type: string
+              description: |-
+                Id of the settled order.
+
+                รหัสคำสั่งซื้อที่จบ
             status:
               type: string
+              description: |-
+                How it ended — COMPLETED or REJECTED (SENT / PROCESSING are allowed by the schema).
+
+                ผลที่จบ — COMPLETED หรือ REJECTED (schema อนุญาต SENT / PROCESSING ด้วย)
               enum: [SENT, PROCESSING, COMPLETED, REJECTED]
             backendRef:
               type: [string, "null"]
+              description: |-
+                The order's reference in the order system, shown in the bell row; may be null.
+
+                เลขอ้างอิงคำสั่งซื้อในระบบคำสั่งซื้อ แสดงในแถวกระดิ่ง อาจเป็น null
         - type: "null"
+    amount:
+      type: [number, "null"]
+      description: |-
+        BASKET_FULL — the round that filled the basket, in `currency`. Null on the other types.
+
+        เฉพาะ BASKET_FULL — ยอดรอบที่ทำให้ basket เต็ม เป็นสกุล `currency` ชนิดอื่นเป็น null
+    currency:
+      type: [string, "null"]
+      description: |-
+        BASKET_FULL only. Null on the other types.
+
+        เฉพาะ BASKET_FULL — สกุลเงินของ `amount` ชนิดอื่นเป็น null
 
 OrderActivityViewList:
   type: object
@@ -846,5 +1701,9 @@ OrderActivityViewList:
   properties:
     data:
       type: array
+      description: |-
+        The bell's order rows for the last 30 days, newest first.
+
+        แถวของ Orders ในกระดิ่ง ย้อนหลัง 30 วัน เรียงใหม่สุดก่อน
       items:
         $ref: "#/OrderActivityView"

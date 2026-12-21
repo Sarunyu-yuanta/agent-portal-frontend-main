@@ -10,6 +10,7 @@ import { itemBadge } from "@/features/calendar/components/source-badge";
 import { isDue, zoneForDays, type ZonedNotification } from "@/lib/notification-zones";
 import { useT } from "@/i18n/I18nProvider";
 import type { Note } from "@/types/note";
+import { useMonthFeed } from "@/features/calendar/hooks/use-month-feed";
 
 /**
  * The header bell's reminder rows and click targets — every client's reminders,
@@ -32,6 +33,7 @@ export function useNotificationFeed(notes: Note[], clients: { id: string; name: 
   // the memo useless, and only the day is what either source is measured
   // against. Same trick the Reminders tab uses.
   const todayKey = todayDateKey();
+  const { data: monthFeed } = useMonthFeed(new Date(todayKey));
 
   return useMemo(() => {
     const today = new Date(todayKey);
@@ -39,7 +41,7 @@ export function useNotificationFeed(notes: Note[], clients: { id: string; name: 
     // `ClientRemindersTab` builds, just unfiltered, because the bell is the one
     // surface that isn't already standing on a client's own page. What it does
     // still drop is anything naming nobody at all; see `concernsSomeone`.
-    const dayMap = groupDayItems(notes, today, t);
+    const dayMap = groupDayItems(notes, monthFeed, t);
     const rows: ZonedNotification[] = [];
     // `onItemClick` only gets back the `NotificationItem` it was handed, and
     // that shape has no room for the `DayItem`/day a reminder actually is —
@@ -105,5 +107,5 @@ export function useNotificationFeed(notes: Note[], clients: { id: string; name: 
       notificationRows: rows,
       notificationTargets: targets,
     };
-  }, [notes, clients, todayKey, t]);
+  }, [notes, monthFeed, clients, todayKey, t]);
 }

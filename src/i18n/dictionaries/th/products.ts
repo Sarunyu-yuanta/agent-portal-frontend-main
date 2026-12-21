@@ -63,6 +63,20 @@ const products = {
     ratingAndRisk: (rating: string, risk: string) => `${rating} / ความเสี่ยง ${risk}`,
     active: "เปิดขาย",
     inactive: "ยังไม่เปิดขาย",
+    /** The bond's status tag before its sale opens. */
+    opensIn: (days: number) => `อีก ${days} วัน`,
+    opensSoon: "เร็ว ๆ นี้",
+    secured: "มีประกัน",
+    unsecured: "ไม่มีประกัน",
+    riskLevel: (level: number) => `ระดับ ${level}`,
+    /** Time left to maturity. */
+    remaining: (years: number, months: number, days: number) =>
+      [years && `${years} ปี`, months && `${months} เดือน`, days && `${days} วัน`]
+        .filter(Boolean)
+        .join(" ") || "0 วัน",
+    /** A secondary-market bond trades any day. */
+    anytime: "ตลอดเวลา",
+    minSubscription: (min: string, step: string) => `${min} บาท | ทวีคูณครั้งละ ${step} บาท`,
     columns: {
       bond: "หุ้นกู้",
       company: "บริษัท",
@@ -196,6 +210,8 @@ const products = {
     sentRef: (ref: string) => `ส่งแล้ว (${ref})`,
     notSentYet: "ยังไม่ส่งคำสั่งซื้อ",
     tenorMonths: (months: number | string) => `${months} เดือน`,
+    /** How often the coupon is paid (term sheet). */
+    couponEveryMonths: (months: number) => `ทุก ${months} เดือน`,
   },
 
   fcn: {
@@ -217,6 +233,8 @@ const products = {
     summary: (count: number, em: (s: string) => ReactNode, zipName: string) =>
       rich(`${count} ไฟล์ · จะถูกรวมใน `, em(zipName)),
     downloading: (zipName: string, count: number) => `กำลังดาวน์โหลด ${zipName}\n(${count} ไฟล์)`,
+    /** http mode: the product's file list could not be read. */
+    unavailable: "โหลดรายการเอกสารไม่สำเร็จ ลองเปิดใหม่อีกครั้ง",
     docs: {
       presentation: "เอกสารนำเสนอ FCN",
       termSheet: "Term Sheet",

@@ -205,26 +205,6 @@ const orders = {
     copied: "Copied",
     client: "Client",
   },
-  clientPage: {
-    noBookingsInDesk: "This category has no bookings",
-    backToOrders: "Back to Order Management",
-    subtitle: (clientId: string, accountNo: string, desk: string) =>
-      `${clientId} · Account ${accountNo} · ${desk}`,
-    clientTotal: "Client total",
-    products: "Products",
-    productCount: (n: number) => `${n} ${plural(n, { one: "item", other: "items" })}`,
-    emptyTitle: "No bookings in this category yet",
-    emptyBody: (name: string, desk: string) =>
-      `${name} has no ${desk} bookings yet — book from a product page in the Product Catalog.`,
-    col: {
-      product: "Product",
-      booked: "Booked",
-      deal: "Deal status",
-      payment: "Payment",
-      updated: "Last updated",
-    },
-    openDealAria: (product: string) => `View deal ${product}`,
-  },
   terms: {
     title: "Product details",
     underlying: "Underlying",

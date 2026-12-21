@@ -53,7 +53,11 @@ Draft ──► In Review ──► Agreed (v1.0) ──► Implemented ──�
 - `0.x`: ช่วง Draft/In Review เปลี่ยนได้อิสระ
 - `1.0.0`: Agreed
 - minor: เพิ่ม field หรือ endpoint (non-breaking)
+- patch: แก้เฉพาะคำอธิบาย/ตัวอย่าง ไม่เปลี่ยนรูปร่าง
 - major: breaking ต้องมี path ใหม่ `/v2/...` หรือมีช่วงที่ให้ทั้งสองแบบอยู่ร่วมกัน
+
+**เพิ่ม field:** ทุก field, parameter และ response header ต้องมี `description` ภาษาอังกฤษ + ภาษาไทย ตาม [conventions §2](conventions.md#2-json)
+`npm run api:lint` จะ fail ถ้าไม่มี (`scripts/check-api-descriptions.mjs` บอก `ไฟล์:บรรทัด` ที่ยังขาด)
 
 ## RACI
 

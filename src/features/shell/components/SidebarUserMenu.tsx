@@ -9,6 +9,8 @@ import { Sheet, SheetContent, SheetOverlay } from "@/components/ui/sheet";
 import { pageZoom } from "@/lib/page-zoom";
 import { useT } from "@/i18n/I18nProvider";
 import { ROUTES } from "@/lib/routes";
+import { signOut } from "@/features/auth/api/auth.api";
+import { reportError } from "@/lib/report-error";
 
 /**
  * Floor for the panel width, for when the rail is too narrow to derive a usable
@@ -137,9 +139,10 @@ export function SidebarUserMenu({
 
   function handleLogout() {
     setPlacement(null);
-    // `replace`, not `push`: there is no session to tear down yet (see
-    // `src/app/login/page.tsx`), so leaving no dashboard entry behind to go
-    // Back into is the closest this gets to actually signing out.
+    // `replace`, not `push`: no dashboard entry is left behind to go Back
+    // into. Leaving does not wait on the request — sign-out is idempotent on
+    // the BFF, and a failed one is reported rather than trapping the IC here.
+    signOut().catch((error: unknown) => reportError("sign-out", error));
     router.replace(ROUTES.login);
   }
 

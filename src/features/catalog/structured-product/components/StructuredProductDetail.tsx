@@ -129,8 +129,18 @@ export function DetailTable({ rows }: { rows: DetailRow[] }) {
 /**
  * The product's terms as the Detail tab lists them — exported so Order
  * Management's "ดูรายละเอียดสินค้า" modal shows the same rows, not a copy.
+ *
+ * `minTicket` is the book's own minimum (Orders: the BFF in http mode, the
+ * store in mock mode); given, it is what the minimum row says — written the
+ * way the catalogue writes it — so the page and the booking form cannot
+ * disagree. Without it (booking off, or the book still loading) the
+ * catalogue's figure stands.
  */
-export function structuredProductRows(product: StructuredProduct, t: Dictionary): DetailRow[] {
+export function structuredProductRows(
+  product: StructuredProduct,
+  t: Dictionary,
+  minTicket?: number,
+): DetailRow[] {
   const labels = t.products.structured.detail;
   return [
     { label: labels.coupon, value: product.coupon },
@@ -140,7 +150,13 @@ export function structuredProductRows(product: StructuredProduct, t: Dictionary)
     { label: labels.productName, value: product.productName, link: true },
     { label: labels.productType, value: product.productType },
     { label: labels.currency, value: product.currency },
-    { label: labels.minInvestment, value: product.minInvestment },
+    {
+      label: labels.minInvestment,
+      value:
+        minTicket === undefined
+          ? product.minInvestment
+          : `${minTicket.toLocaleString("en-US")} ${product.currency}`,
+    },
     {
       label: labels.moreInfo,
       value: "",
@@ -192,7 +208,11 @@ export function StructuredProductDetail({
     }
   }, [product.id]);
 
-  const detailRows = structuredProductRows(product, t);
+  const detailRows = structuredProductRows(
+    product,
+    t,
+    ORDER_BOOKING_ENABLED ? book?.minTicket : undefined,
+  );
 
   return (
     <div

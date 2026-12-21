@@ -58,6 +58,7 @@ import { bookingModeFor, type BookableProduct } from "@/features/orders/lib/book
 import { useOrderBook, useRosterReadiness } from "@/features/orders/hooks/use-order-books";
 import {
   bookingPhase,
+  otherIcsLine,
   bookingPhaseSteps,
   isBookingOpen,
   ownBookings,
@@ -235,18 +236,10 @@ export function ProductOrderSection({
    * above it, and is dropped while searching: a search is for a client, and
    * none of these can be one the IC is looking for.
    */
-  const others = useMemo(() => {
-    if (!book || search.trim()) return null;
-    const inPhase = book.allBookings.filter(
-      (b) => b.createdBy !== currentIc.name && (!phase || bookingPhase(b, book) === phase),
-    );
-    if (inPhase.length === 0) return null;
-    // Cancelled amounts only count on the cancelled chip — anywhere else they
-    // are not part of what fills the deal.
-    const counted =
-      phase === "cancelled" ? inPhase : inPhase.filter((b) => b.status !== "cancelled");
-    return { count: inPhase.length, amount: counted.reduce((sum, b) => sum + b.amount, 0) };
-  }, [book, phase, search, currentIc.name]);
+  const others = useMemo(
+    () => (!book || search.trim() ? null : otherIcsLine(book, currentIc.name, phase)),
+    [book, phase, search, currentIc.name],
+  );
 
   // Each state says what it is: this used to `return null` for all three,
   // leaving a blank tab under the tab bar.
@@ -274,7 +267,7 @@ export function ProductOrderSection({
   );
   // The whole deal's live bookings, sent or not — a product is booked once, so
   // there is no "round being filled" to narrow the notional to.
-  const notional = book.bookings.reduce((sum, b) => sum + b.amount, 0);
+  const notional = book.dealBookedAmount;
   const notionalIc = book.bookings
     .filter((b) => b.createdBy === currentIc.name)
     .reduce((sum, b) => sum + b.amount, 0);

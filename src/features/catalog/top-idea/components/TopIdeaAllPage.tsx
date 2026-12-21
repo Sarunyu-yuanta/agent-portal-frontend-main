@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { Button } from "@sarunyu/system-one";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { TopIdeaCard } from "./TopIdeaCard";
-import { type TopIdeaSector } from "@/features/catalog/top-idea/lib/top-idea-data";
 import { useTopIdeas } from "@/features/catalog/hooks/use-catalog";
 import { TopIdeaAllPageSkeleton } from "@/features/catalog/components/ProductDetailSkeletons";
 import { CatalogSectionEmpty } from "@/features/catalog/components/ProductCatalogEmpty";
@@ -15,10 +14,11 @@ export function TopIdeaAllPage({
   onSelect,
 }: {
   onBack: () => void;
-  onSelect: (sector: TopIdeaSector) => void;
+  /** Gets the idea's id (the route segment). */
+  onSelect: (ideaId: string) => void;
 }) {
   const t = useT();
-  const { data: topIdeas, isLoading } = useTopIdeas();
+  const { data: topIdeas, isLoading } = useTopIdeas("all");
 
   useEffect(() => {
     const main = document.querySelector("main");
@@ -56,10 +56,10 @@ export function TopIdeaAllPage({
         <div className="grid w-full max-w-[1280px] grid-cols-2 gap-4 px-4 md:px-8 lg:grid-cols-3 lg:px-20">
           {topIdeas.map((item, i) => (
             <TopIdeaCard
-              key={`${item.sector}-${i}`}
-              sector={item.sector}
+              key={`${item.id}-${i}`}
+              idea={item}
               fullWidth
-              onClick={() => onSelect(item.sector)}
+              onClick={() => onSelect(item.id)}
             />
           ))}
         </div>

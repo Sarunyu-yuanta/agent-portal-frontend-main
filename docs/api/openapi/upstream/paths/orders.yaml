@@ -15,14 +15,21 @@ orderBooks:
       and the hard-coded Thai minimum ticket.
     parameters:
       - $ref: "../../common/parameters.yaml#/XRequestId"
-      - name: desk
+      - description: |-
+          Desk whose books to list: GLOBAL_STRUCTURED, THAI_STRUCTURED (BASKET) · FIXED_INCOME, GLOBAL_BOND (QUOTA).
+
+          โต๊ะที่ต้องการรายการ book: GLOBAL_STRUCTURED, THAI_STRUCTURED (แบบ BASKET) · FIXED_INCOME, GLOBAL_BOND (แบบ QUOTA)
+        name: desk
         in: query
         required: true
         schema:
           $ref: "../components/orders.yaml#/Desk"
       - name: status
         in: query
-        description: Default — OPEN only. `ALL` also returns books closed in the last 30 days.
+        description: |-
+          Default — OPEN only. `ALL` also returns books closed in the last 30 days.
+
+          ค่าเริ่มต้น — เฉพาะ OPEN · `ALL` รวม book ที่ปิดภายใน 30 วันที่ผ่านมาด้วย
         schema:
           type: string
           enum: [OPEN, ALL]
@@ -48,6 +55,7 @@ orderBooks:
                   myBooked: { amount: "4500000.00", currency: THB }
                   otherIcsBooked: { amount: "500000.00", currency: THB }
                   quotaUsed: { amount: "5000000.00", currency: THB }
+                  confirmed: { amount: "2000000.00", currency: THB }
                   status: OPEN
                   closedReason: null
                   version: 12
@@ -64,10 +72,14 @@ orderBook:
     tags: [Orders]
     operationId: getOrderBook
     summary: One book with the IC's bookings and the orders that carried them
-    description: Replaces `useOrderBook(productId)`. Bookings of other ICs are NOT returned — only `book.otherIcsBooked`.
+    description: Replaces `useOrderBook(productId)`. Bookings of other ICs are NOT returned — only `book.otherIcsBooked` and the counted `otherIcs`.
     parameters:
       - $ref: "../../common/parameters.yaml#/XRequestId"
-      - name: productId
+      - description: |-
+          Product id of the book to read.
+
+          รหัสสินค้าของ book ที่ต้องการ
+        name: productId
         in: path
         required: true
         schema:
@@ -210,6 +222,11 @@ orderBook:
                   settledAt: "2026-12-05T08:30:00Z"
                   rejectReason: null
                   version: 3
+              otherIcs:
+                - bookingStatus: BOOKED
+                  orderStatus: COMPLETED
+                  count: 1
+                  amount: { amount: "25000.00", currency: USD }
       "401":
         $ref: "../../common/responses.yaml#/Unauthorized"
       "404":
@@ -227,25 +244,44 @@ bookings:
       - $ref: "../../common/parameters.yaml#/XRequestId"
       - $ref: "../../common/parameters.yaml#/Limit"
       - $ref: "../../common/parameters.yaml#/Cursor"
-      - name: clientId
+      - description: |-
+          Only this client's bookings (client profile → Orders). Omit for the IC's whole book.
+
+          เฉพาะการจองของลูกค้าคนนี้ (หน้าลูกค้า → Orders) ไม่ส่ง = ทั้ง book ของ IC
+        name: clientId
         in: query
         schema:
           type: string
-      - name: productId
+      - description: |-
+          Only bookings on this product.
+
+          เฉพาะการจองของสินค้านี้
+        name: productId
         in: query
         schema:
           type: string
-      - name: status
+      - description: |-
+          Only bookings in this status: BOOKED (live) or CANCELLED.
+
+          เฉพาะการจองสถานะนี้: BOOKED (ยังมีผล) หรือ CANCELLED (ยกเลิกแล้ว)
+        name: status
         in: query
         schema:
           $ref: "../components/orders.yaml#/BookingStatus"
-      - name: desk
+      - description: |-
+          Only bookings on this desk's products (Order Management desk tabs).
+
+          เฉพาะการจองของสินค้าในโต๊ะนี้ (แท็บโต๊ะใน Order Management)
+        name: desk
         in: query
         schema:
           $ref: "../components/orders.yaml#/Desk"
       - name: q
         in: query
-        description: Client id or name, product name, or the order's backendRef.
+        description: |-
+          Client id or name, product name, or the order's backendRef.
+
+          ค้นด้วยรหัสหรือชื่อลูกค้า ชื่อสินค้า หรือ backendRef ของคำสั่งซื้อ (อย่างน้อย 2 ตัวอักษร)
         schema:
           type: string
           minLength: 2
@@ -357,7 +393,10 @@ bookings:
         description: Booked.
         headers:
           Location:
-            description: /v1/bookings/{bookingId}
+            description: |-
+              /v1/bookings/{bookingId}
+
+              URL ของการจองที่สร้าง รูปแบบ `/v1/bookings/{bookingId}`
             schema:
               type: string
         content:
@@ -455,7 +494,11 @@ bookingCancellation:
     parameters:
       - $ref: "../../common/parameters.yaml#/XRequestId"
       - $ref: "../../common/parameters.yaml#/IdempotencyKey"
-      - name: bookingId
+      - description: |-
+          Id of the booking to cancel.
+
+          รหัสการจองที่จะยกเลิก
+        name: bookingId
         in: path
         required: true
         schema:
@@ -553,12 +596,20 @@ orderReadiness:
       **Push** (`requirement.completed`) + **On page open**.
     parameters:
       - $ref: "../../common/parameters.yaml#/XRequestId"
-      - name: productId
+      - description: |-
+          Product to evaluate the four checks against (RISK_PROFILE depends on the product).
+
+          สินค้าที่ใช้ตรวจ 4 ข้อ (RISK_PROFILE ขึ้นกับสินค้า)
+        name: productId
         in: query
         required: true
         schema:
           type: string
-      - name: clientId
+      - description: |-
+          Only this client. Omit for every client in the IC's book.
+
+          เฉพาะลูกค้าคนนี้ ไม่ส่ง = ลูกค้าทุกคนใน book ของ IC
+        name: clientId
         in: query
         schema:
           type: string
@@ -693,11 +744,19 @@ requirementRequests:
     description: Replaces `seedRequirementRequests`.
     parameters:
       - $ref: "../../common/parameters.yaml#/XRequestId"
-      - name: productId
+      - description: |-
+          Only requests sent for this product (order book page).
+
+          เฉพาะคำขอที่ส่งสำหรับสินค้านี้ (หน้า order book)
+        name: productId
         in: query
         schema:
           type: string
-      - name: clientId
+      - description: |-
+          Only requests sent to this client.
+
+          เฉพาะคำขอที่ส่งให้ลูกค้าคนนี้
+        name: clientId
         in: query
         schema:
           type: string
@@ -853,21 +912,35 @@ proposals:
       - $ref: "../../common/parameters.yaml#/XRequestId"
       - name: asset
         in: query
-        description: Only offers on products of this asset (offered-only assets — MUTUAL_FUND today).
+        description: |-
+          Only offers on products of this asset (offered-only assets — MUTUAL_FUND today).
+
+          เฉพาะ Offer ของสินค้าประเภทนี้ (สินทรัพย์ที่เสนอได้อย่างเดียว ตอนนี้คือ MUTUAL_FUND สำหรับแท็บกองทุน)
         schema:
           type: string
           enum: [MUTUAL_FUND]
-      - name: productId
+      - description: |-
+          Only offers on this product.
+
+          เฉพาะ Offer ของสินค้านี้
+        name: productId
         in: query
         schema:
           type: string
-      - name: clientId
+      - description: |-
+          Only offers sent to this client.
+
+          เฉพาะ Offer ที่ส่งให้ลูกค้าคนนี้
+        name: clientId
         in: query
         schema:
           type: string
       - name: desk
         in: query
-        description: Only offers on this desk's products.
+        description: |-
+          Only offers on this desk's products.
+
+          เฉพาะ Offer ของสินค้าในโต๊ะนี้
         schema:
           $ref: "../components/orders.yaml#/Desk"
     responses:
@@ -955,7 +1028,11 @@ transactions:
       volume — Q-OR-13.
     parameters:
       - $ref: "../../common/parameters.yaml#/XRequestId"
-      - name: limit
+      - description: |-
+          Page size — the screen offers 10, 25, 50 or 100 rows per page.
+
+          จำนวนแถวต่อหน้า — หน้าจอเลือกได้ 10, 25, 50 หรือ 100
+        name: limit
         in: query
         schema:
           type: integer
@@ -964,28 +1041,50 @@ transactions:
       - $ref: "../../common/parameters.yaml#/Offset"
       - name: asset
         in: query
-        description: Omit for every asset (the "All" tab).
+        description: |-
+          Omit for every asset (the "All" tab). STOCK = stock · TFEX = futures / options · MUTUAL_FUND = mutual funds.
+
+          ไม่ส่ง = ทุกสินทรัพย์ (แท็บ "ทั้งหมด") · STOCK = หุ้น · TFEX = สัญญาซื้อขายล่วงหน้า · MUTUAL_FUND = กองทุน
         schema:
           $ref: "../components/orders.yaml#/TransactionAsset"
-      - name: clientId
+      - description: |-
+          Only this client's trades (client page → Orders).
+
+          เฉพาะรายการของลูกค้าคนนี้ (หน้าลูกค้า → Orders)
+        name: clientId
         in: query
         schema:
           type: string
-      - name: status
+      - description: |-
+          Only trades in this status: MATCHED · PARTIAL · PENDING · CANCELLED.
+
+          เฉพาะรายการสถานะนี้: MATCHED (จับคู่ครบ) · PARTIAL (บางส่วน) · PENDING (รอ) · CANCELLED (ยกเลิก)
+        name: status
         in: query
         schema:
           $ref: "../components/orders.yaml#/TransactionStatus"
-      - name: side
+      - description: |-
+          Only trades on this side: BUY · SELL · SWITCH (funds only).
+
+          เฉพาะรายการฝั่งนี้: BUY (ซื้อ) · SELL (ขาย) · SWITCH (สับเปลี่ยน เฉพาะกองทุน)
+        name: side
         in: query
         schema:
           $ref: "../components/orders.yaml#/TransactionSide"
-      - name: channel
+      - description: |-
+          Only trades made on this platform (exact name, e.g. `Streaming`). Enum or free text — Q-OR-14.
+
+          เฉพาะรายการที่ทำผ่านแพลตฟอร์มนี้ (ชื่อตรงตัว เช่น `Streaming`) เป็น enum หรือข้อความอิสระดู Q-OR-14
+        name: channel
         in: query
         schema:
           type: string
       - name: q
         in: query
-        description: Symbol, product name, client id or client name (case-insensitive contains).
+        description: |-
+          Symbol, product name, client id or client name (case-insensitive contains).
+
+          ค้นจาก symbol ชื่อสินค้า รหัสลูกค้า หรือชื่อลูกค้า (ไม่สนตัวพิมพ์ใหญ่เล็ก แบบมีคำนี้อยู่) อย่างน้อย 2 ตัวอักษร
         schema:
           type: string
           minLength: 2
@@ -1033,11 +1132,18 @@ orderActivities:
       - $ref: "../../common/parameters.yaml#/XRequestId"
       - name: since
         in: query
-        description: Only activity after this time (the bell asks for the last 30 days).
+        description: |-
+          Only activity after this time (the bell asks for the last 30 days). How far back the backend keeps activity — Q-OR-21.
+
+          เฉพาะกิจกรรมหลังเวลานี้ (กระดิ่งขอย้อนหลัง 30 วัน) ระยะเก็บย้อนหลังดู Q-OR-21
         schema:
           type: string
           format: date-time
-      - name: limit
+      - description: |-
+          Maximum number of activities to return (1–200, default 100).
+
+          จำนวนกิจกรรมสูงสุดที่ส่งกลับ (1–200 ค่าเริ่มต้น 100)
+        name: limit
         in: query
         schema:
           type: integer
@@ -1053,6 +1159,14 @@ orderActivities:
               $ref: "../components/orders.yaml#/OrderActivityList"
             example:
               data:
+                - id: act-9014
+                  type: BASKET_FULL
+                  occurredAt: "2026-12-14T07:05:00Z"
+                  productId: sp-amd-mu-avgo
+                  clientId: null
+                  requirementKeys: []
+                  order: null
+                  amount: { amount: "100000.00", currency: USD }
                 - id: act-9013
                   type: ORDER_SETTLED
                   occurredAt: "2026-12-14T06:40:00Z"
@@ -1060,6 +1174,7 @@ orderActivities:
                   clientId: null
                   requirementKeys: []
                   order: { orderId: ord-2201, status: COMPLETED, backendRef: BO-88213 }
+                  amount: null
                 - id: act-9012
                   type: REQUIREMENT_COMPLETED
                   occurredAt: "2026-12-14T05:10:00Z"
@@ -1067,6 +1182,7 @@ orderActivities:
                   clientId: "110002"
                   requirementKeys: [WEALTH, RISK_PROFILE]
                   order: null
+                  amount: null
       "400":
         $ref: "../../common/responses.yaml#/BadRequest"
       "401":
@@ -1082,7 +1198,11 @@ fxRates:
     description: Replaces the constant `USD_THB = 36.5`. Freshness **Daily** (or per FX cut-off — Q-OR-04).
     parameters:
       - $ref: "../../common/parameters.yaml#/XRequestId"
-      - name: pair
+      - description: |-
+          Currency pair, e.g. `USDTHB` (THB per 1 USD) — the only pair the portal asks for.
+
+          คู่สกุลเงิน เช่น `USDTHB` (บาทต่อ 1 ดอลลาร์) ซึ่งเป็นคู่เดียวที่ Portal ใช้
+        name: pair
         in: query
         required: true
         schema:

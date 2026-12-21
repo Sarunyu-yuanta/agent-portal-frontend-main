@@ -116,7 +116,7 @@ function bookStatus(
  * never describe a booking that was edited out from under it.
  */
 function buildLogs(
-  product: BookableProduct,
+  product: Pick<BookFacts, "id" | "currency">,
   bookings: Booking[],
   submissions: OrderSubmission[],
   requests: RequirementRequest[],
@@ -214,6 +214,41 @@ function buildLogs(
 }
 
 /**
+ * What a book takes from its product: names, desk, currency and the two
+ * amounts the product is the authority on. Everything else on a book is
+ * counted from its bookings.
+ *
+ * Its own type so a book can be assembled from something other than the
+ * catalogue — the BFF's `OrderBookCard` carries the same facts (see
+ * `features/orders/api/order-book.api.ts`).
+ */
+export type BookFacts = {
+  id: string;
+  name: string;
+  type: string;
+  desk: OrderBook["desk"];
+  mode: BookingMode;
+  logos: string[];
+  currency: string;
+  targetAmount: number;
+  minTicket: number;
+};
+
+export function bookFactsOf(product: BookableProduct): BookFacts {
+  return {
+    id: product.id,
+    name: product.underlying,
+    type: product.productName,
+    desk: deskLabelFor(product),
+    mode: bookingModeFor(product),
+    logos: product.logos,
+    currency: product.currency,
+    targetAmount: orderTargetFor(product),
+    minTicket: minTicketFor(product),
+  };
+}
+
+/**
  * One product's book.
  *
  * `bookings`, `submissions` and `requests` are the whole app's lists filtered
@@ -228,7 +263,18 @@ export function assembleOrderBook(
   requests: RequirementRequest[],
   t: Dictionary,
 ): OrderBook {
-  const target = orderTargetFor(product);
+  return assembleBook(bookFactsOf(product), bookings, submissions, requests, t);
+}
+
+/** {@link assembleOrderBook} from the facts alone. */
+export function assembleBook(
+  facts: BookFacts,
+  bookings: Booking[],
+  submissions: OrderSubmission[],
+  requests: RequirementRequest[],
+  t: Dictionary,
+): OrderBook {
+  const target = facts.targetAmount;
   const live = bookings.filter((b) => b.status === "booked");
   const sentIds = new Set(submissions.flatMap((s) => s.bookingIds));
   const open = live.filter((b) => !sentIds.has(b.id));
@@ -247,26 +293,27 @@ export function assembleOrderBook(
   const quotaUsed = sum(live.filter((b) => !rejectedIds.has(b.id)));
 
   return {
-    productId: product.id,
-    productName: product.underlying,
-    productType: product.productName,
-    desk: deskLabelFor(product),
-    mode: bookingModeFor(product),
-    logos: product.logos,
-    currency: product.currency,
+    productId: facts.id,
+    productName: facts.name,
+    productType: facts.type,
+    desk: facts.desk,
+    mode: facts.mode,
+    logos: facts.logos,
+    currency: facts.currency,
     targetAmount: target,
     quotaUsed,
     quotaRemaining: Math.max(0, target - quotaUsed),
-    minTicket: minTicketFor(product),
+    minTicket: facts.minTicket,
     bookings: live,
     openBookings: open,
     allBookings: bookings,
     bookedAmount: sum(open),
+    dealBookedAmount: sum(live),
     confirmedAmount: sum(live.filter((b) => completedIds.has(b.id))),
     status: bookStatus(open, sum(open), target, ordered[0]),
     pendingOrders: ordered.filter((s) => s.status === "processing"),
     submissions: ordered,
-    logs: buildLogs(product, bookings, submissions, requests, t),
+    logs: buildLogs(facts, bookings, submissions, requests, t),
   };
 }
 
@@ -519,6 +566,36 @@ export function ownBookings(
   );
 }
 
+/**
+ * Every other IC's bookings at one phase, as one nameless line: how many and
+ * how much, never whose. `null` when there are none.
+ *
+ * Cancelled amounts only count on the cancelled chip — anywhere else they are
+ * not part of what fills the deal. Served by the BFF the bookings themselves
+ * are not on the book, only their counts ({@link OrderBook.otherIcs}).
+ */
+export function otherIcsLine(
+  book: OrderBook,
+  icName: string,
+  phase: BookingPhase | null,
+): { count: number; amount: number } | null {
+  if (book.otherIcs) {
+    const groups = book.otherIcs.filter((g) => !phase || g.phase === phase);
+    const count = groups.reduce((total, g) => total + g.count, 0);
+    if (count === 0) return null;
+    const amount = groups
+      .filter((g) => phase === "cancelled" || !g.cancelled)
+      .reduce((total, g) => total + g.amount, 0);
+    return { count, amount };
+  }
+  const inPhase = book.allBookings.filter(
+    (b) => b.createdBy !== icName && (!phase || bookingPhase(b, book) === phase),
+  );
+  if (inPhase.length === 0) return null;
+  const counted = phase === "cancelled" ? inPhase : inPhase.filter((b) => b.status !== "cancelled");
+  return { count: inPhase.length, amount: sum(counted) };
+}
+
 export type BookAvailability = "open" | "closed";
 
 export function bookAvailability(book: OrderBook): BookAvailability {
@@ -617,7 +694,9 @@ export function headlineRound(book: OrderBook): {
 
   if (book.openBookings.length === 0 && latest) {
     const rows = book.allBookings.filter((b) => latest.bookingIds.includes(b.id));
-    const amount = sum(rows);
+    // The order's own total where it carries one: served by the BFF, a book
+    // lists only this IC's bookings, and the round is every IC's.
+    const amount = latest.amount ?? sum(rows);
     return {
       bookings: rows,
       amount,

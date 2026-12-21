@@ -5,12 +5,7 @@ import Image from "next/image";
 import { Button, Chip } from "@sarunyu/system-one";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { StructuredProductCard } from "./StructuredProductCard";
-import {
-  ALL_STRUCTURED_PRODUCTS_COUNT,
-  ALL_STRUCTURED_PRODUCTS_UPDATED_AT,
-  ALL_STRUCTURED_PRODUCTS_UPDATED_AT_TABLET,
-  type StructuredProduct,
-} from "@/features/catalog/structured-product/lib/structured-product-data";
+import type { StructuredProduct } from "@/features/catalog/structured-product/lib/structured-product-data";
 import { useStructuredProducts } from "@/features/catalog/hooks/use-catalog";
 import { StructuredProductAllPageSkeleton } from "@/features/catalog/components/ProductDetailSkeletons";
 import { CatalogSectionEmpty } from "@/features/catalog/components/ProductCatalogEmpty";
@@ -30,7 +25,8 @@ export function StructuredProductAllPage({
 }) {
   const t = useT();
   const labels = t.products.structured.all;
-  const { data: allProducts, isLoading } = useStructuredProducts();
+  const { data: listing, isLoading } = useStructuredProducts();
+  const allProducts = listing.products;
   const [couponFilter, setCouponFilter] = useState<CouponFilter>("all");
 
   useEffect(() => {
@@ -117,15 +113,15 @@ export function StructuredProductAllPage({
             {/* The feed's total unfiltered; what the chip left once one is picked. */}
             <span>
               {t.products.common.itemCount(
-                couponFilter === "all" ? ALL_STRUCTURED_PRODUCTS_COUNT : filteredProducts.length,
+                couponFilter === "all" ? listing.total : filteredProducts.length,
               )}
             </span>
             <span className="ml-2 shrink-0 text-right">
               <span className="lg:hidden">
-                {t.products.common.updatedAt(ALL_STRUCTURED_PRODUCTS_UPDATED_AT_TABLET)}
+                {t.products.common.updatedAt(listing.updatedAt.short)}
               </span>
               <span className="hidden lg:inline">
-                {t.products.common.updatedAt(ALL_STRUCTURED_PRODUCTS_UPDATED_AT)}
+                {t.products.common.updatedAt(listing.updatedAt.long)}
               </span>
             </span>
           </div>

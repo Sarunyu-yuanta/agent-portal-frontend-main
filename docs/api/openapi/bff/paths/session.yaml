@@ -30,7 +30,10 @@ session:
         description: Signed in.
         headers:
           Set-Cookie:
-            description: The HttpOnly session cookie.
+            description: |-
+              The HttpOnly session cookie.
+
+              cookie `ic_session` แบบ HttpOnly; Secure; SameSite=Lax ที่ผูกกับ session ฝั่ง BFF (browser ไม่เห็น token)
             schema:
               type: string
         content:

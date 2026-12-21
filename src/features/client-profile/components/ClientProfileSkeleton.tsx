@@ -125,7 +125,7 @@ export function DetailCardsSkeleton() {
 }
 
 /** The Overview tab body — left/right columns, same ratio as the real page. */
-function OverviewBodySkeleton() {
+export function OverviewBodySkeleton() {
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
       <div className="flex min-w-0 flex-[3] flex-col gap-6">

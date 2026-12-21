@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button, SearchInput, useIsMobile } from "@sarunyu/system-one";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { MutualFundListCardMobile } from "./MutualFundCard";
@@ -16,11 +16,11 @@ import {
   fundHasHighlightTag,
   fundHasViewTag,
   MOBILE_FUND_GROUPS,
-  TOP_PERFORMERS_LIST_UPDATED_AT,
-  getMobileGroupGridFunds,
   type MobileFundGroupId,
   type MobilePerformancePeriod,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
+import { useFundGroupGrid } from "@/features/catalog/hooks/use-catalog";
+import { useHasLoaded } from "@/lib/api/resource";
 import { useT } from "@/i18n/I18nProvider";
 
 function MobileCategoryTabs({
@@ -54,7 +54,7 @@ function MobileCategoryTabs({
   );
 }
 
-function MobileHero({ groupId }: { groupId: MobileFundGroupId }) {
+function MobileHero({ groupId, asOf }: { groupId: MobileFundGroupId; asOf: string }) {
   const t = useT();
   const group = MOBILE_FUND_GROUPS.find((g) => g.id === groupId) ?? MOBILE_FUND_GROUPS[0];
   const title = group.id === "all" ? t.fund.list.allFunds : t.fund.groups[group.id];
@@ -67,7 +67,7 @@ function MobileHero({ groupId }: { groupId: MobileFundGroupId }) {
           {t.fund.topPerformers.heroSubtitle}
         </p>
         <p className="text-micro leading-[18px] font-normal text-neutral-500">
-          {t.fund.list.asOf(TOP_PERFORMERS_LIST_UPDATED_AT)}
+          {t.fund.list.asOf(asOf)}
         </p>
       </div>
       <MutualFundGroupHeroGraphic groupId={groupId} />
@@ -77,12 +77,9 @@ function MobileHero({ groupId }: { groupId: MobileFundGroupId }) {
 
 /** Figma 39839:522570 — mobile "Mutual fund top performers" page. */
 export function MutualFundTopPerformersMobile({
-  isLoading = false,
   onBack,
   onFundSelect,
 }: {
-  /** While the page's fund universe loads (first load), the category tabs and everything below are skeleton; the back header stays live. */
-  isLoading?: boolean;
   onBack: () => void;
   onFundSelect?: (fundId: string) => void;
 }) {
@@ -95,7 +92,13 @@ export function MutualFundTopPerformersMobile({
   const [query, setQuery] = useState("");
   const isPhone = useIsMobile();
 
-  const funds = useMemo(() => getMobileGroupGridFunds(groupId, false, 16), [groupId]);
+  // First load: the category tabs and everything below are skeleton; the back
+  // header stays live. After that only the list below the tabs waits.
+  const {
+    data: { funds, asOf },
+    isLoading,
+  } = useFundGroupGrid(groupId);
+  const hasLoaded = useHasLoaded(isLoading);
   const bothOrNeitherTag = viewActive === highlightActive;
   const showViewTag = bothOrNeitherTag || viewActive;
   const showHighlightTag = bothOrNeitherTag || highlightActive;
@@ -119,7 +122,7 @@ export function MutualFundTopPerformersMobile({
         </h1>
       </div>
 
-      {isLoading ? (
+      {!hasLoaded ? (
         <TabsSkeleton count={MOBILE_FUND_GROUPS.length} className="px-4" />
       ) : (
         <MobileCategoryTabs activeId={groupId} onSelect={setGroupId} />
@@ -129,7 +132,7 @@ export function MutualFundTopPerformersMobile({
       ) : (
         <>
           <div className="relative w-full overflow-hidden">
-            <MobileHero groupId={groupId} />
+            <MobileHero groupId={groupId} asOf={asOf} />
             <div className="relative z-20 h-3 w-full bg-gradient-to-r from-[#00a1e9] to-[#004eba]" />
           </div>
 

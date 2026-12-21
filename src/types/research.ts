@@ -22,6 +22,13 @@ export type HouseViewStrategy = {
   period: "weekly" | "monthly";
   /** Display label of the period, already localized by the source. */
   periodLabel: string;
+  /**
+   * The card's one-paragraph reason. http mode only — mock mode reads it from
+   * `STRATEGY_DETAIL` (the cards fall back to it).
+   */
+  rationale?: string;
+  /** The edition's PDF ("Download PDF" on its group). http mode only — mock mode serves a sample file. */
+  pdf?: { href: string; fileName: string };
 };
 
 export type Analyst = { id: string; name: string; title: string; photo: string };

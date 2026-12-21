@@ -14,10 +14,8 @@ import {
   trendingGroupHref,
   type TrendingSort,
 } from "@/features/catalog/product-trending/lib/product-trending-data";
-import type { InvestmentSolutionId } from "@/features/catalog/robo-advisory/lib/investment-solution-data";
 import type { StructuredProduct } from "@/features/catalog/structured-product/lib/structured-product-data";
 import type { ThaiStructuredProduct } from "@/features/catalog/structured-product/lib/thai-structured-data";
-import type { TopIdeaSector } from "@/features/catalog/top-idea/lib/top-idea-data";
 import { advisoryDetailHref } from "@/features/catalog/lib/product-catalog-routes";
 import type { CatalogNavigation } from "@/features/catalog/components/ProductCatalogTab";
 import { useLocalizedRouter } from "@/i18n/navigation";
@@ -48,9 +46,8 @@ export function useCatalogDetailState({
     useState<GlobalBondIssuerId | null>(null);
   const [showAllGlobalBonds, setShowAllGlobalBonds] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<StructuredProduct | null>(null);
-  const [selectedTopIdea, setSelectedTopIdea] = useState<TopIdeaSector | null>(null);
-  const [selectedInvestmentSolution, setSelectedInvestmentSolution] =
-    useState<InvestmentSolutionId | null>(null);
+  const [selectedTopIdea, setSelectedTopIdea] = useState<string | null>(null);
+  const [selectedInvestmentSolution, setSelectedInvestmentSolution] = useState<string | null>(null);
   const [showAllTopIdeas, setShowAllTopIdeas] = useState(false);
   const [showAllStructuredProducts, setShowAllStructuredProducts] = useState(false);
   const [selectedThaiProduct, setSelectedThaiProduct] = useState<ThaiStructuredProduct | null>(

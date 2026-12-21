@@ -21,15 +21,30 @@ StrategySummary:
   properties:
     id:
       type: string
+      description: |-
+        Id of the strategy (article), e.g. `s1`; opens `/insights/{id}`.
+
+        รหัสกลยุทธ์ (บทความ) เช่น `s1` ใช้เปิด `/insights/{id}`
       example: s1
     name:
       type: string
+      description: |-
+        Strategy title shown on the card.
+
+        ชื่อกลยุทธ์ที่แสดงบนการ์ด
       example: "AI Capex Cycle: Semiconductor Equipment และ Memory Upcycle ยังไม่จบ — Supply Tight ลากยาวถึงปี 2028"
     category:
       $ref: "#/StrategyCategory"
+      description: |-
+        House View category chip: HOT_ISSUE (Hot issue), BUY_LIST (Buy list), ASSET_PERFORMANCE, MARKET_CALENDAR (Market calendar), ASSET_CLASS_OUTLOOK, MARKET_OUTLOOK. The portal translates the label.
+
+        หมวดของ House View (chip): HOT_ISSUE (Hot issue), BUY_LIST (Buy list), ASSET_PERFORMANCE, MARKET_CALENDAR (Market calendar), ASSET_CLASS_OUTLOOK, MARKET_OUTLOOK หน้าจอแปลชื่อเอง
     rationale:
       type: string
-      description: Short reason shown on the card (plain text). Today hard-coded in the portal.
+      description: |-
+        Short reason shown on the card (plain text). Today hard-coded in the portal.
+
+        เหตุผลสั้น ๆ ที่แสดงบนการ์ด (ข้อความล้วน) ตอนนี้ hard-code ใน Portal
 
 HouseViewEdition:
   type: object
@@ -40,18 +55,41 @@ HouseViewEdition:
   properties:
     id:
       type: string
+      description: |-
+        Id of the edition, e.g. `hv-2026-07`.
+
+        รหัสฉบับ เช่น `hv-2026-07`
       example: hv-2026-07
     period:
       $ref: "#/EditionPeriod"
+      description: |-
+        Edition cadence: WEEKLY or MONTHLY.
+
+        รอบของฉบับ: WEEKLY (รายสัปดาห์) หรือ MONTHLY (รายเดือน)
     periodStart:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        First day the edition covers; the portal formats the Thai range label ("22–26 มิถุนายน 2569") from it and `periodEnd`.
+
+        วันแรกที่ฉบับครอบคลุม หน้าจอใช้คู่กับ `periodEnd` จัดรูปเป็นช่วงวันที่ภาษาไทย ("22–26 มิถุนายน 2569") เอง
     periodEnd:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Last day the edition covers.
+
+        วันสุดท้ายที่ฉบับครอบคลุม
     pdf:
-      description: The full edition PDF ("Download PDF" on the group header).
+      description: |-
+        The full edition PDF ("Download PDF" on the group header).
+
+        ไฟล์ PDF ทั้งฉบับ (ปุ่ม "Download PDF" ที่หัวกลุ่ม)
       $ref: "../../common/schemas.yaml#/DocumentRef"
     strategies:
       type: array
+      description: |-
+        The edition's strategy cards.
+
+        การ์ดกลยุทธ์ในฉบับนี้
       items:
         $ref: "#/StrategySummary"
 
@@ -61,7 +99,10 @@ HouseViewEditionList:
   properties:
     data:
       type: array
-      description: Newest edition first.
+      description: |-
+        Newest edition first.
+
+        ฉบับ House View เรียงฉบับล่าสุดก่อน
       items:
         $ref: "#/HouseViewEdition"
 
@@ -71,12 +112,23 @@ StrategySection:
   properties:
     heading:
       type: string
+      description: |-
+        Section heading.
+
+        หัวข้อของส่วนเนื้อหา
     content:
       type: string
-      description: Plain text; line breaks are kept. No HTML, no Markdown.
+      description: |-
+        Plain text; line breaks are kept. No HTML, no Markdown.
+
+        ข้อความล้วน เก็บการขึ้นบรรทัดใหม่ ไม่ใช่ HTML หรือ Markdown
     imageUrl:
       type: [string, "null"]
-      format: uri
+      description: |-
+        Image shown with the section; null when it has none.
+
+        รูปที่แสดงกับส่วนนี้ เป็น null ถ้าไม่มีรูป
+      format: uri-reference
 
 StrategyDetail:
   type: object
@@ -100,36 +152,76 @@ StrategyDetail:
   properties:
     id:
       type: string
+      description: |-
+        Id of the strategy (article).
+
+        รหัสกลยุทธ์ (บทความ)
       example: s1
     name:
       type: string
+      description: |-
+        Article title.
+
+        ชื่อบทความ
     category:
       $ref: "#/StrategyCategory"
+      description: |-
+        House View category chip: HOT_ISSUE (Hot issue), BUY_LIST (Buy list), ASSET_PERFORMANCE, MARKET_CALENDAR (Market calendar), ASSET_CLASS_OUTLOOK, MARKET_OUTLOOK. The portal translates the label.
+
+        หมวดของ House View (chip): HOT_ISSUE (Hot issue), BUY_LIST (Buy list), ASSET_PERFORMANCE, MARKET_CALENDAR (Market calendar), ASSET_CLASS_OUTLOOK, MARKET_OUTLOOK หน้าจอแปลชื่อเอง
     editionId:
       type: string
-      description: The edition it belongs to — "other analyses in the same period".
+      description: |-
+        The edition it belongs to — "other analyses in the same period".
+
+        ฉบับที่บทความนี้อยู่ ใช้ทำส่วน "บทวิเคราะห์อื่นในช่วงเดียวกัน"
       example: hv-2026-07
     period:
       $ref: "#/EditionPeriod"
+      description: |-
+        Edition cadence: WEEKLY or MONTHLY.
+
+        รอบของฉบับ: WEEKLY (รายสัปดาห์) หรือ MONTHLY (รายเดือน)
     publishedDate:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Date the article was published.
+
+        วันที่เผยแพร่บทความ
     subtitle:
       type: string
+      description: |-
+        Sub-heading under the title.
+
+        หัวข้อรองใต้ชื่อบทความ
     aiSummary:
       type: string
-      description: The "AI Summary" box. Plain text, written ahead of time (not generated on request).
+      description: |-
+        The "AI Summary" box. Plain text, written ahead of time (not generated on request).
+
+        กล่อง "AI Summary" ข้อความล้วนที่เขียนไว้ล่วงหน้า (ไม่ได้สร้างตอนเปิด) ใครเขียนและต้องมีคำเตือน AI ไหมยังเป็นคำถามเปิด Q-IN-03
     sections:
       type: array
+      description: |-
+        Body of the article, in order (heading + plain text + optional image).
+
+        เนื้อหาบทความตามลำดับ (หัวข้อ + ข้อความล้วน + รูปถ้ามี)
       items:
         $ref: "#/StrategySection"
     analystIds:
       type: array
-      description: Analysts who wrote it ("Analysed by"). Today the portal shows the first 3 analysts of the directory.
+      description: |-
+        Analysts who wrote it ("Analysed by"). Today the portal shows the first 3 analysts of the directory.
+
+        นักวิเคราะห์ที่เขียนบทความ ("วิเคราะห์โดย") ตอนนี้หน้าจอแสดง 3 คนแรกของรายชื่อเสมอ (Q-IN-08)
       items:
         type: string
     relatedProducts:
       type: array
-      description: Products the article recommends, in display order. Funds go here as `type = FUND`.
+      description: |-
+        Products the article recommends, in display order. Funds go here as `type = FUND`.
+
+        สินค้าที่บทความแนะนำ เรียงตามลำดับที่แสดง กองทุนใช้ `type = FUND` ใครกำหนดรายการยังเป็นคำถามเปิด Q-IN-06
       items:
         $ref: "./catalog.yaml#/ProductRef"
 
@@ -141,10 +233,17 @@ ResearchCategory:
   properties:
     id:
       type: string
+      description: |-
+        Id of the Research category, e.g. `stock-report` (list still to be agreed, Q-IN-07).
+
+        รหัสหมวด Research เช่น `stock-report` (รายการยังรอตกลง Q-IN-07)
       example: stock-report
     name:
       type: string
-      description: Shown as-is (the names are brand names, not translated).
+      description: |-
+        Shown as-is (the names are brand names, not translated).
+
+        แสดงตามที่ส่งมา (เป็นชื่อแบรนด์ ไม่ต้องแปล)
       example: บทวิเคราะห์หุ้นรายตัว
 
 ResearchCategoryList:
@@ -153,6 +252,10 @@ ResearchCategoryList:
   properties:
     data:
       type: array
+      description: |-
+        Research categories for the filter.
+
+        หมวด Research สำหรับตัวกรอง
       items:
         $ref: "#/ResearchCategory"
 
@@ -162,22 +265,48 @@ ResearchReport:
   properties:
     id:
       type: string
+      description: |-
+        Id of the report.
+
+        รหัสรายงาน
       example: r24
     publishedDate:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Date the report was published.
+
+        วันที่เผยแพร่รายงาน
     categoryId:
       type: string
+      description: |-
+        Id of the report's Research category.
+
+        รหัสหมวด Research ของรายงาน
     categoryName:
       type: string
+      description: |-
+        Name of that category, shown as-is.
+
+        ชื่อหมวดนั้น แสดงตามที่ส่งมา
     title:
       type: string
+      description: |-
+        Report title.
+
+        ชื่อรายงาน
     symbols:
       type: array
-      description: Tickers the report covers — the stock page's Research tab filters on it. Empty for market-wide reports.
+      description: |-
+        Tickers the report covers — the stock page's Research tab filters on it. Empty for market-wide reports.
+
+        หุ้นที่รายงานพูดถึง แท็บ Research ในหน้าหุ้นกรองด้วยค่านี้ เป็น `[]` สำหรับรายงานภาพรวมตลาด
       items:
         type: string
     pdf:
-      description: The report PDF (opened in a new tab).
+      description: |-
+        The report PDF (opened in a new tab).
+
+        ไฟล์ PDF ของรายงาน (เปิดในแท็บใหม่)
       $ref: "../../common/schemas.yaml#/DocumentRef"
 
 ResearchReportPage:
@@ -186,11 +315,18 @@ ResearchReportPage:
   properties:
     data:
       type: array
-      description: Newest first.
+      description: |-
+        Newest first.
+
+        รายงาน ใหม่สุดก่อน
       items:
         $ref: "#/ResearchReport"
     page:
       $ref: "../../common/schemas.yaml#/PageInfo"
+      description: |-
+        Cursor paging info; `nextCursor` is null on the last page.
+
+        ข้อมูลการแบ่งหน้าแบบ cursor โดย `nextCursor` เป็น null ในหน้าสุดท้าย
 
 Analyst:
   type: object
@@ -198,15 +334,30 @@ Analyst:
   properties:
     id:
       type: string
+      description: |-
+        Id of the analyst (what `analystIds` refers to).
+
+        รหัสนักวิเคราะห์ (ค่าที่ `analystIds` อ้างถึง)
       example: a01
     name:
       type: string
+      description: |-
+        Analyst's name.
+
+        ชื่อนักวิเคราะห์
     title:
       type: string
-      description: Job title.
+      description: |-
+        Job title.
+
+        ตำแหน่งงาน
     photoUrl:
       type: [string, "null"]
-      format: uri
+      description: |-
+        Profile photo; null when there is none.
+
+        รูปโปรไฟล์ เป็น null ถ้าไม่มีรูป
+      format: uri-reference
 
 AnalystList:
   type: object
@@ -214,6 +365,10 @@ AnalystList:
   properties:
     data:
       type: array
+      description: |-
+        The analyst directory (Analyst Contact, "Analysed by").
+
+        รายชื่อนักวิเคราะห์ (Analyst Contact, "วิเคราะห์โดย")
       items:
         $ref: "#/Analyst"
 
@@ -225,9 +380,17 @@ FundRef:
   properties:
     fundId:
       type: string
+      description: |-
+        Catalog id of the fund (used for the link), e.g. `mf-ugisfx-n`.
+
+        รหัสกองทุนใน Product Catalog (ใช้ทำลิงก์) เช่น `mf-ugisfx-n`
       example: mf-ugisfx-n
     symbol:
       type: string
+      description: |-
+        Fund symbol shown on the tag, e.g. `UGISFX-N`.
+
+        ชื่อย่อกองทุนที่แสดงบน tag เช่น `UGISFX-N`
       example: UGISFX-N
 
 FundInsight:
@@ -237,17 +400,36 @@ FundInsight:
   properties:
     id:
       type: string
+      description: |-
+        Id of the fund-insight card.
+
+        รหัสการ์ด Insights กองทุน
       example: ins-1
     strategyId:
       type: string
+      description: |-
+        House View article the card opens (`/insights/{strategyId}`).
+
+        บทความ House View ที่การ์ดเปิด (`/insights/{strategyId}`)
       example: s26
     title:
       type: string
+      description: |-
+        Card title.
+
+        ชื่อการ์ด
     publishedDate:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Date the insight was published.
+
+        วันที่เผยแพร่
     recommendedFunds:
       type: array
-      description: Shown as symbol tags. Today the mock holds symbols only.
+      description: |-
+        Shown as symbol tags. Today the mock holds symbols only.
+
+        กองทุนที่แนะนำ แสดงเป็น tag symbol ตอนนี้ mock มีแค่ symbol
       items:
         $ref: "#/FundRef"
 
@@ -257,8 +439,15 @@ FundInsightPage:
   properties:
     data:
       type: array
-      description: Newest first.
+      description: |-
+        Newest first.
+
+        Insights กองทุน ใหม่สุดก่อน
       items:
         $ref: "#/FundInsight"
     page:
       $ref: "../../common/schemas.yaml#/PageInfo"
+      description: |-
+        Paging info for the numbered MF insights page (offset paging): `total` is always set and `nextCursor` is null.
+
+        ข้อมูลการแบ่งหน้าของหน้า Insights กองทุนที่มีเลขหน้า (แบ่งด้วย offset) ส่ง `total` เสมอ และ `nextCursor` เป็น null

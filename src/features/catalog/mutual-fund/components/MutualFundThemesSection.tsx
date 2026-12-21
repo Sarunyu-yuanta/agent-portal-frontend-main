@@ -60,6 +60,8 @@ export function ThemeHeroGraphic({
   themeId: MutualFundThemeId;
   scale?: number;
 }) {
+  // A theme the portal has no art for shows the glow alone.
+  const heroArt = (MF_ASSETS.themeHero as Partial<Record<string, string>>)[themeId];
   return (
     <>
       <div
@@ -78,14 +80,8 @@ export function ThemeHeroGraphic({
         style={{ bottom: 8 * scale, right: 24 * scale, width: 100 * scale, height: 100 * scale }}
         aria-hidden
       >
-        {MF_ASSETS.themeHero[themeId] && (
-          <Image
-            src={MF_ASSETS.themeHero[themeId]}
-            alt=""
-            fill
-            className="object-contain"
-            sizes={`${100 * scale}px`}
-          />
+        {heroArt && (
+          <Image src={heroArt} alt="" fill className="object-contain" sizes={`${100 * scale}px`} />
         )}
       </div>
     </>
@@ -129,10 +125,10 @@ function ThemeCard({
         <ThemeIcon icon={theme.icon} />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-base leading-[28px] font-bold text-white">
-            {getThemeHeroTitle(theme.id)}
+            {theme.heroTitle ?? getThemeHeroTitle(theme.id)}
           </span>
           <span className="truncate text-xs leading-[20px] font-normal text-white">
-            {getThemeDescription(theme.id)}
+            {theme.description ?? getThemeDescription(theme.id)}
           </span>
         </div>
       </div>

@@ -3,29 +3,24 @@
 import { useLocalizedRouter } from "@/i18n/navigation";
 import { Tag, Button } from "@sarunyu/system-one";
 import { SparkleIcon, ArrowLeftIcon, FilePdfIcon } from "@phosphor-icons/react";
-import {
-  CATEGORY_TAG_VARIANT,
-  getCategory,
-  getInsightDetail,
-} from "@/features/insights/lib/house-view-data";
+import { CATEGORY_TAG_VARIANT, getCategory } from "@/features/insights/lib/house-view-data";
 import { RelatedProductsCard } from "./RelatedProductsCard";
 import { PlaybookCardCompact } from "./PlaybookCardCompact";
 import { useSectionBack } from "@/features/shell/hooks/use-section-back";
-import { findMutualFundInsightByDetailId } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import { InsightDetailSkeleton } from "./InsightDetailSkeleton";
 import { useT } from "@/i18n/I18nProvider";
 import { NotFoundState } from "@/components/ui/empty-state";
-import {
-  useAnalysts,
-  useInsightStrategies,
-  useInsightStrategy,
-} from "@/features/insights/hooks/use-insights";
+import { useInsightArticle } from "@/features/insights/hooks/use-insights";
+import { useFundInsightStrategyIds } from "@/features/catalog/hooks/use-catalog";
 import { ROUTES } from "@/lib/routes";
 
 export function InsightDetail({ id }: { id: string }) {
-  const { data: strategy, isLoading } = useInsightStrategy(id);
-  const { data: allStrategies } = useInsightStrategies();
-  const { data: analysts } = useAnalysts();
+  // The article, its analysts, products and edition in one read — the
+  // fixtures in mock mode, `GET /insights/strategies/{id}` in http mode.
+  const { data: article, isLoading: articleLoading } = useInsightArticle(id);
+  // Which articles are fund insights (`GET /insights/fund-insights` in http mode).
+  const { data: fundInsightIds, isLoading: idsLoading } = useFundInsightStrategyIds();
+  const isLoading = articleLoading || idsLoading;
   // Called before the early return below — a missing strategy must not skip a hook.
   const goBack = useSectionBack();
   const router = useLocalizedRouter();
@@ -41,7 +36,7 @@ export function InsightDetail({ id }: { id: string }) {
     return <InsightDetailSkeleton />;
   }
 
-  if (!strategy) {
+  if (!article) {
     return (
       <NotFoundState
         message={d.notFound}
@@ -51,8 +46,8 @@ export function InsightDetail({ id }: { id: string }) {
     );
   }
 
+  const { strategy, detail, analysts, products } = article;
   const cat = getCategory(strategy);
-  const detail = getInsightDetail(strategy);
   // Mutual Fund's own insight catalog (Product Catalog → Mutual Fund →
   // "บทวิเคราะห์ทั้งหมด") tracks a subset of these House View strategies by
   // `detailId`. When the strategy being viewed is one of them, "บทวิเคราะห์
@@ -62,12 +57,9 @@ export function InsightDetail({ id }: { id: string }) {
   // any other way (e.g. from the Insights list, which is the "everything"
   // aggregate) keep seeing every other strategy from the same period, same
   // as before.
-  const isMutualFundInsight = findMutualFundInsightByDetailId(strategy.id) !== undefined;
-  const related = allStrategies.filter(
-    (s) =>
-      s.periodLabel === strategy.periodLabel &&
-      s.id !== strategy.id &&
-      (!isMutualFundInsight || findMutualFundInsightByDetailId(s.id) !== undefined),
+  const isMutualFundInsight = fundInsightIds.has(strategy.id);
+  const related = article.samePeriod.filter(
+    (s) => !isMutualFundInsight || fundInsightIds.has(s.id),
   );
 
   const pdfButton = (
@@ -204,7 +196,7 @@ export function InsightDetail({ id }: { id: string }) {
         {/* Related Products sits before "other analyses" on mobile/tablet; on desktop it's in the sticky sidebar */}
         <div className="mt-4 border-t border-border lg:hidden" />
         <div className="lg:hidden">
-          <RelatedProductsCard strategy={strategy} variant="plain" />
+          <RelatedProductsCard products={products} variant="plain" />
         </div>
 
         {related.length > 0 && (
@@ -227,7 +219,7 @@ export function InsightDetail({ id }: { id: string }) {
           {pdfButton}
           {aiSummary}
           <div className="mt-3 border-t border-border pt-6">
-            <RelatedProductsCard strategy={strategy} variant="plain" />
+            <RelatedProductsCard products={products} variant="plain" />
           </div>
           <div className="mt-3 border-t border-border pt-6">{analystsSection}</div>
         </div>

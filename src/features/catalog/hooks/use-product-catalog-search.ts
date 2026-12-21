@@ -2,19 +2,28 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { getIssuerIdForBondRow } from "@/features/catalog/global-bond/lib/global-bond-data";
+import type { ProductSearchItem } from "@/features/catalog/lib/product-search-index";
 import {
-  PRODUCT_SEARCH_INDEX,
-  matchesProductQuery,
-  type ProductSearchItem,
-} from "@/features/catalog/lib/product-search-index";
+  MIN_SEARCH_QUERY,
+  openProductRef,
+  productSearchEndpoint,
+} from "@/features/catalog/api/search.api";
+import { stockProductHref } from "@/features/catalog/stock/lib/stock-product-detail-data";
+import { useEndpoint } from "@/lib/api/endpoint";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { reportError } from "@/lib/report-error";
+import { useLocale } from "@/i18n/I18nProvider";
+import { useLocalizedRouter } from "@/i18n/navigation";
 import { addRecentSearch, getRecentSearches } from "@/features/catalog/lib/recent-product-searches";
-import { thaiBookableId } from "@/features/catalog/structured-product/lib/thai-structured-data";
 import type { CatalogNavigation } from "@/features/catalog/components/ProductCatalogTab";
 import { useOpenProducts } from "@/features/orders/hooks/use-order-books";
 import { pageZoom } from "@/lib/page-zoom";
 
 export const SEARCH_MODAL_PADDING = 12;
 const MAX_SEARCH_RESULTS = 20;
+/** http mode: how long typing must pause before the backend is asked (Tier "On type"). */
+const SEARCH_DEBOUNCE_MS = 250;
+const NO_HITS: ProductSearchItem[] = [];
 
 /**
  * The catalog's product search: the query and overlay state (each controlled by
@@ -55,25 +64,32 @@ export function useProductCatalogSearch({
   const [searchCategory, setSearchCategory] = useState<string | null>(null);
   const [recentSearches, setRecentSearches] = useState<string[]>(() => getRecentSearches());
 
+  // Mock mode filters the bundled index on every keystroke, as it always has;
+  // http mode asks the backend once typing pauses, and only with a term it
+  // can search (2+ characters) — shorter, it browses the chip instead.
+  const lang = useLocale();
+  const router = useLocalizedRouter();
+  const debouncedValue = useDebouncedValue(searchValue, SEARCH_DEBOUNCE_MS);
+  const isMock = productSearchEndpoint.isMock;
+  const typed = (isMock ? searchValue : debouncedValue).trim();
+  const searchArg = isMock || typed.length >= MIN_SEARCH_QUERY ? typed : "";
+  const { data: hits, isLoading: searchLoading } = useEndpoint(
+    productSearchEndpoint,
+    [searchArg, searchCategory],
+    { fallback: NO_HITS, enabled: searchOpen, keepPrevious: true },
+  );
+
   // A product whose order has gone out is no longer on offer, so search stops
-  // finding it too — the same rule the shelves follow.
-  const searchIndex = useOpenProducts(PRODUCT_SEARCH_INDEX, (item) =>
+  // finding it too — the same rule the shelves follow. (Backend hits are
+  // already only open products.)
+  const openHits = useOpenProducts(hits, (item) =>
     item.kind === "structured"
       ? item.product.id
       : item.kind === "thai-structured"
-        ? thaiBookableId(item.product.theme)
+        ? item.product.productId
         : item.key,
   );
-  const searchResults = useMemo(() => {
-    const byCategory = searchCategory
-      ? searchIndex.filter((item) => item.kind === searchCategory)
-      : searchIndex;
-    const query = searchValue.trim();
-    const byQuery = query
-      ? byCategory.filter((item) => matchesProductQuery(item, query))
-      : byCategory;
-    return byQuery.slice(0, MAX_SEARCH_RESULTS);
-  }, [searchIndex, searchValue, searchCategory]);
+  const searchResults = useMemo(() => openHits.slice(0, MAX_SEARCH_RESULTS), [openHits]);
 
   /**
    * Closing counts as "having searched" whenever text was actually typed —
@@ -169,6 +185,18 @@ export function useProductCatalogSearch({
         else nav.onAllGlobalBondsView();
         break;
       }
+      case "ref":
+        openProductRef(item.ref, item.category, lang, {
+          structured: nav.onProductSelect,
+          thaiStructured: nav.onThaiProductSelect,
+          fixedIncome: nav.onFixedIncomeBondSelect,
+          globalBondIssuer: nav.onGlobalBondIssuerSelect,
+          allGlobalBonds: nav.onAllGlobalBondsView,
+          fund: (fundId) =>
+            router.push(`/product-catalog/mutual-fund/${encodeURIComponent(fundId)}`),
+          stock: (symbol) => router.push(stockProductHref(symbol)),
+        }).catch((error) => reportError("[catalog] open search hit", error));
+        break;
     }
   }
 
@@ -182,6 +210,8 @@ export function useProductCatalogSearch({
     recentSearches,
     setRecentSearches,
     searchResults,
+    /** http mode: the first answer for the open overlay is still on its way. */
+    searchLoading,
     closeSearch,
     handleSearchSelect,
     mobileSearchWrapRef,

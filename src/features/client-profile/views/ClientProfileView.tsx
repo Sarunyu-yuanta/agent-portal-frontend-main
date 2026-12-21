@@ -11,6 +11,7 @@ import { useT } from "@/i18n/I18nProvider";
 import {
   ClientProfileSkeleton,
   DetailCardsSkeleton,
+  OverviewBodySkeleton,
 } from "@/features/client-profile/components/ClientProfileSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePrivacy } from "@/features/shell/store/privacy-context";
@@ -24,7 +25,7 @@ import { TierBadge } from "@/components/ui/tier-badge";
 import { ContactChips } from "@/features/calendar/components/HolderContact";
 import { LiabilitiesDetailModal } from "@/features/portfolio/components/LiabilitiesDetailModal";
 import {
-  clientDetailById,
+  clientKycExpiry,
   kycExpiryLabel,
   type HoldingsSortKey,
 } from "@/features/client-profile/lib/client-detail-data";
@@ -41,9 +42,9 @@ import type { Client } from "@/types/client";
 import type { SortDir } from "@/types/table";
 import type { LiabilitiesDetail } from "@/types/portfolio";
 import {
-  useClientAssetAccounts,
   useClientCallLogs,
-  useClientProfile,
+  useClientKyc,
+  useClientOverview,
   useClientsResource,
 } from "@/features/clients/hooks/use-clients";
 import { ROUTES, clientPath } from "@/lib/routes";
@@ -110,9 +111,9 @@ function ClientProfile({ id, client, clients }: { id: string; client: Client; cl
   const breadcrumb = usePageBreadcrumb(pathname, { clients, isPrivate });
 
   const maskedClientName = maskName(client.name, isPrivate);
-  // `undefined` for a client with no detail record yet — the Overview sections
-  // show their own empty states rather than borrowing another client's.
-  const detail = clientDetailById[client.id];
+  // Overview sections; a client with no detail record gets empty sections
+  // rather than borrowing another client's.
+  const overview = useClientOverview(client.id);
 
   // Page tab state — URL-owned, so returning to this profile (browser back or
   // the sidebar's Client 360 entry) comes back to the sub-tab left open.
@@ -128,9 +129,8 @@ function ClientProfile({ id, client, clients }: { id: string; client: Client; cl
   // Per-tab data: each tab that would be its own endpoint waits on its own
   // resource, so a slow one skeletons that tab's content, not the page.
   const { data: callLogs, isLoading: callLogsLoading } = useClientCallLogs(client.id);
-  const { data: profile, isLoading: profileLoading } = useClientProfile(client.id);
-  const { data: assetAccounts, isLoading: assetsLoading } = useClientAssetAccounts(client.id);
-  const kycLine = kycExpiryLabel(client.id, t, locale);
+  const { data: kyc, isLoading: kycLoading } = useClientKyc(client.id);
+  const kycLine = kycExpiryLabel(clientKycExpiry(client), t, locale);
   const [liabilitiesOpen, setLiabilitiesOpen] = useState(false);
   const [liabilitiesData, setLiabilitiesData] = useState<{
     amount: string;
@@ -336,29 +336,23 @@ function ClientProfile({ id, client, clients }: { id: string; client: Client; cl
       {/* ── Body content ── */}
       <FadeIn key={activeTab}>
         {activeTab === "kyc" ? (
-          profileLoading ? (
+          kycLoading ? (
             <div className="pt-8">
               <DetailCardsSkeleton />
             </div>
           ) : (
-            <KycTab client={client} profile={profile} />
+            <KycTab client={client} kyc={kyc} />
           )
         ) : activeTab === "assets" ? (
           <div className="pt-8">
-            {assetsLoading ? (
-              <DetailCardsSkeleton />
-            ) : (
-              <ClientAssetSidebarContent
-                clientId={client.id}
-                client={client}
-                assetAccounts={assetAccounts}
-                accordionCards
-                onLiabilitiesOpen={(amount, detail) => {
-                  setLiabilitiesData({ amount, detail });
-                  setLiabilitiesOpen(true);
-                }}
-              />
-            )}
+            <ClientAssetSidebarContent
+              clientId={client.id}
+              accordionCards
+              onLiabilitiesOpen={(amount, detail) => {
+                setLiabilitiesData({ amount, detail });
+                setLiabilitiesOpen(true);
+              }}
+            />
           </div>
         ) : activeTab === "orders" ? (
           <div className="w-full pt-8">
@@ -400,10 +394,15 @@ function ClientProfile({ id, client, clients }: { id: string; client: Client; cl
               </div>
             </Card>
           </div>
+        ) : overview.isLoading ? (
+          <OverviewBodySkeleton />
+        ) : overview.error || !overview.data ? (
+          <ErrorState onRetry={overview.retry} />
         ) : (
           <OverviewTab
             clientId={client.id}
-            detail={detail}
+            overview={overview.data}
+            onRetry={overview.retry}
             holdingsSortKey={holdingsSortKey}
             holdingsSortDir={holdingsSortDir}
             onSort={(key, dir) => {

@@ -13,10 +13,7 @@ import { StructuredProductCard } from "@/features/catalog/structured-product/com
 import { ThaiStructuredProductTable } from "@/features/catalog/structured-product/components/ThaiStructuredProductTable";
 import { MutualFundListCard } from "@/features/catalog/mutual-fund/components/MutualFundCard";
 import { BondLogo } from "@/features/catalog/fixed-income/components/fixed-income-shared";
-import {
-  BOND_LOGOS,
-  type FixedIncomeBond,
-} from "@/features/catalog/fixed-income/lib/fixed-income-data";
+import { type FixedIncomeBond } from "@/features/catalog/fixed-income/lib/fixed-income-data";
 import {
   getIssuerIdForBondRow,
   type GlobalBondRow,
@@ -32,13 +29,13 @@ import {
 } from "@/features/catalog/stock/lib/stock-product-detail-data";
 import type { ThaiStructuredProduct } from "@/features/catalog/structured-product/lib/thai-structured-data";
 import {
-  STRUCTURED_SHELF,
   TOP_PICK_COUNT,
   type StructuredProduct,
 } from "@/features/catalog/structured-product/lib/structured-product-data";
-import { useOpenProducts } from "@/features/orders/hooks/use-order-books";
+import { useStructuredShelf } from "@/features/catalog/hooks/use-catalog";
 import type { MutualFund } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import { useT } from "@/i18n/I18nProvider";
+import { thaiStructuredPath } from "@/lib/routes";
 
 const ASSETS = {
   yuantaMark: "/products/stock/detail/yuanta-logo-mark-white.svg",
@@ -490,13 +487,13 @@ function RelatedStructuredBody({ products }: { products: StructuredProduct[] }) 
 }
 
 function thaiStructuredHref(product: ThaiStructuredProduct) {
-  return `/product-catalog/thai-structured/${encodeURIComponent(product.theme)}`;
+  return thaiStructuredPath(product.productId);
 }
 
 function RelatedThaiStructuredBody({ products }: { products: ThaiStructuredProduct[] }) {
-  // The catalogue's own Top pick, closed products out — see `STRUCTURED_SHELF`.
+  // The catalogue's own Top pick, closed products out — see `useStructuredShelf`.
   const t = useT();
-  const topPicks = useOpenProducts(STRUCTURED_SHELF, (p) => p.id, TOP_PICK_COUNT);
+  const { data: topPicks } = useStructuredShelf(TOP_PICK_COUNT);
   return (
     <div className="flex w-full flex-col gap-6">
       <div className="flex w-full flex-col gap-4">
@@ -536,7 +533,7 @@ function RelatedFixedIncomeBody({ bonds }: { bonds: FixedIncomeBond[] }) {
           className={`flex items-center gap-3 border-b border-black/10 px-1 py-3 text-inherit no-underline ${ROW_HOVER}`}
         >
           <BondLogo
-            src={BOND_LOGOS[bond.logoIdx]}
+            src={bond.logo ?? undefined}
             logoCrop={bond.logoCrop}
             className="size-10 rounded"
           />

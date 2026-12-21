@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { reportError } from "@/lib/report-error";
 import { usePrivacy } from "@/features/shell/store/privacy-context";
 import { useRiskAlertsResource } from "./use-risk-alerts";
 import { useStoredIds } from "@/hooks/use-stored-ids";
@@ -13,6 +14,14 @@ import {
   type RiskAlertRow,
 } from "@/features/command-center/lib/risk-feed";
 import type { RiskAlert } from "@/types/risk-alert";
+import {
+  acknowledgeRiskAlertRequest,
+  riskAlertsEndpoint,
+} from "@/features/command-center/api/command-center.api";
+
+/** http mode: acknowledgements live on the backend (`RiskAlert.acknowledgedAs`). */
+const ON_BACKEND = !riskAlertsEndpoint.isMock;
+const NO_IDS = new Set<string>();
 
 /**
  * Every risk finding across the book, ranked, with the acknowledgement store
@@ -59,7 +68,15 @@ export function useRiskAlertRows(): {
 } {
   const { data: alerts, isLoading, error, retry } = useRiskAlertsResource();
   const { isPrivate } = usePrivacy();
-  const [ackIds, setAckIds] = useStoredIds<string>(RISK_ACK_IDS_PREF, isRiskAlertId);
+  const [storedIds, setStoredIds] = useStoredIds<string>(RISK_ACK_IDS_PREF, isRiskAlertId);
+  // http mode: acknowledged here and not yet back from the backend's list.
+  const [pending, setPending] = useState<Set<string>>(NO_IDS);
+  const ackIds = useMemo(() => {
+    if (!ON_BACKEND) return storedIds;
+    const ids = new Set(pending);
+    for (const alert of alerts) if (alert.acknowledgedAs) ids.add(alert.acknowledgedAs);
+    return ids;
+  }, [alerts, pending, storedIds]);
 
   const all = useMemo(
     () =>
@@ -80,17 +97,38 @@ export function useRiskAlertRows(): {
       // disabled control is a courtesy, not a control — the same position
       // `campaigns-context` takes about sharing unapproved material.
       if (!alert.dismissible) return;
-      setAckIds(new Set([...ackIds, riskAckId(alert)]));
+      const id = riskAckId(alert);
+      if (!ON_BACKEND) {
+        setStoredIds(new Set([...storedIds, id]));
+        return;
+      }
+      // Hidden at once; the backend records it (with who and when, for the
+      // audit) and the next read of the list carries it.
+      setPending((p) => new Set(p).add(id));
+      acknowledgeRiskAlertRequest(alert).then(retry, (error: unknown) => {
+        reportError("risk alerts: acknowledge", error);
+        setPending((p) => {
+          const next = new Set(p);
+          next.delete(id);
+          return next;
+        });
+      });
     },
-    [ackIds, setAckIds],
+    [storedIds, setStoredIds, retry],
   );
 
   const unacknowledge = useCallback(
     (alert: RiskAlert) => {
       const id = riskAckId(alert);
-      setAckIds(new Set([...ackIds].filter((stored) => stored !== id)));
+      // http mode has no undo on the backend (the contract records, it doesn't
+      // withdraw) — only an acknowledgement still on its way can be taken back.
+      if (ON_BACKEND) {
+        setPending((p) => new Set([...p].filter((stored) => stored !== id)));
+        return;
+      }
+      setStoredIds(new Set([...storedIds].filter((stored) => stored !== id)));
     },
-    [ackIds, setAckIds],
+    [storedIds, setStoredIds],
   );
 
   return { rows, acknowledgedRows, isLoading, error, retry, acknowledge, unacknowledge };

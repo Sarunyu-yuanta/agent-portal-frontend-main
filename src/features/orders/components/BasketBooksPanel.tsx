@@ -24,20 +24,17 @@ import { ClipboardTextIcon } from "@phosphor-icons/react";
 import { Button, Chip, SearchInput } from "@sarunyu/system-one";
 import { LocaleLink as Link } from "@/i18n/navigation";
 import { EmptyState } from "@/components/ui/empty-state";
-import { usePrivacy } from "@/features/shell/store/privacy-context";
 import { FadeIn } from "@/components/ui/fade-in";
-import { maskName } from "@/lib/mask-name";
 import { setQueryState, withQuery } from "@/lib/query-state";
 import { OrderRecordsTable } from "./OrderRecordsTable";
+import { useDeskRecords } from "@/features/orders/hooks/use-records";
+import type { DeskQuery, DeskSort } from "@/features/orders/lib/record-rows";
+
+const NO_SORT: DeskSort = { key: "at", dir: "none" };
 import { CreateOrderButton } from "./CreateOrderButton";
-import { bookingPhaseSteps, ownBookings } from "@/features/orders/lib/order-book";
-import { hasOwnWorkAt } from "@/features/orders/lib/order-proposals";
-import { useOrders } from "@/features/orders/store/orders-context";
-import { useOrderBooks } from "@/features/orders/hooks/use-order-books";
+import { bookingPhaseSteps } from "@/features/orders/lib/order-book";
 import { bookingModeForDesk, type Desk } from "@/features/orders/lib/bookable-products";
 import { useT } from "@/i18n/I18nProvider";
-import { useAccountIdentity } from "@/features/clients/hooks/use-clients";
-import { useCurrentIc } from "@/features/auth/hooks/use-current-ic";
 
 export function BasketBooksPanel({
   desk,
@@ -54,21 +51,15 @@ export function BasketBooksPanel({
   /** Where the empty state sends the IC to start a booking — the desk's catalogue tab. */
   catalogHref: string;
 }) {
-  const currentIc = useCurrentIc();
-  const getAccountIdentity = useAccountIdentity();
   const t = useT();
   const pathname = useAppPathname();
   const searchParams = useSearchParams();
-  const { data: books, isLoading } = useOrderBooks();
-  // Offers are part of this list now — see `hasOwnWorkAt`.
-  const { proposals } = useOrders();
   // One desk per panel, so one mode — the chips and the table both read it.
   const mode = bookingModeForDesk(desk);
   // Memoised on the mode: `step` is an object picked out of this array and
   // feeds the filter below, so a fresh array every render would cost the
   // memoisation of the whole list.
   const STEPS = useMemo(() => bookingPhaseSteps(mode, t, { offers: true }), [mode, t]);
-  const { isPrivate } = usePrivacy();
   const [search, setSearch] = useState("");
 
   // A refinement rather than a destination, so `replace` — the back button
@@ -80,43 +71,19 @@ export function BasketBooksPanel({
   /** `null` on "ทั้งหมด" — what the filters read as "no step filter". */
   const step_ = step.id === "all" ? null : step.id;
 
-  // "Search All" — anything a row is recognised by. The client leads, because
-  // the list is read by client now: their name, id and account number, then the
-  // products they hold and the order references those produced.
-  const matching = useMemo(() => {
-    // This desk, the step, and only the IC's own work — the same predicate
-    // the table groups by, so the two cannot disagree about whether a desk is
-    // empty. See `hasOwnWorkAt`.
-    const ofType = books.filter(
-      (book) =>
-        book.desk === desk && hasOwnWorkAt(book, currentIc.name, step_, proposals, clientId),
-    );
-    const query = search.trim().toLowerCase();
-    if (!query) return ofType;
-    return ofType.filter((book) =>
-      [
-        ...ownBookings(book, currentIc.name).flatMap((b) => [
-          b.clientId,
-          maskName(b.clientName, isPrivate),
-          getAccountIdentity(b.clientId).accountNo,
-        ]),
-        book.productName,
-        book.productType,
-        book.desk,
-        ...book.submissions.map((s) => s.backendRef),
-      ].some((text) => text.toLowerCase().includes(query)),
-    );
-  }, [
-    books,
-    desk,
-    search,
-    isPrivate,
-    step_,
-    proposals,
-    clientId,
-    getAccountIdentity,
-    currentIc.name,
-  ]);
+  // "Search All" — anything a row is recognised by: the client (name, id,
+  // account), the product and the order references. See `useDeskRecords`.
+  const query = useMemo<DeskQuery>(
+    () => ({
+      desk,
+      mode,
+      step: step_,
+      query: search.trim().toLowerCase(),
+      clientId,
+    }),
+    [desk, mode, step_, search, clientId],
+  );
+  const { empty, isLoading } = useDeskRecords(query, { sort: NO_SORT, page: 1, size: 12 });
 
   if (isLoading) return <OrdersPanelSkeleton withCreate />;
 
@@ -166,8 +133,8 @@ export function BasketBooksPanel({
           endpoint, every visit flashes "ยังไม่มีรายการจอง" before the data
           lands. The project-wide rule, see `docs/handover.md`. */}
       {isLoading ? (
-        <OrderRecordsTable books={[]} mode={mode} step={step_} isLoading />
-      ) : matching.length === 0 ? (
+        <OrderRecordsTable query={query} isLoading />
+      ) : empty ? (
         <EmptyState
           icon={<ClipboardTextIcon size={40} className="text-[var(--text-default-placeholder)]" />}
           title={search.trim() ? t.states.noResultTitle : step.empty}
@@ -191,7 +158,7 @@ export function BasketBooksPanel({
         // Keyed on the step, so switching it replays the fade — the rows change
         // completely.
         <FadeIn key={step.id}>
-          <OrderRecordsTable books={matching} mode={mode} step={step_} clientId={clientId} />
+          <OrderRecordsTable query={query} />
         </FadeIn>
       )}
     </div>

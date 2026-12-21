@@ -1,5 +1,6 @@
 "use client";
 
+import { downloadFrom } from "@/lib/api/documents";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, TabGroup } from "@sarunyu/system-one";
 import {
@@ -8,10 +9,7 @@ import {
   FileTextIcon,
   PaperPlaneTiltIcon,
 } from "@phosphor-icons/react";
-import {
-  BOND_LOGOS,
-  type FixedIncomeBond,
-} from "@/features/catalog/fixed-income/lib/fixed-income-data";
+import { type FixedIncomeBond } from "@/features/catalog/fixed-income/lib/fixed-income-data";
 import { BORDER_COLOR, StatusTag, BondLogo } from "./fixed-income-shared";
 import { fixedIncomeToBookableProduct } from "@/features/catalog/fixed-income/lib/fixed-income-data";
 import { ORDER_BOOKING_ENABLED } from "@/config/feature-flags";
@@ -64,6 +62,7 @@ function DetailTable({ bond }: { bond: FixedIncomeBond }) {
                 <button
                   key={doc.label}
                   type="button"
+                  onClick={() => doc.href && downloadFrom(doc.href)}
                   className="inline-flex cursor-pointer items-center gap-0.5 border-none bg-transparent p-0 text-base leading-[24px] text-[#2b7fff] underline"
                 >
                   {doc.label}
@@ -167,7 +166,7 @@ export function FixedIncomeDetail({
           <div className="flex w-full flex-col gap-4">
             <div className="flex w-full items-center gap-3">
               <BondLogo
-                src={BOND_LOGOS[bond.logoIdx]}
+                src={bond.logo ?? undefined}
                 logoCrop={bond.logoCrop}
                 className="size-12 rounded-md"
               />

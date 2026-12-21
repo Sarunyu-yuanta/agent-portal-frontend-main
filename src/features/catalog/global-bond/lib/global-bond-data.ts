@@ -1,8 +1,12 @@
 import globalBondsRaw from "@/mocks/global-bonds.json";
 import type { StructuredProduct } from "@/features/catalog/structured-product/lib/structured-product-data";
 
-export type GlobalBondIssuerId =
-  "apple" | "microsoft" | "meta" | "amazon" | "coke" | "amex" | "nvidia" | "walmart";
+/**
+ * An issuer's id — the route's segment (`/global-bond/{id}`). The fixture has
+ * eight (apple, microsoft, meta, amazon, coke, amex, nvidia, walmart); the
+ * backend may send any.
+ */
+export type GlobalBondIssuerId = string;
 
 export type YieldFilter = "all" | "lt2" | "2-3" | "3-4" | "gt4";
 export type MaturityFilter = "all" | "short" | "long";
@@ -11,6 +15,8 @@ export type CouponFilter = "all" | "lt2" | "2-3" | "3-4" | "gt4";
 
 export type GlobalBondRow = {
   id: string;
+  /** The issuer page the row links to — sent by the backend; the fixture's rows go by their logo. */
+  issuerId?: GlobalBondIssuerId;
   name: string;
   logo: string;
   ticker?: string;
@@ -25,6 +31,9 @@ export type GlobalBondRow = {
   duration: string;
   durationYears: number;
   topPick?: boolean;
+  /** The Factsheet / Term Sheet download (BFF) — http mode only; the fixture's buttons are inert. */
+  factsheetHref?: string;
+  termSheetHref?: string;
 };
 
 export type GlobalBondIssuer = {
@@ -64,7 +73,7 @@ const ISSUER_ID_BY_LOGO: Partial<Record<string, GlobalBondIssuerId>> = Object.fr
 );
 
 export function getIssuerIdForBondRow(row: GlobalBondRow): GlobalBondIssuerId | undefined {
-  return ISSUER_ID_BY_LOGO[row.logo];
+  return row.issuerId ?? ISSUER_ID_BY_LOGO[row.logo];
 }
 
 export const GLOBAL_BOND_ISSUERS: Record<GlobalBondIssuerId, GlobalBondIssuer> = Object.fromEntries(
@@ -212,7 +221,13 @@ export function findBookableGlobalBond(row: Pick<GlobalBondRow, "id" | "name">) 
  */
 const GB_QUOTA_LADDER_USD = [1_000_000, 1_500_000, 2_000_000, 3_000_000];
 
-/** Global bonds trade in round lots; 200,000 is the desk's usual minimum. */
+/**
+ * Global bonds trade in round lots; 200,000 is the desk's usual minimum.
+ *
+ * This and the quota ladder are **mock fixture input only**: screens read the
+ * minimum and the quota off the bond's book (`OrderBook.minTicket` /
+ * `targetAmount` — the BFF's `OrderBookCard` in http mode).
+ */
 const GB_MIN_TICKET = "200,000 USD";
 
 export function globalBondQuotaUsd(row: Pick<GlobalBondRow, "id">): number {

@@ -13,7 +13,7 @@
 
 import { ORDER_SEARCH_BOX } from "@/features/orders/components/orders-toolbar";
 import { OrdersPanelSkeleton } from "./OrdersPanelSkeleton";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAppPathname } from "@/i18n/navigation";
 import { FunnelSimpleIcon, ReceiptIcon } from "@phosphor-icons/react";
@@ -36,7 +36,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FadeIn } from "@/components/ui/fade-in";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { usePrivacy } from "@/features/shell/store/privacy-context";
-import { useOrders } from "@/features/orders/store/orders-context";
 import { useToasts } from "@/hooks/use-toasts";
 import { maskName } from "@/lib/mask-name";
 import { setQueryState, withQuery } from "@/lib/query-state";
@@ -44,35 +43,23 @@ import { PAGE_SIZE_OPTIONS } from "@/lib/constants";
 import {
   ALL_ASSETS,
   ALL_ASSET_LABEL,
-  matchesStatus,
   statusChipsFor,
-  buildAllRows,
+  type AllFilters,
   type AllRow,
 } from "@/features/orders/lib/all-orders";
+import { useAllRecords, useAllRecordsCount } from "@/features/orders/hooks/use-records";
+import { BookingReceipt, OfferReceipt } from "./RecordReceipts";
 import { findBookableProduct } from "@/features/orders/lib/bookable-products";
-import { BookingDetailModal } from "./BookingDetailModal";
-import {
-  checksAtBooking,
-  dealStatus,
-  emailStatus,
-  paymentStatus,
-} from "@/features/orders/lib/booking-status";
 import { CreateOrderButton } from "./CreateOrderButton";
 import { FilterGroup } from "./FilterGroup";
 import { formatLogTime, formatOrderAmount } from "@/features/orders/lib/order-book";
 import { ProposalChip, PROPOSAL_VARIANT } from "./ProposalChip";
-import { ProposalDetailModal } from "./ProposalDetailModal";
 import { TransactionDetailModal } from "./TransactionDetailModal";
-import { useOrderBooks, useRosterReadiness } from "@/features/orders/hooks/use-order-books";
-import { useTransactions } from "@/features/orders/hooks/use-transactions";
 import { useT } from "@/i18n/I18nProvider";
 import { useLocale } from "@/i18n/I18nProvider";
 import type { TransactionSide } from "@/types/transaction";
-import { useClients } from "@/features/clients/hooks/use-clients";
 import { useAccountIdentity } from "@/features/clients/hooks/use-clients";
-import { useCurrentIc } from "@/features/auth/hooks/use-current-ic";
-import { PLACEHOLDER_PRODUCT } from "@/features/orders/lib/bookable-products";
-import { pageCount, pageSlice } from "@/lib/pagination";
+import { pageCount } from "@/lib/pagination";
 
 const COLUMNS = 6;
 const SIDES: TransactionSide[] = ["buy", "sell", "switch"];
@@ -83,18 +70,10 @@ const SIDES: TransactionSide[] = ["buy", "sell", "switch"];
  *   else is as on Order Management; "สร้าง Order" books for this client.
  */
 export function AllOrdersPanel({ clientId }: { clientId?: string } = {}) {
-  const currentIc = useCurrentIc();
   const t = useT();
   const pathname = useAppPathname();
   const searchParams = useSearchParams();
   const { isPrivate } = usePrivacy();
-  const { proposals } = useOrders();
-  const clients = useClients();
-  const stock = useTransactions("stock");
-  const tfex = useTransactions("tfex");
-  const fund = useTransactions("mutual-fund");
-  const { data: books, isLoading: booksLoading } = useOrderBooks();
-  const isLoading = stock.isLoading || tfex.isLoading || fund.isLoading || booksLoading;
 
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -104,8 +83,12 @@ export function AllOrdersPanel({ clientId }: { clientId?: string } = {}) {
     asset: null,
     side: null,
   });
-  /** The row whose receipt is open — local, like every tab's. */
-  const [openedId, setOpenedId] = useState<string | null>(null);
+  /**
+   * The row whose receipt is open — local, like every tab's. Kept whole: a
+   * filter changed behind an open receipt must not blank it, and in http mode
+   * the row may not be on any page fetched since.
+   */
+  const [opened, setOpened] = useState<AllRow | null>(null);
   const { toasts, addToast, removeToast } = useToasts();
   const notice = (message: string, status: ToastStatus) => addToast({ message, status });
 
@@ -122,61 +105,38 @@ export function AllOrdersPanel({ clientId }: { clientId?: string } = {}) {
     setQueryState(withQuery(pathname, searchParams, next), "replace");
   };
 
-  const rows = useMemo(
-    () =>
-      buildAllRows({
-        trades: { stock: stock.data, tfex: tfex.data, "mutual-fund": fund.data },
-        books,
-        proposals,
-        icName: currentIc.name,
-        dict: t,
-      }),
-    [stock.data, tfex.data, fund.data, books, proposals, t, currentIc.name],
-  );
-
   const query = search.trim().toLowerCase();
-  const matches = (r: AllRow, c: { asset: string | null; side: string | null }) =>
-    (!clientId || r.clientId === clientId) &&
-    matchesStatus(r, asset, status) &&
-    (!c.asset || r.asset === c.asset) &&
-    // A side is a trade's alone: picking one leaves out bookings and offers.
-    (!c.side || (r.kind === "trade" && r.trade.side === c.side)) &&
-    (!query ||
-      [r.title, r.subtitle, r.clientId, maskName(r.clientName, isPrivate)].some((text) =>
-        text.toLowerCase().includes(query),
-      ));
-
-  const visible = rows.filter((r) => matches(r, { asset, side }));
-  /** Nothing at all for this scope — before any search or filter. */
-  const nothingYet = !rows.some((r) => !clientId || r.clientId === clientId);
+  const filters: AllFilters = { clientId, asset, status, side, query };
+  const { rows: paged, total, isLoading, nothingYet } = useAllRecords(filters, page, pageSize);
+  const draftAsset = ALL_ASSETS.find((a) => a === draft.asset) ?? null;
+  const previewed = useAllRecordsCount(
+    {
+      ...filters,
+      asset: draftAsset,
+      side: SIDES.find((s) => s === draft.side) ?? null,
+      // The chip on screen belongs to the asset on screen, not the draft's.
+      statusAsset: asset,
+    },
+    filterOpen,
+  );
   const clearFilters = () => {
     setSearch("");
     setParams({ asset: null, side: null, status: null });
   };
-  const previewed = rows.filter((r) => matches(r, draft)).length;
   const activeFilters = (asset ? 1 : 0) + (side ? 1 : 0);
 
-  const totalPages = pageCount(visible.length, pageSize);
+  const totalPages = pageCount(total, pageSize);
   const safePage = Math.min(page, totalPages);
-  const paged = pageSlice(visible, safePage, pageSize);
 
-  // Looked up in every row, not the filtered ones — a filter changed behind an
-  // open receipt must not blank it.
-  const opened = rows.find((r) => r.id === openedId) ?? null;
-  const bookingProduct =
-    opened?.kind === "booking" ? findBookableProduct(opened.book.productId) : undefined;
-  const offerProduct =
-    opened?.kind === "offer" ? findBookableProduct(opened.book.productId) : undefined;
   /** A booking or offer whose product is gone has no receipt to open — say so
    *  rather than letting the click do nothing. */
   const openRow = (r: AllRow) => {
-    if ((r.kind === "booking" || r.kind === "offer") && !findBookableProduct(r.book.productId)) {
+    if ((r.kind === "booking" || r.kind === "offer") && !findBookableProduct(r.productId)) {
       notice(t.states.notFoundProduct, "warning");
       return;
     }
-    setOpenedId(r.id);
+    setOpened(r);
   };
-  const readiness = useRosterReadiness(clients, bookingProduct ?? PLACEHOLDER_PRODUCT);
 
   if (isLoading) return <OrdersPanelSkeleton withCreate />;
 
@@ -277,7 +237,7 @@ export function AllOrdersPanel({ clientId }: { clientId?: string } = {}) {
         </div>
       </ResponsiveDialog>
 
-      {!isLoading && visible.length === 0 ? (
+      {!isLoading && total === 0 ? (
         nothingYet ? (
           <EmptyState
             icon={<ReceiptIcon size={40} className="text-[var(--text-default-placeholder)]" />}
@@ -366,8 +326,8 @@ export function AllOrdersPanel({ clientId }: { clientId?: string } = {}) {
                   {t.products.pagination.showing(
                     {
                       from: (safePage - 1) * pageSize + 1,
-                      to: Math.min(safePage * pageSize, visible.length),
-                      total: visible.length,
+                      to: Math.min(safePage * pageSize, total),
+                      total,
                     },
                     (n) => (
                       <span className="font-medium text-foreground">{n}</span>
@@ -384,30 +344,21 @@ export function AllOrdersPanel({ clientId }: { clientId?: string } = {}) {
       {/* Each kind opens the receipt its own tab opens. */}
       <TransactionDetailModal
         transaction={opened?.kind === "trade" ? opened.trade : null}
-        onClose={() => setOpenedId(null)}
+        onClose={() => setOpened(null)}
       />
-      {opened?.kind === "booking" && bookingProduct && (
-        <BookingDetailModal
-          booking={opened.booking}
-          book={opened.book}
-          product={bookingProduct}
-          checks={checksAtBooking(
-            opened.booking,
-            readiness.get(opened.booking.clientId)?.items ?? [],
-          )}
-          deal={dealStatus(opened.booking, opened.book, t)}
-          payment={paymentStatus(opened.booking, opened.book, t)}
-          email={emailStatus(opened.booking, opened.book, t)}
-          onClose={() => setOpenedId(null)}
+      {opened?.kind === "booking" && (
+        <BookingReceipt
+          productId={opened.productId}
+          bookingId={opened.bookingId}
+          onClose={() => setOpened(null)}
           onNotice={notice}
         />
       )}
-      {opened?.kind === "offer" && offerProduct && (
-        <ProposalDetailModal
-          proposal={opened.offer}
-          book={opened.book}
-          product={offerProduct}
-          onClose={() => setOpenedId(null)}
+      {opened?.kind === "offer" && (
+        <OfferReceipt
+          productId={opened.productId}
+          offer={opened.offer}
+          onClose={() => setOpened(null)}
         />
       )}
       <Toaster items={toasts} onRemove={removeToast} />

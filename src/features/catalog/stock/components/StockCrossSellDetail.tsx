@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import { ChartLineUpIcon, FunnelSimpleIcon } from "@phosphor-icons/react";
-import { useStockCrossSellDetail } from "@/features/catalog/hooks/use-catalog";
+import { useListedProducts, useStockCrossSellDetail } from "@/features/catalog/hooks/use-catalog";
+import type { ListedProductListing } from "@/features/catalog/api/catalog.api";
 import { StockCrossSellDetailSkeleton } from "./StockCatalogSkeletons";
 import { StockLargeAssetCard } from "./StockLargeAssetCard";
 import { StockCrossSellFilterModal } from "./StockCrossSellFilterModal";
@@ -13,9 +14,7 @@ import {
   useCatalogDetailScrollTop,
 } from "@/features/catalog/components/ProductCatalogTabbedDetailLayout";
 import {
-  STOCK_CROSS_SELL_DETAIL_ROWS,
   STOCK_FILTER_ISSUERS,
-  MARKET_LATEST_UPDATE,
   type StockCrossSellDetailConfig,
   type StockCrossSellKind,
 } from "@/features/catalog/stock/lib/stock-data";
@@ -42,28 +41,39 @@ export function StockCrossSellDetail({
   onBack: () => void;
 }) {
   const { data: config, isLoading } = useStockCrossSellDetail(kind);
+  const listing = useListedProducts(kind);
 
   useCatalogDetailScrollTop([kind]);
 
-  if (isLoading || !config) return <StockCrossSellDetailSkeleton />;
+  if (isLoading || listing.isLoading || !config) return <StockCrossSellDetailSkeleton />;
 
   // Keyed so the filter state below is seeded from this kind's loaded config,
   // not from whatever was on hand before it arrived.
-  return <StockCrossSellDetailBody key={kind} kind={kind} config={config} onBack={onBack} />;
+  return (
+    <StockCrossSellDetailBody
+      key={kind}
+      kind={kind}
+      config={config}
+      listing={listing.data}
+      onBack={onBack}
+    />
+  );
 }
 
 function StockCrossSellDetailBody({
   kind,
   config,
+  listing,
   onBack,
 }: {
   kind: StockCrossSellKind;
   config: StockCrossSellDetailConfig;
+  listing: ListedProductListing;
   onBack: () => void;
 }) {
   const t = useT();
   const copy = t.stock.crossSell.kinds[kind];
-  const rows = STOCK_CROSS_SELL_DETAIL_ROWS;
+  const { rows } = listing;
 
   const [filterOpen, setFilterOpen] = useState(false);
   const [issuerIds, setIssuerIds] = useState<string[]>(config.defaultIssuerIds);
@@ -123,8 +133,7 @@ function StockCrossSellDetailBody({
         <div className={`flex flex-col gap-4 ${NARROW}`}>
           <div className="flex w-full items-center gap-2 border-b border-black/10 py-3">
             <p className="flex-1 text-base" style={{ color: "#4a5565" }}>
-              {/* The figure is the design's placeholder; an empty list must not claim 100. */}
-              {t.stock.detailList.count(rows.length === 0 ? 0 : 100)}
+              {t.stock.detailList.count(listing.total)}
             </p>
             <button
               type="button"
@@ -147,13 +156,13 @@ function StockCrossSellDetailBody({
             </button>
           </div>
           <p className="w-full text-xs" style={{ color: "#6a7282" }}>
-            {t.stock.latestUpdate(MARKET_LATEST_UPDATE)}
+            {t.stock.latestUpdate(listing.updatedAt)}
           </p>
           {rows.length === 0 ? (
             <StockSectionEmpty title={t.stock.empty.crossSell} />
           ) : (
             <div className="grid w-full grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
-              {[...rows, ...rows].map((row, i) => (
+              {rows.map((row, i) => (
                 <StockLargeAssetCard
                   key={`${row.symbol}-${i}`}
                   symbol={row.symbol}

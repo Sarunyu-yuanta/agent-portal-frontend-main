@@ -13,7 +13,11 @@ orderBooks:
       `couponPct` and `minTier` come from the upstream book (the Send Proposal dialog greys out clients below `minTier`).
     parameters:
       - $ref: "../../common/parameters.yaml#/XRequestId"
-      - name: desk
+      - description: |-
+          Desk tab whose books to list: GLOBAL_STRUCTURED, THAI_STRUCTURED (BASKET) · FIXED_INCOME, GLOBAL_BOND (QUOTA).
+
+          แท็บโต๊ะที่ต้องการรายการ book: GLOBAL_STRUCTURED, THAI_STRUCTURED (แบบ BASKET) · FIXED_INCOME, GLOBAL_BOND (แบบ QUOTA)
+        name: desk
         in: query
         required: true
         schema:
@@ -39,6 +43,7 @@ orderBooks:
                   bookedAmount: 5000000
                   myBookedAmount: 4500000
                   otherIcsAmount: 500000
+                  confirmedAmount: 2000000
                   quotaUsed: 5000000
                   quotaRemaining: 5000000
                   phase: COLLECTING
@@ -64,7 +69,11 @@ orderBook:
       `GET /v1/clients` (names). Replaces `useOrderBook(productId)`.
     parameters:
       - $ref: "../../common/parameters.yaml#/XRequestId"
-      - name: productId
+      - description: |-
+          Product id of the book (the `/orders/{productId}` route).
+
+          รหัสสินค้าของ book (route `/orders/{productId}`)
+        name: productId
         in: path
         required: true
         schema:
@@ -90,6 +99,7 @@ orderBook:
                 bookedAmount: 0
                 myBookedAmount: 0
                 otherIcsAmount: 0
+                confirmedAmount: 100000
                 quotaUsed: null
                 quotaRemaining: null
                 phase: COMPLETED
@@ -209,6 +219,8 @@ orderBook:
                   submittedBy: Back Office
                   settledAt: "2026-12-05T08:30:00Z"
                   rejectReason: null
+              otherIcs:
+                - { phase: COMPLETED, cancelled: false, count: 1, amount: 25000 }
               proposals: []
               requirementRequests: []
               fx: { usdThb: 36.5, asOf: "2026-12-14T02:00:00Z" }
@@ -231,7 +243,11 @@ orderReadiness:
       Replaces `useRosterReadiness`. Refetched on SSE `requirement.completed`.
     parameters:
       - $ref: "../../common/parameters.yaml#/XRequestId"
-      - name: productId
+      - description: |-
+          Product the booking form is for; the four checks are evaluated against it.
+
+          สินค้าของฟอร์มจอง ใช้ตรวจ 4 ข้อเทียบกับสินค้านี้
+        name: productId
         in: query
         required: true
         schema:
@@ -520,7 +536,11 @@ bookingCancellation:
     parameters:
       - $ref: "../../common/parameters.yaml#/XRequestId"
       - $ref: "../../common/parameters.yaml#/IdempotencyKey"
-      - name: bookingId
+      - description: |-
+          Id of the booking to cancel.
+
+          รหัสการจองที่จะยกเลิก
+        name: bookingId
         in: path
         required: true
         schema:
@@ -710,15 +730,27 @@ proposals:
       and the desk tabs' "ส่ง Proposal แล้ว" chips.
     parameters:
       - $ref: "../../common/parameters.yaml#/XRequestId"
-      - name: productId
+      - description: |-
+          Only offers on this product. At least one of `productId`, `clientId`, `desk` is required.
+
+          เฉพาะ Offer ของสินค้านี้ ต้องส่งอย่างน้อยหนึ่งใน `productId`, `clientId`, `desk`
+        name: productId
         in: query
         schema:
           type: string
-      - name: clientId
+      - description: |-
+          Only offers sent to this client (client page → Orders).
+
+          เฉพาะ Offer ที่ส่งให้ลูกค้าคนนี้ (หน้าลูกค้า → Orders)
+        name: clientId
         in: query
         schema:
           type: string
-      - name: desk
+      - description: |-
+          Only offers on this desk's products (desk tabs' "ส่ง Proposal แล้ว" chips).
+
+          เฉพาะ Offer ของสินค้าในโต๊ะนี้ (chip "ส่ง Proposal แล้ว" ในแท็บโต๊ะ)
+        name: desk
         in: query
         schema:
           $ref: "../components/orders.yaml#/Desk"
@@ -821,20 +853,32 @@ transactions:
       The filter dialog's "show N results" is the same call with `limit=10` (read `page.total`).
     parameters:
       - $ref: "../../common/parameters.yaml#/XRequestId"
-      - name: limit
+      - description: |-
+          Page size — 10, 25, 50 or 100 rows (the page-size picker); the filter dialog's count uses 10.
+
+          จำนวนแถวต่อหน้า — 10, 25, 50 หรือ 100 (ตัวเลือกขนาดหน้า) ปุ่มนับผลในหน้าต่างตัวกรองใช้ 10
+        name: limit
         in: query
         schema:
           type: integer
           enum: [10, 25, 50, 100]
           default: 10
       - $ref: "../../common/parameters.yaml#/Offset"
-      - name: asset
+      - description: |-
+          Transactions tab: STOCK = stock · TFEX = futures / options · MUTUAL_FUND = funds (also lists open fund offers).
+
+          แท็บรายการซื้อขาย: STOCK = หุ้น · TFEX = สัญญาซื้อขายล่วงหน้า · MUTUAL_FUND = กองทุน (รวม Offer กองทุนที่ยังไม่ซื้อ)
+        name: asset
         in: query
         required: true
         schema:
           type: string
           enum: [STOCK, TFEX, MUTUAL_FUND]
-      - name: clientId
+      - description: |-
+          Only this client's rows (client page → Orders).
+
+          เฉพาะแถวของลูกค้าคนนี้ (หน้าลูกค้า → Orders)
+        name: clientId
         in: query
         schema:
           type: string
@@ -843,17 +887,32 @@ transactions:
         schema:
           type: string
           enum: [MATCHED, PARTIAL, PENDING, CANCELLED, PROPOSED]
-        description: "`PROPOSED` = offers only (Mutual Fund tab)."
-      - name: side
+        description: |-
+          `PROPOSED` = offers only (Mutual Fund tab). Any other value is a trade status — MATCHED (fully matched) · PARTIAL · PENDING · CANCELLED — and excludes offers.
+
+          `PROPOSED` = เฉพาะ Offer (แท็บกองทุน) · ค่าอื่นเป็นสถานะรายการซื้อขาย: MATCHED (จับคู่ครบ) · PARTIAL (บางส่วน) · PENDING (รอ) · CANCELLED (ยกเลิก) และจะไม่มี Offer
+      - description: |-
+          Only trades on this side: BUY · SELL · SWITCH (funds only). Excludes offers.
+
+          เฉพาะรายการฝั่งนี้: BUY (ซื้อ) · SELL (ขาย) · SWITCH (สับเปลี่ยน เฉพาะกองทุน) และจะไม่มี Offer
+        name: side
         in: query
         schema:
           type: string
           enum: [BUY, SELL, SWITCH]
-      - name: channel
+      - description: |-
+          Only trades made on this platform (exact name, e.g. `Streaming`). Excludes offers. Enum or free text — Q-OR-14.
+
+          เฉพาะรายการที่ทำผ่านแพลตฟอร์มนี้ (ชื่อตรงตัว เช่น `Streaming`) และจะไม่มี Offer · เป็น enum หรือข้อความอิสระดู Q-OR-14
+        name: channel
         in: query
         schema:
           type: string
-      - name: q
+      - description: |-
+          Search text: matches client name / id, account no., symbol or name (case-insensitive, contains).
+
+          คำค้น: จับคู่ชื่อ / รหัสลูกค้า เลขบัญชี symbol หรือชื่อหลักทรัพย์ (ไม่สนตัวพิมพ์ใหญ่เล็ก แบบมีคำนี้อยู่)
+        name: q
         in: query
         schema:
           type: string
@@ -938,20 +997,47 @@ orderRecords:
         STOCK / TFEX return TRADE rows only (same as `/transactions`).
       - `bucket` filters on the shared status words; `status` on a tab's own words
         (trade status, booking `phase`, or `PROPOSED`) — only with `asset`.
-      - `q` matches client name / id, account no., symbol or product name (case-insensitive, contains).
+      - `q` matches client name / id, account no., symbol, product name / type or the order's
+        `backendRef` (case-insensitive, contains), each row on its own.
+      - `productId` narrows to some products (an issuer's page lists its own bonds).
+      - `amount` sorts in THB (USD at the day's `USDTHB` rate), so currencies compare as money.
       - The BFF reads `offset + limit` from each source, merges, sorts, slices; `page.total` is the sum.
       - Refetched on SSE `booking.*`, `order.status_changed`, `transaction.status_changed`.
     parameters:
       - $ref: "../../common/parameters.yaml#/XRequestId"
-      - name: asset
+      - description: |-
+          One Order Management tab; omit for "ทั้งหมด". STOCK / TFEX = trades only · MUTUAL_FUND = trades + fund offers · a desk = its bookings + open offers.
+
+          แท็บหนึ่งใน Order Management ไม่ส่ง = แท็บ "ทั้งหมด" · STOCK / TFEX = รายการซื้อขายอย่างเดียว · MUTUAL_FUND = รายการซื้อขาย + Offer กองทุน · โต๊ะ = การจอง + Offer ที่ยังไม่จอง
+        name: asset
         in: query
         schema:
           $ref: "../components/orders.yaml#/RecordAsset"
-      - name: clientId
+      - description: |-
+          Only this client's rows (client page → Orders).
+
+          เฉพาะแถวของลูกค้าคนนี้ (หน้าลูกค้า → Orders)
+        name: clientId
         in: query
         schema:
           type: string
-      - name: bucket
+      - description: |-
+          Comma-separated product ids — only bookings / offers on these products (e.g. an issuer's page lists its own bonds). Trades never match.
+
+          รหัสสินค้าคั่นด้วย comma — เฉพาะการจอง / Offer ของสินค้าเหล่านี้ (เช่นหน้าผู้ออกแสดงหุ้นกู้ของตัวเอง) รายการซื้อขายจะไม่ตรง
+        name: productId
+        in: query
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: string
+      - description: |-
+          Comma-separated shared status words (the "ทั้งหมด" chips): PROPOSED · PROCESSING · DONE · CANCELLED.
+
+          สถานะกลางคั่นด้วย comma (ชิปของแท็บ "ทั้งหมด"): PROPOSED (เสนอแล้ว) · PROCESSING (ระหว่างดำเนินการ) · DONE (สำเร็จ) · CANCELLED (ยกเลิก/ปฏิเสธ)
+        name: bucket
         in: query
         style: form
         explode: false
@@ -961,27 +1047,45 @@ orderRecords:
             $ref: "../components/orders.yaml#/StatusBucket"
       - name: status
         in: query
-        description: A tab's own status words (needs `asset`).
+        description: |-
+          A tab's own status words (needs `asset`). Trade status (MATCHED, PARTIAL, PENDING, CANCELLED), booking `phase` (PROCESSING, COMPLETED, CANCELLED …) or `PROPOSED` for offers.
+
+          สถานะตามคำของแท็บนั้น (ต้องส่ง `asset` ด้วย): สถานะรายการซื้อขาย (MATCHED, PARTIAL, PENDING, CANCELLED), `phase` ของการจอง (PROCESSING, COMPLETED, CANCELLED …) หรือ `PROPOSED` สำหรับ Offer
         schema:
           type: string
           enum: [MATCHED, PARTIAL, PENDING, CANCELLED, PROCESSING, COMPLETED, PROPOSED]
       - name: side
         in: query
-        description: Trades only — excludes bookings and offers.
+        description: |-
+          Trades only — excludes bookings and offers. BUY · SELL · SWITCH (funds only).
+
+          เฉพาะรายการซื้อขาย — ส่งแล้วจะไม่มีการจองและ Offer · BUY (ซื้อ) · SELL (ขาย) · SWITCH (สับเปลี่ยน เฉพาะกองทุน)
         schema:
           type: string
           enum: [BUY, SELL, SWITCH]
-      - name: q
+      - description: |-
+          Search text, per row: client name / id, account no., symbol, product name / type or the order's `backendRef` (case-insensitive, contains).
+
+          คำค้นทีละแถว: ชื่อ / รหัสลูกค้า เลขบัญชี symbol ชื่อ / ประเภทสินค้า หรือ `backendRef` ของคำสั่งซื้อ (ไม่สนตัวพิมพ์ใหญ่เล็ก แบบมีคำนี้อยู่)
+        name: q
         in: query
         schema:
           type: string
-      - name: sort
+      - description: |-
+          Sort key, `-` = descending: `at` = time, `client` = client name, `product` = product name / symbol, `amount` = amount in THB (USD at the day's rate; offers count as 0). Ties fall back to newest first.
+
+          การเรียง `-` = มากไปน้อย: `at` = เวลา · `client` = ชื่อลูกค้า · `product` = ชื่อสินค้า / symbol · `amount` = ยอดเป็นบาท (USD แปลงด้วยเรตของวัน Offer นับเป็น 0) ถ้าเท่ากันเรียงใหม่สุดก่อน
+        name: sort
         in: query
         schema:
           type: string
           enum: [-at, at, client, -client, product, -product, amount, -amount]
           default: -at
-      - name: limit
+      - description: |-
+          Page size: 10, 12, 25, 50 or 100 rows.
+
+          จำนวนแถวต่อหน้า: 10, 12, 25, 50 หรือ 100
+        name: limit
         in: query
         schema:
           type: integer
@@ -1006,11 +1110,14 @@ orderRecords:
                   asset: FIXED_INCOME
                   productId: fi-mqdc482b-0
                   productName: MQDC482B
+                  productType: หุ้นกู้ตลาดแรก · MQDC
+                  fill: { amount: 5000000, target: 10000000 }
                   couponPct: 4.25
                   mode: QUOTA
                   amount: 500000
                   currency: THB
-                  phase: PENDING
+                  status: BOOKED
+                  phase: PROCESSING
                   bucket: PROCESSING
                   orderId: ord-2207
                   orderStatus: SENT
@@ -1027,6 +1134,8 @@ orderRecords:
                   symbol: MQDC482B
                   name: MQDC482B
                   channels: [APP, EMAIL]
+                  productType: หุ้นกู้ตลาดแรก · MQDC
+                  fill: { amount: 5000000, target: 10000000 }
                 - kind: TRADE
                   id: tx-30411
                   at: "2026-12-14T03:05:00Z"
@@ -1071,6 +1180,17 @@ orderActivities:
               $ref: "../components/orders.yaml#/OrderActivityViewList"
             example:
               data:
+                - id: act-9014
+                  type: BASKET_FULL
+                  occurredAt: "2026-12-14T07:05:00Z"
+                  productId: sp-amd-mu-avgo
+                  productName: AMD - MU - AVGO
+                  clientId: null
+                  clientName: null
+                  requirementKeys: []
+                  order: null
+                  amount: 100000
+                  currency: USD
                 - id: act-9013
                   type: ORDER_SETTLED
                   occurredAt: "2026-12-14T06:40:00Z"
@@ -1080,6 +1200,8 @@ orderActivities:
                   clientName: null
                   requirementKeys: []
                   order: { orderId: ord-2201, status: COMPLETED, backendRef: BO-88213 }
+                  amount: null
+                  currency: null
                 - id: act-9012
                   type: REQUIREMENT_COMPLETED
                   occurredAt: "2026-12-14T05:10:00Z"
@@ -1089,6 +1211,8 @@ orderActivities:
                   clientName: Malee Pongpipat
                   requirementKeys: [WEALTH, RISK_PROFILE]
                   order: null
+                  amount: null
+                  currency: null
       "401":
         $ref: "../../common/responses.yaml#/Unauthorized"
       "503":
@@ -1116,7 +1240,10 @@ events:
       - name: Last-Event-ID
         in: header
         required: false
-        description: Set by the browser on reconnect.
+        description: |-
+          Set by the browser on reconnect. The id of the last event received; the BFF replays what it still holds, else sends `event: resync`.
+
+          id ของ event สุดท้ายที่ได้รับ BFF ส่ง event ที่ตกหล่นย้อนให้ ถ้าไม่มีแล้วส่ง `event: resync`
         schema:
           type: string
     responses:

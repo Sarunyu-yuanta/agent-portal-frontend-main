@@ -36,7 +36,6 @@ import {
 } from "./CalendarFilter";
 import { groupDayItems, type DayItem } from "@/features/calendar/lib/day-items";
 import { ACTION_KINDS } from "./market-taxonomy";
-import { holidaysByDay } from "@/features/calendar/lib/mock-market-feed";
 import { NoteDetailPane } from "@/features/notes/components/NoteDetailPane";
 import { reminderAtFromDate } from "@/features/notes/lib/note-format";
 import { useLocale, useT } from "@/i18n/I18nProvider";
@@ -44,6 +43,8 @@ import { weekdayNames } from "@/i18n/format";
 import type { Note } from "@/types/note";
 import { useCurrentIc } from "@/features/auth/hooks/use-current-ic";
 import { reportError } from "@/lib/report-error";
+import { useMonthFeed } from "@/features/calendar/hooks/use-month-feed";
+import type { MarketHoliday } from "@/features/calendar/lib/market-feed";
 
 export function CalendarView({
   notes,
@@ -198,7 +199,7 @@ export function CalendarView({
   /**
    * Anchored to the month on screen, not to today.
    *
-   * The market feeds are asked for one month at a time (see `mock-market-feed`),
+   * The market feeds are asked for one month at a time (`useMonthFeed`),
    * so anchoring them to today meant paging to October showed an empty grid
    * while the mini calendar on the Dashboard — which already anchors to its own
    * view date — showed dots for the same month. One of the two was lying and it
@@ -208,17 +209,21 @@ export function CalendarView({
    * as a dependency. The `?? new Date(todayKey)` only covers the first render,
    * before hydration has picked a month.
    */
-  const itemsByDay = useMemo(
-    () => groupDayItems(notes, viewDate ?? new Date(todayKey), t),
-    [notes, viewDate, todayKey, t],
-  );
+  const { data: monthFeed } = useMonthFeed(viewDate ?? new Date(todayKey));
+  const itemsByDay = useMemo(() => groupDayItems(notes, monthFeed, t), [notes, monthFeed, t]);
 
-  /** Real dates, not generated ones — so unlike the feeds above this is keyed
-   *  across the year boundaries a six-week grid can straddle. */
-  const holidayByDay = useMemo(
-    () => holidaysByDay(viewDate ?? new Date(todayKey)),
-    [viewDate, todayKey],
-  );
+  /** Every holiday on the six-week grid, keyed by day. First writer wins: a SET
+   *  closure and a bank closure on the same day are one shut day to a reader,
+   *  and the exchange's (listed first) is the one that matters here. */
+  const holidayByDay = useMemo(() => {
+    const map = new Map<string, MarketHoliday>();
+    for (const holiday of monthFeed.holidays) {
+      const [y, m, d] = holiday.date.split("-").map(Number) as [number, number, number];
+      const key = dayKey(new Date(y, m - 1, d));
+      if (!map.has(key)) map.set(key, holiday);
+    }
+    return map;
+  }, [monthFeed]);
 
   const [filter, setFilter] = useState<CalendarFilterState>(SHOW_EVERYTHING);
 

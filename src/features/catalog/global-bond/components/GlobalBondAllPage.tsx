@@ -8,7 +8,6 @@ import Image from "next/image";
 import { Button, Pagination } from "@sarunyu/system-one";
 import { ArrowLeftIcon, FunnelSimpleIcon } from "@phosphor-icons/react";
 import {
-  ALL_OVERSEAS_BONDS_UPDATED_AT,
   filterAllOverseasBonds,
   type CouponFilter,
   type MaturityFilter,
@@ -72,7 +71,10 @@ export function GlobalBondAllPage({ onBack }: { onBack: () => void }) {
   // Its own stack: the page mounts no toaster of its own, and a send has to
   // be able to report. See `useSendProposal`.
   const proposal = useSendProposal();
-  const { data: allBonds, isLoading } = useOverseasBonds();
+  const {
+    data: { bonds: allBonds, updatedAt },
+    isLoading,
+  } = useOverseasBonds();
   const [tickerFilter, setTickerFilter] = useState<TickerFilter>("all");
   const [couponFilter, setCouponFilter] = useState<CouponFilter>("all");
   const [yieldFilter, setYieldFilter] = useState<YieldFilter>("all");
@@ -81,8 +83,8 @@ export function GlobalBondAllPage({ onBack }: { onBack: () => void }) {
   const [pageSize, setPageSize] = useState(PAGE_SIZE_OPTIONS[0]);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const updatedAtShort = formatUpdatedAt(ALL_OVERSEAS_BONDS_UPDATED_AT, locale, "short");
-  const updatedAtLong = formatUpdatedAt(ALL_OVERSEAS_BONDS_UPDATED_AT, locale, "long");
+  const updatedAtShort = formatUpdatedAt(updatedAt, locale, "short");
+  const updatedAtLong = formatUpdatedAt(updatedAt, locale, "long");
 
   const filteredBonds = useMemo(
     () => filterAllOverseasBonds(allBonds, tickerFilter, couponFilter, yieldFilter, maturityFilter),
@@ -96,8 +98,7 @@ export function GlobalBondAllPage({ onBack }: { onBack: () => void }) {
     maturityFilter !== "all";
 
   // `allBonds.length` rather than the `ALL_OVERSEAS_BONDS_COUNT` constant: the
-  // two are equal today (the mock list is generated to that length) but only
-  // the former stays right once this list comes from an endpoint.
+  // list comes from the endpoint (every page of it in http mode).
   const displayCount = hasActiveFilters ? filteredBonds.length : allBonds.length;
   const totalPages = pageCount(filteredBonds.length, pageSize);
   const safePage = Math.min(currentPage, totalPages);

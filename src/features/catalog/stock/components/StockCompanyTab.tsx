@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { BottomSheet, Button, Checkbox, Chip, Popover, Tooltip } from "@sarunyu/system-one";
 import {
   CalendarBlankIcon,
@@ -30,6 +30,7 @@ import {
   weeksOf,
   WEEKS_SHOWN,
 } from "@/features/calendar/lib/calendar-grid";
+import { companyCalendarStart } from "@/features/catalog/api/catalog.api";
 import { useStockCompanyInfo } from "@/features/catalog/hooks/use-catalog";
 import { StockTabBodySkeleton } from "./StockCatalogSkeletons";
 import {
@@ -455,19 +456,19 @@ function CompanyEventsSection({
   data,
   symbol,
   companyName,
+  today,
+  viewDate,
+  setViewDate,
 }: {
   data: StockCompanyEvents;
   symbol: string;
   companyName: string;
+  today: Date;
+  viewDate: Date;
+  setViewDate: Dispatch<SetStateAction<Date>>;
 }) {
   const t = useT();
   const locale = useLocale();
-  /** The mock feed hangs off April 2026, so "today" is pinned there too —
-   *  otherwise the grid would open on a real month with nothing in it. */
-  const today = useMemo(() => new Date(2026, 3, 30), []);
-  const [viewDate, setViewDate] = useState(
-    () => new Date(data.initialMonth.year, data.initialMonth.month, 1),
-  );
 
   /** Stored as the hidden set, not the shown one, so every kind the feed grows
    *  later starts visible without anyone remembering to opt it in. */
@@ -644,9 +645,13 @@ export function StockCompanyTab({
 }) {
   const t = useT();
   const [subTab, setSubTab] = useState<CompanySubTab>("events");
+  /** The mock feed hangs off April 2026, so mock mode pins "today" there too —
+   *  otherwise the grid would open on a real month with nothing in it. */
+  const [start] = useState(companyCalendarStart);
+  const [viewDate, setViewDate] = useState(start.month);
   // The tab's own resource: while it loads, only this body is a skeleton —
   // the ticker header, quote and detail tab strip stay up around it.
-  const { data, isLoading } = useStockCompanyInfo(symbol);
+  const { data, isLoading } = useStockCompanyInfo(symbol, viewDate);
 
   if (isLoading) return <StockTabBodySkeleton />;
   // Loaded with nothing: say so, rather than a skeleton that never resolves.
@@ -674,7 +679,14 @@ export function StockCompanyTab({
       </div>
 
       {subTab === "events" ? (
-        <CompanyEventsSection data={data} symbol={symbol} companyName={companyName} />
+        <CompanyEventsSection
+          data={data}
+          symbol={symbol}
+          companyName={companyName}
+          today={start.today}
+          viewDate={viewDate}
+          setViewDate={setViewDate}
+        />
       ) : (
         <CompanySubTabPlaceholder label={t.stock.company.subTabs[subTab] ?? subTab} />
       )}

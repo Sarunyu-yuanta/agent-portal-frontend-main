@@ -11,7 +11,8 @@
  * Replace it with a real per-client figure from the backend.
  */
 
-import { mockClientDetails, mockKYCData } from "@/mocks/mock-data";
+import { mockClientDetails } from "@/mocks/mock-data";
+import { clientKycExpiry } from "@/features/client-profile/lib/client-detail-data";
 import { ALLOCATION_SLICES } from "@/features/portfolio/components/AssetSummarySection";
 import { ASSET_CLASS, LIABILITIES_MULTIPLIER, displayAssetLabel } from "@/lib/client-utils";
 import type { Dictionary } from "@/i18n/dictionaries/th";
@@ -151,13 +152,16 @@ export function getSegmentBreakdown(clients: Client[]): [string, number][] {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]);
 }
 
-/** Clients whose KYC expires within 30 days, enriched and sorted by urgency. */
+/**
+ * Clients whose KYC expires within 30 days (or has lapsed), most urgent first —
+ * from each client's own `kycNextReview`, like every other KYC surface.
+ */
 export function getKycDueClients(clients: Client[]) {
-  return mockKYCData
-    .filter((k) => k.daysUntilExpiry < 30)
-    .flatMap((k) => {
-      const client = clients.find((c) => c.id === k.clientId);
-      return client ? [{ ...k, client }] : [];
+  return clients
+    .flatMap((client) => {
+      const expiry = clientKycExpiry(client);
+      if (!expiry || expiry.daysLeft === null || !expiry.dueSoon) return [];
+      return [{ id: client.id, client, nextReview: expiry.date, daysUntilExpiry: expiry.daysLeft }];
     })
     .sort((a, b) => a.daysUntilExpiry - b.daysUntilExpiry);
 }

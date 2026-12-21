@@ -14,28 +14,40 @@ clients:
       - $ref: "../../common/parameters.yaml#/Cursor"
       - name: q
         in: query
-        description: Search by client id or name (EN/TH), case-insensitive, min 2 chars.
+        description: |-
+          Search by client id or name (EN/TH), case-insensitive, min 2 chars.
+
+          ค้นหาด้วยรหัสลูกค้าหรือชื่อ (EN/TH) ไม่สนตัวพิมพ์ อย่างน้อย 2 ตัวอักษร
         schema:
           type: string
           minLength: 2
       - name: segment
         in: query
+        description: |-
+          Only clients in this wealth band (HNW / UHNW).
+
+          เฉพาะลูกค้าในกลุ่มความมั่งคั่งนี้ (HNW / UHNW)
         schema:
           $ref: "../components/clients.yaml#/ClientSegment"
       - name: sort
         in: query
-        description: Sort field; prefix with `-` for descending.
+        description: |-
+          Sort field; prefix with `-` for descending.
+
+          field ที่ใช้เรียง ใส่ `-` นำหน้าเพื่อเรียงมากไปน้อย (default `-aum`)
         schema:
           type: string
           enum: [aum, -aum, displayName, -displayName, plYtdPct, -plYtdPct]
           default: -aum
       - name: include
         in: query
-        description: |
+        description: |-
           Embed related data in each row to avoid one call per client (N+1).
           `allocation` adds `allocation.slices` — needed by the Client Hub table,
           which shows value per asset class for every client.
           `contact` adds account no., phone, email and LINE id (holder contact sheet, order rows).
+
+          ฝังข้อมูลที่เกี่ยวข้องในทุกแถวเพื่อเลี่ยง N+1: `allocation` เพิ่ม `allocation.slices` (ตาราง Client Hub ใช้ทุกลูกค้า) ส่วน `contact` เพิ่มเลขบัญชี เบอร์โทร อีเมล และ LINE ID (แผ่นติดต่อผู้ถือ, แถวคำสั่งซื้อ)
         style: form
         explode: false
         schema:
@@ -168,7 +180,10 @@ clientKyc:
     tags: [KYC]
     operationId: getClientKyc
     summary: One client's KYC status and important forms
-    description: Freshness tier **Daily**.
+    description: >-
+      Freshness tier **Daily**. 404 `NOT_FOUND` when the client exists but has no KYC record yet
+      (a new client before the first KYC); `CLIENT_NOT_FOUND` / `CLIENT_NOT_IN_BOOK` as for every
+      `/v1/clients/{clientId}` path.
     parameters:
       - $ref: "../../common/parameters.yaml#/ClientId"
       - $ref: "../../common/parameters.yaml#/XRequestId"
@@ -211,7 +226,10 @@ kycDue:
       - $ref: "../../common/parameters.yaml#/XRequestId"
       - name: dueWithinDays
         in: query
-        description: Include reviews due today + N days. Overdue reviews are always included.
+        description: |-
+          Include reviews due today + N days. Overdue reviews are always included.
+
+          รวมรายการที่ครบกำหนดตั้งแต่วันนี้ถึงอีก N วัน และรวมรายการที่เลยกำหนดแล้วเสมอ
         schema:
           type: integer
           minimum: 0
@@ -438,11 +456,18 @@ holdings:
       - $ref: "../../common/parameters.yaml#/XRequestId"
       - name: accountNo
         in: query
-        description: Only positions in this account.
+        description: |-
+          Only positions in this account.
+
+          เฉพาะ position ในบัญชีนี้
         schema:
           type: string
       - name: assetClass
         in: query
+        description: |-
+          Only positions of this asset class.
+
+          เฉพาะ position ของประเภทสินทรัพย์นี้
         schema:
           $ref: "../components/clients.yaml#/AssetClass"
     responses:
@@ -590,6 +615,10 @@ productHoldings:
       - $ref: "../../common/parameters.yaml#/XRequestId"
       - name: assetClass
         in: query
+        description: |-
+          Asset class whose products to list (one Product-tab section).
+
+          ประเภทสินทรัพย์ที่ต้องการรายการสินค้า (หนึ่งส่วนของแท็บ Product)
         required: true
         schema:
           $ref: "../components/clients.yaml#/AssetClass"
@@ -648,6 +677,10 @@ clientActivities:
       - $ref: "../../common/parameters.yaml#/XRequestId"
       - name: limit
         in: query
+        description: |-
+          How many activities to return (newest first); the card shows 4, "see all" up to 20.
+
+          จำนวนกิจกรรมที่ต้องการ (ใหม่สุดก่อน) การ์ดแสดง 4 รายการ "ดูทั้งหมด" แสดงได้ถึง 20
         schema:
           type: integer
           minimum: 1
@@ -692,13 +725,19 @@ callLogs:
       - $ref: "../../common/parameters.yaml#/XRequestId"
       - name: from
         in: query
-        description: Inclusive lower bound on `startedAt`.
+        description: |-
+          Inclusive lower bound on `startedAt`.
+
+          ขอบล่างของ `startedAt` (รวมค่านี้)
         schema:
           type: string
           format: date-time
       - name: to
         in: query
-        description: Exclusive upper bound on `startedAt`.
+        description: |-
+          Exclusive upper bound on `startedAt`.
+
+          ขอบบนของ `startedAt` (ไม่รวมค่านี้)
         schema:
           type: string
           format: date-time

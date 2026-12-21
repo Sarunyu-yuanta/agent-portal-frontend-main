@@ -29,3 +29,13 @@ export class ResponseShapeError extends Error {
     this.issues = issues;
   }
 }
+
+/**
+ * The stable `code` of a Problem Details body (docs/api/conventions.md §5), or
+ * `undefined` when the error is not an {@link ApiError} carrying one.
+ */
+export function problemCode(error: unknown): string | undefined {
+  if (!(error instanceof ApiError)) return undefined;
+  const body = error.body as { code?: unknown } | undefined;
+  return typeof body?.code === "string" ? body.code : undefined;
+}

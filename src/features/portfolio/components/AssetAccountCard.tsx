@@ -12,6 +12,7 @@ import type { AssetAccountItem } from "@/types/portfolio";
 export type AssetListViewMode = "product" | "account";
 
 export function AssetAccountCard({
+  clientId,
   account,
   viewMode,
   accordion,
@@ -20,6 +21,8 @@ export function AssetAccountCard({
   onClick,
   selected,
 }: {
+  /** Whose holdings an accordion card unfolds to. */
+  clientId: string;
   account: AssetAccountItem;
   viewMode: AssetListViewMode;
   accordion?: boolean;
@@ -35,7 +38,7 @@ export function AssetAccountCard({
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
   const toggleOpen = onToggle ?? (() => setInternalOpen((p) => !p));
-  const detail = useHoldingDetail(viewMode, accordion ? account : null);
+  const detail = useHoldingDetail(clientId, viewMode, accordion ? account : null);
 
   return (
     <div

@@ -7,9 +7,16 @@ LabelValue:
   properties:
     label:
       type: string
+      description: |-
+        Cell label, already in display form (labels depend on the item's kind).
+
+        ชื่อช่อง เป็นข้อความแสดงผลแล้ว (label ต่างกันตามชนิดของรายการ)
     value:
       type: string
-      description: Display text. The record sheet shows it as-is and does no maths on it.
+      description: |-
+        Display text. The record sheet shows it as-is and does no maths on it.
+
+        ข้อความแสดงผล หน้าจอแสดงตามที่ส่งมาโดยไม่คำนวณ
 
 CalendarAssetClass:
   type: string
@@ -24,44 +31,78 @@ CorporateActionItem:
   properties:
     id:
       type: string
-      description: Stable across calls (the Command Center remembers hidden items by id).
+      description: |-
+        Stable across calls (the Command Center remembers hidden items by id).
+
+        คงที่ข้ามการเรียก (Command Center จำรายการที่ IC ซ่อนไว้ด้วย id)
       example: ca-20261210-XD-PTT
     date:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Day the action or event falls on (e.g. the XD date, coupon date).
+
+        วันที่ของ corporate action หรือเหตุการณ์ (เช่น วัน XD, วันจ่ายคูปอง)
     assetClass:
       $ref: "#/CalendarAssetClass"
+      description: |-
+        What it applies to: EQUITY (listed share), FIXED_INCOME (bond), STRUCTURED_NOTE, MUTUAL_FUND; drives the filter.
+
+        ประเภทสินทรัพย์ที่เกี่ยวข้อง: EQUITY (หุ้นจดทะเบียน), FIXED_INCOME (หุ้นกู้), STRUCTURED_NOTE, MUTUAL_FUND ใช้ในตัวกรอง
     kind:
       type: string
-      description: |
+      description: |-
         EQUITY: SET sign `XD`, `XR`, `XW`, `XT`, `XM`, `XN`, `XE`, `XB`, `XI`.
         Products: `FI-COUPON`, `FI-TRADE-CLOSE`, `FI-MATURITY`, `SN-SUB-CLOSE`, `SN-KO-OBS`,
         `SN-COUPON`, `SN-MATURITY`, `MF-IPO-CLOSE`, `MF-DIVIDEND`.
+
+        EQUITY: เครื่องหมาย SET `XD` (ไม่ได้รับเงินปันผล), `XR` (ไม่ได้รับสิทธิจองหุ้นเพิ่มทุน), `XW` (ไม่ได้รับ warrant), `XT` (ไม่ได้รับสิทธิจองที่โอนได้), `XM` (ไม่มีสิทธิเข้าประชุม), `XN` (ไม่ได้รับเงินคืนทุน), `XE` (ไม่ได้รับสิทธิแปลงสภาพ), `XB` (ไม่ได้รับสิทธิประโยชน์อื่น), `XI` (ไม่ได้รับดอกเบี้ย)
+        สินค้า: `FI-COUPON` (วันจ่ายดอกเบี้ย), `FI-TRADE-CLOSE` (วันซื้อขายสุดท้าย), `FI-MATURITY` (วันครบกำหนด), `SN-SUB-CLOSE` (ปิดจอง), `SN-KO-OBS` (วันสังเกต KO), `SN-COUPON` (วันจ่ายคูปอง), `SN-MATURITY` (วันครบกำหนด), `MF-IPO-CLOSE` (ปิด IPO), `MF-DIVIDEND` (กองทุนจ่ายปันผล) ค่าที่ไม่รู้จักยังแสดงและมีตัวกรองของตัวเอง
       example: XD
     symbol:
       type: string
+      description: |-
+        Ticker or product code, e.g. PTT.
+
+        symbol หรือรหัสสินค้า เช่น PTT
       example: PTT
     name:
       type: [string, "null"]
+      description: |-
+        Company or product name; null when not available.
+
+        ชื่อบริษัทหรือสินค้า เป็น null ถ้าไม่มี
       example: PTT PUBLIC COMPANY LIMITED
     detail:
       type: [string, "null"]
-      description: One-line summary under the title.
+      description: |-
+        One-line summary under the title.
+
+        สรุปหนึ่งบรรทัดใต้หัวข้อ (เช่น "THB 2.50 per share") เป็น null ถ้าไม่มี
       example: THB 2.50 per share
     product:
-      description: Product page the detail links to. Null for listed stocks.
+      description: |-
+        Product page the detail links to. Null for listed stocks.
+
+        หน้าสินค้าที่รายละเอียดลิงก์ไป (`ProductRef`) เป็น null สำหรับหุ้นจดทะเบียน
       oneOf:
         - $ref: "./catalog.yaml#/ProductRef"
         - type: "null"
     record:
       type: array
-      description: The record sheet — rows of label/value cells. Labels depend on `kind`.
+      description: |-
+        The record sheet — rows of label/value cells. Labels depend on `kind`.
+
+        ตารางรายละเอียด: แถวของช่อง label/value โดย label ขึ้นกับ `kind` หน้าจอแสดงตรง ๆ
       items:
         type: array
         items:
           $ref: "#/LabelValue"
     clientIds:
       type: array
-      description: Clients **in the signed-in IC's book** who hold the security/product. Computed per IC.
+      description: |-
+        Clients **in the signed-in IC's book** who hold the security/product. Computed per IC.
+
+        ลูกค้า **ใน book ของ IC ที่ login** ที่ถือหลักทรัพย์/สินค้านี้ คำนวณต่อ IC (ณ วันไหนยังเป็นคำถามเปิด Q-NC-07)
       items:
         type: string
 
@@ -71,6 +112,10 @@ CorporateActionList:
   properties:
     data:
       type: array
+      description: |-
+        Corporate actions and product events in the range.
+
+        corporate action และเหตุการณ์สินค้าในช่วงวันที่
       items:
         $ref: "#/CorporateActionItem"
 
@@ -81,24 +126,50 @@ MarketEvent:
   properties:
     id:
       type: string
+      description: |-
+        Id of the event; stable across calls.
+
+        รหัสงาน คงที่ข้ามการเรียก
       example: ev-20261203-set-outlook
     date:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Day of the event (all-day).
+
+        วันที่จัดงาน (ทั้งวัน)
     category:
       type: string
-      description: "Known: `SEMINAR`, `PROMOTION`, `QUARTERLY_BRIEFING`. Unknown values are shown under their code."
+      description: |-
+        Known: `SEMINAR`, `PROMOTION`, `QUARTERLY_BRIEFING`. Unknown values are shown under their code.
+
+        ประเภทงาน: `SEMINAR` (สัมมนา), `PROMOTION` (โปรโมชั่น), `QUARTERLY_BRIEFING` (briefing รายไตรมาส) ค่าที่ไม่รู้จักแสดงเป็นรหัส
       example: SEMINAR
     title:
       type: string
+      description: |-
+        Event title.
+
+        ชื่องาน
     detail:
       type: [string, "null"]
+      description: |-
+        Description, including time and venue as text; null when none.
+
+        รายละเอียด รวมเวลาและสถานที่ในข้อความ เป็น null ถ้าไม่มี
     facts:
       type: array
+      description: |-
+        Key facts as label/value cells, shown as-is.
+
+        ข้อเท็จจริงเป็นช่อง label/value แสดงตามที่ส่งมา
       items:
         $ref: "#/LabelValue"
     clientIds:
       type: array
-      description: Clients in the IC's book the event concerns (invited, registered).
+      description: |-
+        Clients in the IC's book the event concerns (invited, registered).
+
+        ลูกค้าใน book ของ IC ที่เกี่ยวข้องกับงาน (ถูกเชิญ, ลงทะเบียน) ความหมายที่แน่นอนยังเป็นคำถามเปิด Q-NC-08
       items:
         type: string
 
@@ -108,6 +179,10 @@ MarketEventList:
   properties:
     data:
       type: array
+      description: |-
+        Desk events in the range.
+
+        งานของโต๊ะในช่วงวันที่
       items:
         $ref: "#/MarketEvent"
 
@@ -117,15 +192,30 @@ MarketHoliday:
   properties:
     date:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        The holiday's date.
+
+        วันที่ของวันหยุด
     name:
       type: string
+      description: |-
+        Holiday name, e.g. "วันพ่อแห่งชาติ".
+
+        ชื่อวันหยุด เช่น "วันพ่อแห่งชาติ"
       example: วันพ่อแห่งชาติ
     market:
       type: string
+      description: |-
+        Whose holiday: SET (stock exchange) or BANK (bank holiday).
+
+        วันหยุดของใคร: SET (ตลาดหลักทรัพย์) หรือ BANK (วันหยุดธนาคาร)
       enum: [SET, BANK]
     substitute:
       type: boolean
-      description: A substitute day for a holiday that fell on a weekend (today computed in the browser).
+      description: |-
+        A substitute day for a holiday that fell on a weekend (today computed in the browser).
+
+        วันหยุดชดเชยของวันหยุดที่ตรงกับเสาร์-อาทิตย์ (ตอนนี้เบราว์เซอร์คำนวณเอง) BE เป็นผู้คำนวณ
 
 MarketHolidayList:
   type: object
@@ -133,5 +223,9 @@ MarketHolidayList:
   properties:
     data:
       type: array
+      description: |-
+        Holidays in the range, including substitute days.
+
+        วันหยุดในช่วงวันที่ รวมวันชดเชย
       items:
         $ref: "#/MarketHoliday"

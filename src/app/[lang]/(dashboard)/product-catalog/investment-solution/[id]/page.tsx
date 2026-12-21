@@ -22,19 +22,20 @@ export default function InvestmentSolutionDetailPage({
   const t = useT();
   const { id } = use(params);
   const router = useLocalizedRouter();
-  const { data: solution, isLoading } = useInvestmentSolution(id);
+  const { data: page, isLoading } = useInvestmentSolution(id);
   const goBack = useSectionBack();
 
   if (isLoading) {
     return <InvestmentSolutionDetailSkeleton />;
   }
-  if (!solution) {
+  if (!page) {
     return <CatalogNotFound message={t.products.notFound.investmentSolution} onBack={goBack} />;
   }
 
   return (
     <InvestmentSolutionDetail
-      solution={solution}
+      solution={page.solution}
+      products={page.products}
       onBack={goBack}
       onProductSelect={(p: StructuredProduct) => router.push(`/product-catalog/product/${p.id}`)}
     />

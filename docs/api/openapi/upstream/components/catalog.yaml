@@ -19,8 +19,16 @@ PercentRange:
   properties:
     min:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Low end of the range, in percent (2.5 = 2.5 %).
+
+        ค่าต่ำสุดของช่วง หน่วยเป็นเปอร์เซ็นต์
     max:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        High end of the range, in percent (6 = 6 %).
+
+        ค่าสูงสุดของช่วง หน่วยเป็นเปอร์เซ็นต์
 
 Sparkline:
   type: array
@@ -36,8 +44,16 @@ ProductRef:
     type:
       type: string
       enum: [STRUCTURED_PRODUCT, FIXED_INCOME_BOND, GLOBAL_BOND, GLOBAL_BOND_ISSUER, FUND, SECURITY]
+      description: |-
+        Kind of page the row opens: `STRUCTURED_PRODUCT` FCN detail · `FIXED_INCOME_BOND` Thai bond page · `GLOBAL_BOND` global bond · `GLOBAL_BOND_ISSUER` global bond issuer page · `FUND` mutual fund detail · `SECURITY` stock detail.
+
+        ประเภทหน้าที่แถวนี้ลิงก์ไป: `STRUCTURED_PRODUCT` หน้า FCN · `FIXED_INCOME_BOND` หน้าหุ้นกู้ไทย · `GLOBAL_BOND` Global bond · `GLOBAL_BOND_ISSUER` หน้า issuer ต่างประเทศ · `FUND` หน้ากองทุน · `SECURITY` หน้าหุ้นรายตัว
     id:
       type: string
+      description: |-
+        Id of the target within its `type` (productId, bondId, issuerId, fundId or stock symbol); the portal builds the route from `type` + `id`.
+
+        รหัสของปลายทางตาม `type` (productId, bondId, issuerId, fundId หรือ symbol หุ้น) portal ใช้ `type` + `id` สร้าง route
 
 # ── Search & rankings (catalog home) ─────────────────────────────────────────
 
@@ -52,14 +68,30 @@ SearchResult:
   properties:
     category:
       $ref: "#/SearchCategory"
+      description: |-
+        Which catalog category the hit belongs to (groups the search overlay).
+
+        หมวดสินค้าของผลค้นหา ใช้จัดกลุ่มในหน้าต่างค้นหา
     title:
       type: string
       example: KO - WMT
+      description: |-
+        Main line of the hit — product name or code (e.g. "KO - WMT").
+
+        บรรทัดหลักของผลค้นหา คือชื่อหรือรหัสสินค้า (เช่น "KO - WMT")
     subtitle:
       type: string
       example: Global FCN
+      description: |-
+        Second line — product kind or issuer (e.g. "Global FCN"). Plain text.
+
+        บรรทัดรอง บอกประเภทสินค้าหรือผู้ออก (เช่น "Global FCN") เป็นข้อความธรรมดา
     target:
       $ref: "#/ProductRef"
+      description: |-
+        Page the hit opens when clicked.
+
+        หน้าที่จะเปิดเมื่อกดผลค้นหานี้
 
 SearchResultList:
   type: object
@@ -70,6 +102,10 @@ SearchResultList:
       maxItems: 20
       items:
         $ref: "#/SearchResult"
+      description: |-
+        Matching products, at most 20, best match first.
+
+        สินค้าที่ตรงกับคำค้น ไม่เกิน 20 รายการ
 
 RankingCategory:
   type: string
@@ -81,36 +117,69 @@ RankingItem:
   properties:
     rank:
       type: integer
+      description: |-
+        Position in the group, 1 = top.
+
+        ลำดับในกลุ่ม 1 = อันดับแรก
     target:
       $ref: "#/ProductRef"
+      description: |-
+        Page the ranking row opens (product, bond, issuer, fund or stock).
+
+        หน้าที่แถวอันดับนี้ลิงก์ไป (สินค้า หุ้นกู้ issuer กองทุน หรือหุ้น)
     title:
       type: string
+      description: |-
+        Main label of the row — stock symbol, fund code or product name.
+
+        ชื่อหลักของแถว เช่น symbol หุ้น รหัสกองทุน หรือชื่อสินค้า
     subtitle:
       type: string
-      description: Second line (company name, underlying …). Plain text, no figures.
+      description: |-
+        Second line (company name, underlying …). Plain text, no figures.
+
+        บรรทัดที่สอง (ชื่อบริษัท, underlying …) เป็นข้อความธรรมดา ไม่มีตัวเลข
     sales:
-      description: SALES groups — sales in the last 7 days.
+      description: |-
+        SALES groups — sales in the last 7 days. Null in FILL groups (source: Q-PC-16).
+
+        กลุ่ม SALES เท่านั้น: ยอดขายใน 7 วันล่าสุด เป็น null ในกลุ่ม FILL (ที่มาของตัวเลข Q-PC-16)
       oneOf:
         - $ref: "../../common/schemas.yaml#/Money"
         - type: "null"
     orderCount:
       type: [integer, "null"]
+      description: |-
+        SALES groups — number of orders in the last 7 days. Null in FILL groups.
+
+        กลุ่ม SALES: จำนวนออเดอร์ใน 7 วันล่าสุด เป็น null ในกลุ่ม FILL
     salesChangePct:
-      description: SALES groups — sales vs the previous 7 days.
+      description: |-
+        SALES groups — sales vs the previous 7 days. Percent, signed; null in FILL groups.
+
+        กลุ่ม SALES: % การเปลี่ยนแปลงของยอดขายเทียบกับ 7 วันก่อนหน้า (ติดลบได้) เป็น null ในกลุ่ม FILL
       oneOf:
         - $ref: "../../common/schemas.yaml#/Percent"
         - type: "null"
     highlight:
       type: boolean
-      description: Yuanta Highlight.
+      description: |-
+        Yuanta Highlight. Editorial flag shown as a badge; source open — Q-PC-16.
+
+        ธง Yuanta Highlight (ป้ายบนแถว) เป็นธงด้าน editorial ที่มายังไม่ชัด — Q-PC-16
     cioView:
       type: boolean
-      description: In the CIO View list.
+      description: |-
+        In the CIO View list.
+
+        อยู่ในรายการ CIO View (ป้ายบนแถว) ที่มายังไม่ชัด — Q-PC-16
     productId:
       type: [string, "null"]
-      description: |
+      description: |-
         Orders id to join the live book (FILL groups). For FIXED_INCOME_BOND / GLOBAL_BOND the
         `target` is the catalog bond / issuer, so this names the bookable bond. Null if not bookable.
+
+        id ของ Orders ใช้ต่อยอดจองจาก book (กลุ่ม FILL) สำหรับ FIXED_INCOME_BOND / GLOBAL_BOND `target` คือหุ้นกู้/issuer ใน catalog field นี้จึงบอกหุ้นกู้ที่จองได้จริง เป็น null ถ้าจองไม่ได้
 
 RankingGroup:
   type: object
@@ -118,16 +187,31 @@ RankingGroup:
   properties:
     category:
       $ref: "#/RankingCategory"
+      description: |-
+        Product category this ranking group covers (one card / tab on the Recommended tab).
+
+        หมวดสินค้าของกลุ่มอันดับนี้ (หนึ่งการ์ด/แท็บในแท็บ Recommended)
     measure:
       type: string
-      description: "`SALES` — ranked by 7-day sales · `FILL` — bookable products ranked by booking fill (the BFF adds the fill from Orders)."
+      description: |-
+        `SALES` — ranked by 7-day sales · `FILL` — bookable products ranked by booking fill (the BFF adds the fill from Orders).
+
+        `SALES` เรียงตามยอดขาย 7 วัน · `FILL` สินค้าที่จองได้ เรียงตามยอดจองเทียบเป้า (BFF เติมยอดจองจาก Orders)
       enum: [SALES, FILL]
     items:
       type: array
       items:
         $ref: "#/RankingItem"
+      description: |-
+        Ranked rows, in rank order.
+
+        รายการในกลุ่ม เรียงตามอันดับ
     asOf:
       $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the ranking was last computed by the source (shown as the data date).
+
+        เวลาที่ระบบต้นทางคำนวณอันดับล่าสุด
 
 RankingGroupList:
   type: object
@@ -137,6 +221,10 @@ RankingGroupList:
       type: array
       items:
         $ref: "#/RankingGroup"
+      description: |-
+        One entry per ranking category (6 groups today).
+
+        หนึ่งรายการต่อหมวดอันดับ (ตอนนี้มี 6 กลุ่ม)
 
 # ── Structured products ──────────────────────────────────────────────────────
 
@@ -146,17 +234,32 @@ Underlying:
   properties:
     ticker:
       type: string
-      description: Bloomberg-style ticker.
+      description: |-
+        Bloomberg-style ticker.
+
+        ticker แบบ Bloomberg ของหุ้นอ้างอิง (เช่น "KO US") แสดงบนการ์ดและ term sheet
       example: KO US
     name:
       type: string
       example: The Coca-Cola Company
+      description: |-
+        Company name of the underlying stock (FCN presentation, term sheet).
+
+        ชื่อบริษัทของหุ้นอ้างอิง (FCN presentation, term sheet)
     sector:
       type: [string, "null"]
       example: Consumer Staples
+      description: |-
+        Sector of the underlying (FCN presentation). Null when unknown — e.g. the Thai FCN sheet carries none (Q-PC-05).
+
+        sector ของหุ้นอ้างอิง (FCN presentation) เป็น null ถ้าไม่ทราบ เช่น Thai FCN ไม่มีข้อมูลนี้ (Q-PC-05)
     logoUrl:
       type: [string, "null"]
       format: uri-reference
+      description: |-
+        Company logo for the card. Null = the portal shows a placeholder.
+
+        โลโก้บริษัทบนการ์ด เป็น null แล้ว portal แสดงรูปแทน
 
 StructuredProduct:
   type: object
@@ -186,78 +289,161 @@ StructuredProduct:
     productId:
       type: string
       example: ko-wmt
+      description: |-
+        Product id — the same id Orders uses, so the card opens the booking form directly.
+
+        รหัสสินค้า เป็น id เดียวกับที่ Orders ใช้ กดจองจากการ์ดได้ทันที
     desk:
       type: string
       enum: [GLOBAL_STRUCTURED, THAI_STRUCTURED]
+      description: |-
+        Desk that sells it: `GLOBAL_STRUCTURED` Global FCN (USD, foreign underlyings) · `THAI_STRUCTURED` Thai FCN.
+
+        โต๊ะที่ขาย: `GLOBAL_STRUCTURED` Global FCN (หุ้นอ้างอิงต่างประเทศ) · `THAI_STRUCTURED` Thai FCN
     productName:
       type: string
       example: Global FCN
+      description: |-
+        Product name on the card header (e.g. "Global FCN").
+
+        ชื่อสินค้าบนหัวการ์ด (เช่น "Global FCN")
     productType:
       type: string
       example: Yield Enhancement
+      description: |-
+        Product type label (e.g. "Yield Enhancement"). Thai FCN repeats the product name.
+
+        ประเภทสินค้า (เช่น "Yield Enhancement") Thai FCN ใช้ค่าเดียวกับชื่อสินค้า
     theme:
       type: [string, "null"]
-      description: THAI_STRUCTURED only — the investment theme the Thai table groups by.
+      description: |-
+        THAI_STRUCTURED only — the investment theme the Thai table groups by.
+
+        เฉพาะ THAI_STRUCTURED: ธีมการลงทุนที่ตาราง Thai FCN ใช้จัดกลุ่ม เป็น null สำหรับ Global
       example: null
     underlyings:
       type: array
       minItems: 1
       items:
         $ref: "#/Underlying"
+      description: |-
+        Underlying stocks of the basket, in basket order (1–3; Thai FCN BBG code 1–3).
+
+        หุ้นอ้างอิงของตะกร้า เรียงตามลำดับในตะกร้า (1–3 ตัว, Thai FCN คือ BBG code 1–3)
     issuer:
       type: [string, "null"]
-      description: Shown on the FCN presentation (today a hard-coded fallback "NOMURA").
+      description: |-
+        Shown on the FCN presentation (today a hard-coded fallback "NOMURA"). Null when unknown (Q-PC-05).
+
+        ผู้ออกสินค้า แสดงใน FCN presentation (ตอนนี้ hard-code "NOMURA") เป็น null ถ้าไม่ทราบ — Q-PC-05
       example: Nomura
     couponPa:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Coupon per year, in percent (28.33 = 28.33 %).
+
+        อัตราดอกเบี้ย (คูปอง) ต่อปี หน่วยเป็นเปอร์เซ็นต์
     couponFrequencyMonths:
       type: [integer, "null"]
-      description: Coupon paid every N months.
+      description: |-
+        Coupon paid every N months. Null when not given (Thai FCN).
+
+        จ่ายคูปองทุก N เดือน (portal เขียนเป็น "ทุก 3 เดือน") เป็น null ถ้าไม่มีข้อมูล (Thai FCN)
       example: 3
     tenorMonths:
       type: integer
-      description: One tenor. The mock shows 6 on the card and 12 on the detail page — Q-PC-03.
+      description: |-
+        One tenor. The mock shows 6 on the card and 12 on the detail page — Q-PC-03.
+
+        อายุสินค้า (tenor) หน่วยเป็นเดือน มีค่าเดียว mock การ์ดเขียน 6 แต่หน้ารายละเอียดเขียน 12 — Q-PC-03
       example: 6
     koType:
       type: [string, "null"]
-      description: THAI_STRUCTURED — e.g. "Period End". Q-PC-04.
+      description: |-
+        THAI_STRUCTURED — e.g. "Period End". Q-PC-04.
+
+        THAI_STRUCTURED: รูปแบบการ KO (Knock-out) เช่น "Period End" ค่าที่เป็นไปได้ยังไม่ชัด (Q-PC-04) เป็น null สำหรับ Global
       example: null
     koPct:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Knock-out barrier, percent of the initial price (100 = 100 %). At or above it on an observation date the note ends early.
+
+        ระดับ KO (Knock-out) เป็น % ของราคาเริ่มต้น ถ้าราคาถึงระดับนี้ในวันสังเกต สินค้าจะสิ้นสุดก่อนกำหนด
     strikePct:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Strike, percent of the initial price — the level at which the investor would receive the stock if knocked in.
+
+        ระดับ Strike เป็น % ของราคาเริ่มต้น คือราคาที่ผู้ลงทุนอาจต้องรับหุ้นเมื่อเกิด KI
     kiPct:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Knock-in barrier, percent of the initial price. Below it, principal is no longer protected.
+
+        ระดับ KI (Knock-in) เป็น % ของราคาเริ่มต้น ถ้าราคาต่ำกว่าระดับนี้ เงินต้นจะไม่ได้รับการคุ้มครอง
     currency:
       $ref: "../../common/schemas.yaml#/CurrencyCode"
+      description: |-
+        Currency the note is denominated in (USD, THB …).
+
+        สกุลเงินของสินค้า (USD, THB …)
     minInvestment:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Minimum ticket per client order, in the product currency.
+
+        เงินลงทุนขั้นต่ำต่อออเดอร์ของลูกค้า ในสกุลเงินของสินค้า
     notional:
       $ref: "../../common/schemas.yaml#/Money"
-      description: The basket's target (Request / Notional Size).
+      description: |-
+        The basket's target (Request / Notional Size).
+
+        เป้าหมายยอดรวมของตะกร้า (Request / Notional Size) ยอดจองเทียบกับค่านี้
     offerDate:
       type: [string, "null"]
       format: date
+      description: |-
+        Date the product is offered ("วันเสนอขาย" on the card). Null when not set (Thai FCN).
+
+        วันเสนอขายบนการ์ด เป็น null ถ้าไม่ได้กำหนด (Thai FCN)
     status:
       $ref: "#/ProductStatus"
+      description: |-
+        Whether it takes bookings. The card's "closed" / "in progress" badge comes from Orders (`order-books`), not from this.
+
+        สถานะการรับจองของสินค้า ป้าย "ปิดรับ" / "กำลังดำเนินการสั่งซื้อ" บนการ์ดมาจาก Orders (`order-books`) ไม่ใช่ field นี้
     tags:
       type: array
       items:
         type: string
         enum: [ALMOST_FULL, PRINCIPAL_PROTECTED]
+      description: |-
+        Card badges: `ALMOST_FULL` booking nearly full (ใกล้เต็ม) · `PRINCIPAL_PROTECTED` principal-protected (คุ้มครองเงินต้น). Empty = no badge.
+
+        ป้ายบนการ์ด: `ALMOST_FULL` ใกล้เต็ม · `PRINCIPAL_PROTECTED` คุ้มครองเงินต้น ว่าง = ไม่มีป้าย
     documents:
       type: array
-      description: |
+      description: |-
         Package files (Presentation, Term Sheet, Prospectus, Risk Disclosure, KFS, subscription form).
         Only in `GET /v1/structured-products/{productId}` — omitted from lists.
+
+        ไฟล์ในชุดเอกสาร (Presentation, Term Sheet, Prospectus, Risk Disclosure, KFS, ใบจอง) มีเฉพาะใน `GET /v1/structured-products/{productId}` รายการไม่ส่งมา
       items:
         $ref: "../../common/schemas.yaml#/DocumentRef"
     updatedAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the product's terms were last updated (the "updated" line on the card).
+
+        เวลาที่อัปเดตข้อมูลสินค้าล่าสุด (บรรทัด "อัปเดต" บนการ์ด)
     topPick:
       type: boolean
       default: false
-      description: In the desk's curated "Top pick" shelf (catalog home, 3 cards).
+      description: |-
+        In the desk's curated "Top pick" shelf (catalog home, 3 cards).
+
+        อยู่ในชั้น "Top pick" ที่โต๊ะคัดไว้ (หน้าแรก catalog แสดง 3 ใบ)
 
 StructuredProductPage:
   type: object
@@ -267,8 +453,16 @@ StructuredProductPage:
       type: array
       items:
         $ref: "#/StructuredProduct"
+      description: |-
+        This page of FCNs.
+
+        FCN ในหน้านี้
     page:
       $ref: "../../common/schemas.yaml#/CountedPageInfo"
+      description: |-
+        Paging info; `total` drives the page numbers and the "N items" count.
+
+        ข้อมูลการแบ่งหน้า `total` ใช้แสดงเลขหน้าและจำนวนรายการ
 
 TopIdea:
   type: object
@@ -278,23 +472,61 @@ TopIdea:
     ideaId:
       type: string
       example: energy
+      description: |-
+        Id of the Top Idea theme (used in the route `/top-idea/{ideaId}`).
+
+        รหัสธีม Top Idea ใช้ใน route `/top-idea/{ideaId}`
     sector:
       type: string
       example: Energy
+      description: |-
+        Sector of the theme (card label, e.g. "Energy").
+
+        sector ของธีม (ป้ายบนการ์ด เช่น "Energy")
     theme:
       type: string
       example: สงครามน้ำมันแพง
+      description: |-
+        Theme headline (e.g. "สงครามน้ำมันแพง").
+
+        หัวข้อธีม (เช่น "สงครามน้ำมันแพง")
     subtitle:
       type: [string, "null"]
+      description: |-
+        Short tagline under the theme on the card. Null = none.
+
+        คำโปรยสั้น ๆ ใต้หัวข้อธีมบนการ์ด เป็น null ถ้าไม่มี
+    imageUrl:
+      type: [string, "null"]
+      format: uri-reference
+      example: null
+      description: |-
+        Artwork for the card and the page hero. Null = the portal draws its own art for the five
+        known sectors (Energy, Material, Industrials, Consumer Discretionary, Consumer Staples)
+        and a plain banner for any other.
+
+        รูปของการ์ดและ hero ของหน้าธีม เป็น null = portal ใช้ภาพของตัวเองสำหรับ 5 sector ที่รู้จัก
+        (Energy, Material, Industrials, Consumer Discretionary, Consumer Staples) และแบนเนอร์เรียบ ๆ สำหรับ sector อื่น
     maxCouponPa:
       $ref: "../../common/schemas.yaml#/Percent"
-      description: '"Up to …" on the card and the hero.'
+      description: |-
+        "Up to …" on the card and the hero. Highest coupon p.a. among the theme's products, percent.
+
+        คูปองต่อปีสูงสุดในธีม (ข้อความ "สูงสุด …" บนการ์ดและ hero) หน่วยเป็นเปอร์เซ็นต์
     productIds:
       type: array
       items:
         type: string
+      description: |-
+        Structured product ids picked for the theme, in display order (who picks them: Q-PC-06).
+
+        productId ของ structured product ที่เลือกเข้าธีม เรียงตามลำดับแสดง (ใครเลือก: Q-PC-06)
     updatedAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the theme or its product list was last changed.
+
+        เวลาที่ธีมหรือรายการสินค้าเปลี่ยนล่าสุด
 
 TopIdeaList:
   type: object
@@ -304,6 +536,10 @@ TopIdeaList:
       type: array
       items:
         $ref: "#/TopIdea"
+      description: |-
+        All Top Idea themes.
+
+        ธีม Top Idea ทั้งหมด
 
 InvestmentSolution:
   type: object
@@ -312,28 +548,58 @@ InvestmentSolution:
     solutionId:
       type: string
       example: high-conviction
+      description: |-
+        Id of the package (route `/investment-solution/{solutionId}`).
+
+        รหัสแพ็กเกจ ใช้ใน route `/investment-solution/{solutionId}`
     name:
       type: string
       example: High Conviction
+      description: |-
+        Package name (e.g. "High Conviction").
+
+        ชื่อแพ็กเกจ (เช่น "High Conviction")
     description:
       type: string
+      description: |-
+        Description text on the card and the package page.
+
+        คำอธิบายบนการ์ดและหน้าแพ็กเกจ
     heroImageUrl:
       type: [string, "null"]
       format: uri-reference
+      description: |-
+        Card / hero image. Null = default artwork.
+
+        รูปบนการ์ด/hero เป็น null แล้วใช้รูป default
     couponRange:
-      description: Shown only when set.
+      description: |-
+        Shown only when set.
+
+        ช่วงคูปองของแพ็กเกจ (เปอร์เซ็นต์) แสดงเฉพาะเมื่อมีค่า เป็น null แล้วไม่แสดง
       oneOf:
         - $ref: "#/PercentRange"
         - type: "null"
     tenorMonths:
       type: [integer, "null"]
-      description: On the catalog-home card only.
+      description: |-
+        On the catalog-home card only. Months; null when not set.
+
+        tenor ของแพ็กเกจ หน่วยเป็นเดือน แสดงบนการ์ดหน้าแรก catalog เท่านั้น เป็น null ถ้าไม่มี
     productIds:
       type: array
       items:
         type: string
+      description: |-
+        Structured product ids in the package, in display order (Q-PC-06).
+
+        productId ของ structured product ในแพ็กเกจ เรียงตามลำดับแสดง (Q-PC-06)
     updatedAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the package was last changed.
+
+        เวลาที่แพ็กเกจเปลี่ยนล่าสุด
 
 InvestmentSolutionList:
   type: object
@@ -343,6 +609,10 @@ InvestmentSolutionList:
       type: array
       items:
         $ref: "#/InvestmentSolution"
+      description: |-
+        All Investment Solution packages (catalog-home cards).
+
+        แพ็กเกจ Investment Solution ทั้งหมด (การ์ดหน้าแรก catalog)
 
 # ── Thai fixed income ────────────────────────────────────────────────────────
 
@@ -353,10 +623,18 @@ CreditRating:
     rating:
       type: string
       example: BBB+
+      description: |-
+        Credit rating as published by the Thai rating agency (e.g. "BBB+").
+
+        อันดับความน่าเชื่อถือตามที่สถาบันจัดอันดับประกาศ (เช่น "BBB+")
     outlook:
       type: [string, "null"]
       enum: [POSITIVE, STABLE, NEGATIVE, DEVELOPING, null]
       example: STABLE
+      description: |-
+        Rating outlook: `POSITIVE` may be upgraded · `STABLE` no change expected · `NEGATIVE` may be downgraded · `DEVELOPING` could go either way. Null = not published.
+
+        แนวโน้มอันดับเครดิต: `POSITIVE` บวก · `STABLE` คงที่ · `NEGATIVE` ลบ · `DEVELOPING` ยังไม่ชัดเจน เป็น null ถ้าไม่มีการประกาศ
 
 FixedIncomeBond:
   type: object
@@ -383,74 +661,156 @@ FixedIncomeBond:
     bondId:
       type: string
       example: mqdc482b-0
+      description: |-
+        Catalog id of the bond (route `/fixed-income/bond/{bondId}`).
+
+        รหัสหุ้นกู้ใน catalog ใช้ใน route `/fixed-income/bond/{bondId}`
     productId:
       type: string
-      description: Id in Orders.
+      description: |-
+        Id in Orders. Used to open the booking form.
+
+        id ของหุ้นกู้ใน Orders ใช้เปิดฟอร์มจอง
       example: fi-mqdc482b-0
     symbol:
       type: string
       example: MQDC482B
+      description: |-
+        ThaiBMA bond symbol (e.g. "MQDC482B").
+
+        ชื่อย่อหุ้นกู้ (เช่น "MQDC482B")
     issuerId:
       type: string
       example: mqdc
+      description: |-
+        Id of the issuing company (links to the company page).
+
+        รหัสบริษัทผู้ออก ใช้ลิงก์ไปหน้าบริษัท
     issuerName:
       type: string
       example: บริษัท แมกโนเลีย ควอลิตี้ ดีเวล็อปเม้นต์ คอร์ปอเรชั่น จำกัด
+      description: |-
+        Issuer's full company name.
+
+        ชื่อเต็มของบริษัทผู้ออก
     logoUrl:
       type: [string, "null"]
       format: uri-reference
+      description: |-
+        Issuer logo. Null = placeholder.
+
+        โลโก้บริษัทผู้ออก เป็น null แล้วแสดงรูปแทน
     market:
       type: string
       enum: [PRIMARY, SECONDARY]
+      description: |-
+        `PRIMARY` new issue being offered (ตลาดแรก) · `SECONDARY` already issued, sold from inventory (ตลาดรอง).
+
+        `PRIMARY` ตลาดแรก (หุ้นกู้ออกใหม่ที่เปิดเสนอขาย) · `SECONDARY` ตลาดรอง (หุ้นกู้ที่ออกแล้ว)
     status:
       $ref: "#/ProductStatus"
+      description: |-
+        Offer status; only `OPEN` shows the booking button (UPCOMING is listed but not bookable).
+
+        สถานะการเสนอขาย ปุ่มจองแสดงเฉพาะ `OPEN` (UPCOMING แสดงแต่จองไม่ได้)
     ytmPct:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Yield to maturity, percent per year.
+
+        อัตราผลตอบแทนเมื่อถือจนครบกำหนด (YTM) ต่อปี หน่วยเป็นเปอร์เซ็นต์
     couponPct:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Coupon rate, percent per year.
+
+        อัตราดอกเบี้ยหน้าตั๋ว (คูปอง) ต่อปี หน่วยเป็นเปอร์เซ็นต์
     couponFrequencyMonths:
       type: integer
       example: 3
+      description: |-
+        Coupon paid every N months (3 = quarterly).
+
+        จ่ายดอกเบี้ยทุก N เดือน (3 = ทุกไตรมาส)
     maturityDate:
       $ref: "../../common/schemas.yaml#/BusinessDate"
-      description: The portal shows the remaining tenor computed from this date.
+      description: |-
+        The portal shows the remaining tenor computed from this date.
+
+        วันครบกำหนดไถ่ถอน portal คำนวณอายุคงเหลือจากวันนี้
     issuerRating:
       oneOf:
         - $ref: "#/CreditRating"
         - type: "null"
+      description: |-
+        Company (issuer) credit rating and outlook. Null when the issuer is unrated.
+
+        อันดับเครดิตของบริษัทผู้ออก (พร้อม outlook) เป็น null ถ้าบริษัทไม่มีอันดับเครดิต
     bondRating:
       $ref: "#/CreditRating"
+      description: |-
+        Credit rating of this bond issue.
+
+        อันดับเครดิตของหุ้นกู้รุ่นนี้
     riskLevel:
       type: integer
       minimum: 1
       maximum: 8
+      description: |-
+        Product risk level 1 (lowest) – 8 (highest), as shown on the risk badge.
+
+        ระดับความเสี่ยงของสินค้า 1 (ต่ำสุด) – 8 (สูงสุด) แสดงบนป้ายความเสี่ยง
     secured:
       type: boolean
-      description: มีประกัน / ไม่มีประกัน.
+      description: |-
+        Whether the bond is secured by collateral (true = มีประกัน, false = ไม่มีประกัน).
+
+        หุ้นกู้มีหลักประกันหรือไม่ (true = มีประกัน, false = ไม่มีประกัน)
     offerTypes:
       type: array
-      description: Investor types the issue is offered to (PO = public, HNW = high-net-worth …) — Q-PC-07.
+      description: |-
+        Investor types the issue is offered to (PO = public, HNW = high-net-worth …) — Q-PC-07.
+
+        ประเภทผู้ลงทุนที่เสนอขาย (PO = ประชาชนทั่วไป, HNW = ผู้ลงทุนรายใหญ่ …) ค่าทั้งหมดยังไม่ชัด — Q-PC-07
       items:
         type: string
       example: [PO, HNW]
     subscription:
-      description: Sale window (PRIMARY). Null on the secondary market.
+      description: |-
+        Sale window (PRIMARY). Null on the secondary market.
+
+        ช่วงเปิดจอง (ตลาดแรก) เป็น null ในตลาดรอง
       oneOf:
         - type: object
           required: [start, end]
           properties:
             start:
               $ref: "../../common/schemas.yaml#/BusinessDate"
+              description: |-
+                First day of the subscription window.
+
+                วันแรกของช่วงเปิดจอง
             end:
               $ref: "../../common/schemas.yaml#/BusinessDate"
+              description: |-
+                Last day of the subscription window (the portal shows the days left).
+
+                วันสุดท้ายของช่วงเปิดจอง (portal แสดงจำนวนวันที่เหลือ)
         - type: "null"
     documents:
       type: array
-      description: Fact sheet, presentation … (document buttons on the bond page). Downloaded via `/v1/documents/{id}/content`.
+      description: |-
+        Fact sheet, presentation … (document buttons on the bond page). Downloaded via `/v1/documents/{id}/content`.
+
+        เอกสาร เช่น Fact sheet, Presentation (ปุ่มเอกสารในหน้าหุ้นกู้) ดาวน์โหลดผ่าน `/v1/documents/{id}/content`
       items:
         $ref: "../../common/schemas.yaml#/DocumentRef"
     updatedAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the bond's data was last updated.
+
+        เวลาที่อัปเดตข้อมูลหุ้นกู้ล่าสุด
 
 FixedIncomeBondPage:
   type: object
@@ -460,8 +820,16 @@ FixedIncomeBondPage:
       type: array
       items:
         $ref: "#/FixedIncomeBond"
+      description: |-
+        This page of Thai bonds.
+
+        หุ้นกู้ไทยในหน้านี้
     page:
       $ref: "../../common/schemas.yaml#/CountedPageInfo"
+      description: |-
+        Paging info; `total` drives the page numbers and the count.
+
+        ข้อมูลการแบ่งหน้า `total` ใช้แสดงเลขหน้าและจำนวนรายการ
 
 FixedIncomeIssuer:
   type: object
@@ -471,27 +839,62 @@ FixedIncomeIssuer:
     issuerId:
       type: string
       example: mqdc
+      description: |-
+        Company id (route `/fixed-income/company/{issuerId}`).
+
+        รหัสบริษัท ใช้ใน route `/fixed-income/company/{issuerId}`
     shortName:
       type: string
       example: MQDC
+      description: |-
+        Short name / abbreviation (company page title, filter option).
+
+        ชื่อย่อบริษัท (หัวหน้าบริษัท, ตัวเลือกในตัวกรอง)
     fullName:
       type: string
+      description: |-
+        Full legal company name.
+
+        ชื่อเต็มของบริษัท
     logoUrl:
       type: [string, "null"]
       format: uri-reference
+      description: |-
+        Company logo. Null = placeholder.
+
+        โลโก้บริษัท เป็น null แล้วแสดงรูปแทน
     description:
       type: [string, "null"]
+      description: |-
+        About-the-company text on the company page. Null = none.
+
+        คำอธิบายบริษัทในหน้าบริษัท เป็น null ถ้าไม่มี
     offerTypes:
       type: array
       items:
         type: string
+      description: |-
+        Investor types the company's issues are offered to (PO, HNW …) — Q-PC-07.
+
+        ประเภทผู้ลงทุนที่หุ้นกู้ของบริษัทเสนอขาย (PO, HNW …) — Q-PC-07
     minSubscription:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Minimum subscription amount per order.
+
+        ยอดจองขั้นต่ำต่อรายการ
     subscriptionIncrement:
       $ref: "../../common/schemas.yaml#/Money"
-      description: '"ทวีคูณครั้งละ …".'
+      description: |-
+        Subscription step above the minimum ("in multiples of …").
+
+        ทวีคูณของยอดจองที่เกินขั้นต่ำ ("ทวีคูณครั้งละ …")
     updatedAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the company data was last updated.
+
+        เวลาที่อัปเดตข้อมูลบริษัทล่าสุด
 
 # ── Global bonds ─────────────────────────────────────────────────────────────
 
@@ -517,46 +920,103 @@ GlobalBond:
     bondId:
       type: string
       example: a1
+      description: |-
+        Catalog id of the global bond.
+
+        รหัส Global bond ใน catalog
     productId:
       type: string
-      description: Id in Orders. Every bond is bookable (today 9 of 15 rows fall back to an external link).
+      description: |-
+        Id in Orders. Every bond is bookable (today 9 of 15 rows fall back to an external link).
+
+        id ใน Orders ทุกตัวต้องจองผ่าน Portal ได้ (ตอนนี้ 9 ใน 15 แถวยังเปิดลิงก์ภายนอก)
       example: gb-a1
     name:
       type: string
       example: AAPL 1 3/8 05/05/26
+      description: |-
+        Bond short name in market convention: issuer ticker, coupon, maturity (e.g. "AAPL 1 3/8 05/05/26").
+
+        ชื่อหุ้นกู้แบบย่อตามตลาด: ticker ผู้ออก, คูปอง, วันครบกำหนด (เช่น "AAPL 1 3/8 05/05/26")
     issuerId:
       type: string
       example: apple
+      description: |-
+        Id of the issuer (links to the issuer page).
+
+        รหัส issuer ใช้ลิงก์ไปหน้า issuer
     logoUrl:
       type: [string, "null"]
       format: uri-reference
+      description: |-
+        Issuer logo. Null = placeholder.
+
+        โลโก้ issuer เป็น null แล้วแสดงรูปแทน
     isin:
       type: string
       pattern: "^[A-Z]{2}[A-Z0-9]{9}[0-9]$"
       example: US037833CF61
+      description: |-
+        ISIN code of the bond (12 characters).
+
+        รหัส ISIN ของหุ้นกู้ (12 ตัวอักษร)
     currency:
       $ref: "../../common/schemas.yaml#/CurrencyCode"
+      description: |-
+        Currency of the bond (usually USD).
+
+        สกุลเงินของหุ้นกู้ (ส่วนใหญ่ USD)
     couponPct:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Coupon rate, percent per year.
+
+        อัตราคูปองต่อปี หน่วยเป็นเปอร์เซ็นต์
     price:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Bond price quoted per 100 of face value (e.g. 98.45), decimal string.
+
+        ราคาหุ้นกู้ต่อมูลค่าที่ตราไว้ 100 (เช่น 98.45) เป็น decimal string
     yieldPct:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Yield at the current price, percent per year.
+
+        อัตราผลตอบแทน (yield) ที่ราคาปัจจุบัน ต่อปี หน่วยเป็นเปอร์เซ็นต์
     maturityDate:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Maturity date.
+
+        วันครบกำหนดไถ่ถอน
     durationYears:
       type: number
       example: 1.7
+      description: |-
+        Duration in years — the Short (≤ 3) / Long (> 3) filter uses it.
+
+        Duration หน่วยเป็นปี ตัวกรองระยะสั้น (≤ 3 ปี) / ยาว (> 3 ปี) ใช้ค่านี้
     topPick:
       type: boolean
+      description: |-
+        In the curated Top pick list on the Global Bond tab.
+
+        อยู่ในรายการ Top pick ที่คัดไว้ในแท็บ Global Bond
     documents:
       type: array
-      description: Factsheet (list rows) and Term Sheet (issuer page bond list).
+      description: |-
+        Factsheet (list rows) and Term Sheet (issuer page bond list).
+
+        เอกสาร: Factsheet (แถวในรายการ) และ Term Sheet (รายการหุ้นกู้ในหน้า issuer)
       items:
         $ref: "../../common/schemas.yaml#/DocumentRef"
     updatedAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
-      description: Price / yield as of (the "updated at" line).
+      description: |-
+        Price / yield as of (the "updated at" line).
+
+        เวลาของราคา/yield (บรรทัด "อัปเดตเมื่อ")
 
 GlobalBondPage:
   type: object
@@ -566,8 +1026,16 @@ GlobalBondPage:
       type: array
       items:
         $ref: "#/GlobalBond"
+      description: |-
+        This page of global bonds.
+
+        Global bond ในหน้านี้
     page:
       $ref: "../../common/schemas.yaml#/CountedPageInfo"
+      description: |-
+        Paging info; `total` drives the page numbers and the count.
+
+        ข้อมูลการแบ่งหน้า `total` ใช้แสดงเลขหน้าและจำนวนรายการ
 
 GlobalBondIssuer:
   type: object
@@ -589,53 +1057,126 @@ GlobalBondIssuer:
     issuerId:
       type: string
       example: apple
+      description: |-
+        Issuer id (route `/global-bond/{issuerId}`).
+
+        รหัส issuer ใช้ใน route `/global-bond/{issuerId}`
     name:
       type: string
       example: Apple Overseas Bonds
+      description: |-
+        Short title on the issuer page (e.g. "Apple Overseas Bonds").
+
+        ชื่อย่อที่ใช้เป็นหัวหน้า issuer (เช่น "Apple Overseas Bonds")
     ticker:
       type: string
       example: AAPL
+      description: |-
+        Issuer's stock ticker (e.g. "AAPL").
+
+        ticker หุ้นของ issuer (เช่น "AAPL")
     logoUrl:
       type: [string, "null"]
       format: uri-reference
+      description: |-
+        Issuer logo. Null = placeholder.
+
+        โลโก้ issuer เป็น null แล้วแสดงรูปแทน
     heroImageUrl:
       type: [string, "null"]
       format: uri-reference
+      description: |-
+        Banner image on the issuer page. Null = default.
+
+        รูป banner ในหน้า issuer เป็น null แล้วใช้รูป default
     currency:
       $ref: "../../common/schemas.yaml#/CurrencyCode"
+      description: |-
+        Currency of the issuer's bonds.
+
+        สกุลเงินของหุ้นกู้ของ issuer
     description:
       type: [string, "null"]
+      description: |-
+        About-the-issuer text. Null = none.
+
+        คำอธิบาย issuer เป็น null ถ้าไม่มี
     ratings:
       type: object
       required: [sp, moodys, fitch]
       properties:
         sp:
           type: [string, "null"]
+          description: |-
+            S&P rating (e.g. "AA+"). Null = not rated.
+
+            อันดับเครดิตจาก S&P (เช่น "AA+") เป็น null ถ้าไม่มี
         moodys:
           type: [string, "null"]
+          description: |-
+            Moody's rating (e.g. "Aaa"). Null = not rated.
+
+            อันดับเครดิตจาก Moody's (เช่น "Aaa") เป็น null ถ้าไม่มี
         fitch:
           type: [string, "null"]
+          description: |-
+            Fitch rating. Null = not rated.
+
+            อันดับเครดิตจาก Fitch เป็น null ถ้าไม่มี
+      description: |-
+        Issuer credit ratings by agency.
+
+        อันดับเครดิตของ issuer แยกตามสถาบัน
     couponRange:
       $ref: "#/PercentRange"
+      description: |-
+        Range of coupon rates across the issuer's bonds, percent.
+
+        ช่วงอัตราคูปองของหุ้นกู้ทั้งหมดของ issuer หน่วยเป็นเปอร์เซ็นต์
     yieldRange:
       $ref: "#/PercentRange"
-      description: Estimated yield.
+      description: |-
+        Estimated yield. Range across the issuer's bonds, percent.
+
+        ช่วง yield โดยประมาณของหุ้นกู้ของ issuer หน่วยเป็นเปอร์เซ็นต์
     maturityYears:
       type: object
       required: [from, to]
       properties:
         from:
           type: integer
+          description: |-
+            Earliest maturity year (Gregorian).
+
+            ปีครบกำหนดที่เร็วที่สุด (ค.ศ.)
         to:
           type: integer
+          description: |-
+            Latest maturity year (Gregorian).
+
+            ปีครบกำหนดที่ช้าที่สุด (ค.ศ.)
+      description: |-
+        Range of maturity years across the issuer's bonds (e.g. 2026–2035).
+
+        ช่วงปีครบกำหนดของหุ้นกู้ของ issuer (เช่น 2026–2035)
     recommended:
       type: boolean
-      description: Listed in "Recommended issuers" (catalog tab and issuer page).
+      description: |-
+        Listed in "Recommended issuers" (catalog tab and issuer page).
+
+        อยู่ในรายการ "Issuer แนะนำ" (แท็บ catalog และหน้า issuer)
     updatedAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the issuer data was last updated.
+
+        เวลาที่อัปเดตข้อมูล issuer ล่าสุด
     fullName:
       type: string
-      description: Legal name (recommended-issuers table); `name` is the short title on the issuer page.
+      description: |-
+        Legal name (recommended-issuers table); `name` is the short title on the issuer page.
+
+        ชื่อตามกฎหมาย (ตาราง issuer แนะนำ) ส่วน `name` คือชื่อย่อบนหน้า issuer
       example: Apple Inc.
 
 GlobalBondIssuerList:
@@ -646,6 +1187,10 @@ GlobalBondIssuerList:
       type: array
       items:
         $ref: "#/GlobalBondIssuer"
+      description: |-
+        Global bond issuers.
+
+        รายการ issuer ต่างประเทศ
 
 # ── Mutual funds ─────────────────────────────────────────────────────────────
 
@@ -697,52 +1242,117 @@ FundSummary:
     fundId:
       type: string
       example: mf-ugisfx-n
+      description: |-
+        Catalog id of the fund (route `/mutual-fund/{fundId}`).
+
+        รหัสกองทุนใน catalog ใช้ใน route `/mutual-fund/{fundId}`
     productId:
       type: string
-      description: Id used by Orders → proposals.
+      description: |-
+        Id used by Orders → proposals.
+
+        id ที่ Orders → proposals ใช้ (ส่ง Offer กองทุน)
       example: fund-UGISFX-N
     symbol:
       type: string
       example: UGISFX-N
+      description: |-
+        Fund code (e.g. "UGISFX-N").
+
+        รหัสกองทุน (เช่น "UGISFX-N")
     name:
       type: string
+      description: |-
+        Full fund name.
+
+        ชื่อเต็มของกองทุน
     riskLevel:
       $ref: "#/FundRiskLevel"
+      description: |-
+        SEC risk level of the fund (1–8, or 8+), shown as "risk: N".
+
+        ระดับความเสี่ยงของกองทุนตาม ก.ล.ต. (1–8 หรือ 8+) แสดงเป็น "risk: N"
     nav:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Latest NAV per unit (decimal string), as of `navDate`.
+
+        NAV ต่อหน่วยล่าสุด (decimal string) ณ `navDate`
     currency:
       $ref: "../../common/schemas.yaml#/CurrencyCode"
+      description: |-
+        Currency of the NAV.
+
+        สกุลเงินของ NAV
     navDate:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Date of the NAV shown.
+
+        วันที่ของ NAV ที่แสดง
     navChange:
       $ref: "../../common/schemas.yaml#/Decimal"
-      description: Change from the previous NAV.
+      description: |-
+        Change from the previous NAV. Per unit, signed.
+
+        NAV ที่เปลี่ยนจาก NAV ก่อนหน้า ต่อหน่วย (ติดลบได้)
     navChangePct:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Change from the previous NAV, percent (signed).
+
+        % การเปลี่ยนแปลงจาก NAV ก่อนหน้า (ติดลบได้)
     return1yPct:
-      description: The figure the top-performer card shows (today mislabelled as the day's change — Q-PC-10).
+      description: |-
+        The figure the top-performer card shows (today mislabelled as the day's change — Q-PC-10). Percent; null if the fund is younger than a year.
+
+        ผลตอบแทนย้อนหลัง 1 ปี (เปอร์เซ็นต์) ที่การ์ดกองทุนเด่นแสดง (ตอนนี้ label เขียนว่าเปลี่ยนแปลงรายวัน — Q-PC-10) เป็น null ถ้ากองทุนอายุไม่ถึง 1 ปี
       oneOf:
         - $ref: "../../common/schemas.yaml#/Percent"
         - type: "null"
     sparkline:
       $ref: "#/Sparkline"
+      description: |-
+        Recent NAV values for the small line chart on the card.
+
+        ค่า NAV ช่วงหลังสำหรับกราฟเส้นเล็กบนการ์ด
     tags:
       type: array
       items:
         type: string
         enum: [PICK, VIEW, HIGHLIGHT]
+      description: |-
+        Editorial badges on the card: `PICK` "Pick" · `VIEW` "View" · `HIGHLIGHT` "Highlight". Who sets them and the exact criteria are open — Q-PC-11.
+
+        ป้าย editorial บนการ์ด: `PICK` "Pick" · `VIEW` "View" · `HIGHLIGHT` "Highlight" ใครกำหนดและเกณฑ์ยังเป็นคำถามเปิด — Q-PC-11
     category:
       $ref: "#/FundCategory"
+      description: |-
+        Fund category (screener filter and catalog tabs).
+
+        หมวดกองทุน (ตัวกรองและแท็บใน catalog)
     taxSavingType:
       oneOf:
         - $ref: "#/TaxSavingType"
         - type: "null"
+      description: |-
+        Tax-saving type (RMF, TESG, TESGX); null for a non-tax-saving fund. Drives the tax planner.
+
+        ประเภทกองทุนลดหย่อนภาษี (RMF, TESG, TESGX) เป็น null ถ้าไม่ใช่กองทุนลดหย่อน ใช้ในหน้าวางแผนภาษี
     dividendPolicy:
       type: string
       enum: [PAY, NO_PAY]
+      description: |-
+        `PAY` pays dividends · `NO_PAY` does not.
+
+        `PAY` จ่ายปันผล · `NO_PAY` ไม่จ่ายปันผล
     investmentStyle:
       type: string
       enum: [ACTIVE, PASSIVE]
+      description: |-
+        `ACTIVE` aims to beat its benchmark · `PASSIVE` tracks an index.
+
+        `ACTIVE` บริหารเชิงรุกเพื่อชนะดัชนีอ้างอิง · `PASSIVE` บริหารเชิงรับ ลงทุนตามดัชนี
     amc:
       type: object
       required: [amcId, name]
@@ -750,9 +1360,21 @@ FundSummary:
         amcId:
           type: string
           example: uobam
+          description: |-
+            AMC id (screener filter value).
+
+            รหัส บลจ. (ค่าที่ใช้ในตัวกรอง)
         name:
           type: string
           example: UOBAM
+          description: |-
+            AMC display name (e.g. "UOBAM").
+
+            ชื่อ บลจ. ที่แสดง (เช่น "UOBAM")
+      description: |-
+        Asset management company (บลจ.) that runs the fund.
+
+        บริษัทหลักทรัพย์จัดการกองทุน (บลจ.) ที่บริหารกองทุน
 
 FundPage:
   type: object
@@ -762,8 +1384,16 @@ FundPage:
       type: array
       items:
         $ref: "#/FundSummary"
+      description: |-
+        This page of funds.
+
+        กองทุนในหน้านี้
     page:
       $ref: "../../common/schemas.yaml#/CountedPageInfo"
+      description: |-
+        Paging info; `total` feeds "N funds" / "1–10 of 84".
+
+        ข้อมูลการแบ่งหน้า `total` ใช้แสดง "N funds" / "1–10 of 84"
 
 ReturnPeriod:
   type: string
@@ -790,92 +1420,198 @@ FundDetail:
       properties:
         fxRiskPolicy:
           type: string
-          description: Currency-hedging policy shown as a tag.
+          description: |-
+            Currency-hedging policy shown as a tag. `NONE` not hedged · `FULL` fully hedged · `PARTIAL` partly hedged · `DISCRETIONARY` at the manager's discretion · `NOT_APPLICABLE` no FX exposure (domestic).
+
+            นโยบายป้องกันความเสี่ยงค่าเงิน แสดงเป็นป้าย: `NONE` ไม่ป้องกัน · `FULL` ป้องกันทั้งหมด · `PARTIAL` ป้องกันบางส่วน · `DISCRETIONARY` ตามดุลยพินิจผู้จัดการกองทุน · `NOT_APPLICABLE` ไม่มีความเสี่ยงค่าเงิน (ลงทุนในประเทศ)
           enum: [NONE, FULL, PARTIAL, DISCRETIONARY, NOT_APPLICABLE]
         acceptsCreditCard:
           type: boolean
+          description: |-
+            Whether the fund can be bought by credit card (shows the "Credit Card" tag).
+
+            ซื้อกองทุนนี้ด้วยบัตรเครดิตได้หรือไม่ (แสดงป้าย "Credit Card")
         investmentPolicy:
           type: string
+          description: |-
+            Investment policy text (Overview).
+
+            นโยบายการลงทุนของกองทุน (แท็บ Overview)
         fees:
           type: object
-          description: The three fee tiles on Overview.
+          description: |-
+            The three fee tiles on Overview.
+
+            ช่อง ค่าธรรมเนียม 3 ช่องในแท็บ Overview
           required: [frontEndPct, backEndPct, managementPct]
           properties:
             frontEndPct:
               $ref: "../../common/schemas.yaml#/Percent"
+              description: |-
+                Front-end (purchase) fee, percent of the amount.
+
+                ค่าธรรมเนียมการขาย (front-end) เป็น % ของยอดซื้อ
             backEndPct:
               $ref: "../../common/schemas.yaml#/Percent"
+              description: |-
+                Back-end (redemption) fee, percent of the amount.
+
+                ค่าธรรมเนียมการรับซื้อคืน (back-end) เป็น % ของยอดขาย
             managementPct:
               $ref: "../../common/schemas.yaml#/Percent"
+              description: |-
+                Management fee, percent per year of NAV.
+
+                ค่าธรรมเนียมการจัดการ เป็น % ต่อปีของ NAV
         feeTable:
           type: array
-          description: Fund info tab — actual vs maximum per fee.
+          description: |-
+            Fund info tab — actual vs maximum per fee.
+
+            แท็บข้อมูลกองทุน: ค่าธรรมเนียมที่เก็บจริงเทียบเพดานสูงสุด แยกตามรายการ
           items:
             type: object
             required: [label, actualPct, maxPct]
             properties:
               label:
                 type: string
+                description: |-
+                  Fee name as published (e.g. switching-in fee, total expense).
+
+                  ชื่อค่าธรรมเนียมตามที่ประกาศ (เช่น ค่าธรรมเนียมการสับเปลี่ยนเข้า, ค่าใช้จ่ายรวม)
               actualPct:
                 oneOf:
                   - $ref: "../../common/schemas.yaml#/Percent"
                   - type: "null"
+                description: |-
+                  Fee actually charged, percent. Null = not charged / not published.
+
+                  ค่าธรรมเนียมที่เก็บจริง หน่วยเป็นเปอร์เซ็นต์ เป็น null ถ้าไม่เก็บหรือไม่มีข้อมูล
               maxPct:
                 oneOf:
                   - $ref: "../../common/schemas.yaml#/Percent"
                   - type: "null"
+                description: |-
+                  Maximum allowed by the prospectus, percent. Null = not published.
+
+                  เพดานสูงสุดตามหนังสือชี้ชวน หน่วยเป็นเปอร์เซ็นต์ เป็น null ถ้าไม่มีข้อมูล
         returns:
           type: array
-          description: One row per period; the Overview tiles use 1W–1Y.
+          description: |-
+            One row per period; the Overview tiles use 1W–1Y.
+
+            หนึ่งแถวต่อช่วงเวลา ช่องในแท็บ Overview ใช้ 1W–1Y
           items:
             type: object
             required: [period, returnPct, volatilityPct, maxDrawdownPct]
             properties:
               period:
                 $ref: "#/ReturnPeriod"
+                description: |-
+                  Look-back period: 1W, 1M, 3M, 6M, YTD (since 1 Jan), 1Y, 3Y, 5Y, SI (since inception).
+
+                  ช่วงย้อนหลัง: 1W, 1M, 3M, 6M, YTD (ตั้งแต่ต้นปี), 1Y, 3Y, 5Y, SI (ตั้งแต่จัดตั้งกองทุน)
               returnPct:
                 type: [number, "null"]
+                description: |-
+                  Return over the period, percent (signed). Null if the fund is younger than the period.
+
+                  ผลตอบแทนในช่วงนั้น หน่วยเป็นเปอร์เซ็นต์ (ติดลบได้) เป็น null ถ้ากองทุนอายุไม่ถึง
               volatilityPct:
                 type: [number, "null"]
+                description: |-
+                  Volatility (standard deviation of returns) over the period, percent. Null if not available.
+
+                  ความผันผวน (ส่วนเบี่ยงเบนมาตรฐานของผลตอบแทน) ในช่วงนั้น หน่วยเป็นเปอร์เซ็นต์ เป็น null ถ้าไม่มีข้อมูล
               maxDrawdownPct:
                 type: [number, "null"]
+                description: |-
+                  Maximum drawdown (largest peak-to-trough fall) over the period, percent. Null if not available.
+
+                  Max drawdown (การลดลงสูงสุดจากจุดสูงสุด) ในช่วงนั้น หน่วยเป็นเปอร์เซ็นต์ เป็น null ถ้าไม่มีข้อมูล
         dividends:
           type: array
-          description: Newest first.
+          description: |-
+            Newest first. Empty if the fund never paid.
+
+            ประวัติการจ่ายปันผล ใหม่สุดก่อน ว่างถ้าไม่เคยจ่าย
           items:
             type: object
             required: [bookCloseDate, paymentDate, amountPerUnit]
             properties:
               bookCloseDate:
                 $ref: "../../common/schemas.yaml#/BusinessDate"
+                description: |-
+                  Book-closing date for the dividend.
+
+                  วันปิดสมุดทะเบียนสำหรับปันผล
               paymentDate:
                 $ref: "../../common/schemas.yaml#/BusinessDate"
+                description: |-
+                  Date the dividend is paid.
+
+                  วันจ่ายปันผล
               amountPerUnit:
                 $ref: "../../common/schemas.yaml#/Decimal"
+                description: |-
+                  Dividend per unit, in the fund currency (decimal string).
+
+                  ปันผลต่อหน่วย ในสกุลเงินของกองทุน (decimal string)
         topHoldings:
           type: array
           items:
             $ref: "#/WeightedItem"
+          description: |-
+            Largest holdings with their weight in the portfolio.
+
+            หลักทรัพย์ที่ถือมากที่สุด พร้อมสัดส่วนในพอร์ต
         assetAllocation:
           type: array
           items:
             $ref: "#/WeightedItem"
+          description: |-
+            Asset allocation by asset class, weights in percent.
+
+            สัดส่วนการลงทุนตามประเภทสินทรัพย์ หน่วยเป็นเปอร์เซ็นต์
         facts:
           type: object
-          description: The "Fund details" rows.
+          description: |-
+            The "Fund details" rows.
+
+            แถว "ข้อมูลกองทุน"
           required:
             [fundType, foreignInvestment, registrationDate, netAssetValue, minimumInvestment]
           properties:
             fundType:
               type: string
+              description: |-
+                Fund type as published (e.g. the category name).
+
+                ประเภทกองทุนตามที่ประกาศ (เช่น ชื่อหมวดกองทุน)
             foreignInvestment:
               type: boolean
+              description: |-
+                Whether the fund invests abroad (มี / ไม่มี).
+
+                กองทุนลงทุนต่างประเทศหรือไม่ (มี / ไม่มี)
             registrationDate:
               $ref: "../../common/schemas.yaml#/BusinessDate"
+              description: |-
+                Fund registration (inception) date.
+
+                วันที่จดทะเบียนกองทุน
             netAssetValue:
               $ref: "../../common/schemas.yaml#/Money"
+              description: |-
+                Total net asset value of the fund (fund size).
+
+                มูลค่าทรัพย์สินสุทธิรวมของกองทุน (ขนาดกองทุน)
             minimumInvestment:
               $ref: "../../common/schemas.yaml#/Money"
+              description: |-
+                Minimum investment as stated in the fund facts.
+
+                เงินลงทุนขั้นต่ำตามข้อมูลกองทุน
         trading:
           type: object
           required:
@@ -890,23 +1626,49 @@ FundDetail:
           properties:
             minInitialPurchase:
               $ref: "../../common/schemas.yaml#/Money"
+              description: |-
+                Minimum first purchase.
+
+                ยอดซื้อครั้งแรกขั้นต่ำ
             minSubsequentPurchase:
               $ref: "../../common/schemas.yaml#/Money"
+              description: |-
+                Minimum for each later purchase.
+
+                ยอดซื้อครั้งถัดไปขั้นต่ำ
             minRedemption:
               $ref: "../../common/schemas.yaml#/Money"
+              description: |-
+                Minimum redemption amount.
+
+                ยอดขายคืนขั้นต่ำ
             purchaseCutoff:
               type: string
               pattern: "^\\d{2}:\\d{2}$"
-              description: Bangkok time.
+              description: |-
+                Bangkok time. Purchase cut-off (HH:mm); orders after it get the next dealing day.
+
+                เวลา cut-off สำหรับคำสั่งซื้อ (HH:mm เวลากรุงเทพฯ) สั่งหลังเวลานี้ได้ราคาวันทำการถัดไป
               example: "15:30"
             redemptionCutoff:
               type: string
               pattern: "^\\d{2}:\\d{2}$"
               example: "15:30"
+              description: |-
+                Redemption cut-off, HH:mm Bangkok time.
+
+                เวลา cut-off สำหรับคำสั่งขายคืน (HH:mm เวลากรุงเทพฯ)
             settlementDays:
               type: integer
-              description: T+n for redemption proceeds.
+              description: |-
+                T+n for redemption proceeds. Business days after the redemption date.
+
+                ระยะเวลารับเงินค่าขายคืน T+n (วันทำการหลังวันทำรายการขาย)
               example: 3
+          description: |-
+            Trading conditions (minimums, cut-off times, settlement).
+
+            เงื่อนไขการซื้อขาย (ขั้นต่ำ, เวลา cut-off, ระยะเวลารับเงิน)
 
 WeightedItem:
   type: object
@@ -914,8 +1676,16 @@ WeightedItem:
   properties:
     label:
       type: string
+      description: |-
+        Name of the item (holding, asset class or allocation bucket).
+
+        ชื่อรายการ (หลักทรัพย์, ประเภทสินทรัพย์ หรือกลุ่มการลงทุน)
     pct:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Weight, percent of the portfolio.
+
+        สัดส่วน เป็น % ของพอร์ต
 
 NavHistory:
   type: object
@@ -923,11 +1693,22 @@ NavHistory:
   properties:
     fundId:
       type: string
+      description: |-
+        Fund the history belongs to.
+
+        กองทุนที่เป็นเจ้าของข้อมูล NAV ย้อนหลังนี้
     currency:
       $ref: "../../common/schemas.yaml#/CurrencyCode"
+      description: |-
+        Currency of the NAV values.
+
+        สกุลเงินของ NAV
     points:
       type: array
-      description: Oldest first, one per NAV date. `[date, nav]`.
+      description: |-
+        Oldest first, one per NAV date. `[date, nav]`.
+
+        จุด NAV เก่าสุดก่อน หนึ่งจุดต่อวันที่ประกาศ NAV รูปแบบ `[วันที่, NAV]` ใช้วาดกราฟ NAV
       items:
         type: array
         prefixItems:
@@ -943,21 +1724,44 @@ FundTheme:
     themeId:
       type: string
       example: ai-chips
+      description: |-
+        Theme id (route `/mutual-fund/themes/{themeId}`).
+
+        รหัสธีม ใช้ใน route `/mutual-fund/themes/{themeId}`
     title:
       type: string
       example: AI & ชิป
+      description: |-
+        Tab label of the theme (e.g. "AI & ชิป").
+
+        ชื่อแท็บของธีม (เช่น "AI & ชิป")
     description:
       type: string
+      description: |-
+        Theme description on the card and theme page.
+
+        คำอธิบายธีมบนการ์ดและหน้าธีม
     iconUrl:
       type: [string, "null"]
       format: uri-reference
+      description: |-
+        Theme icon. Null = default icon.
+
+        ไอคอนธีม เป็น null แล้วใช้ไอคอน default
     fundIds:
       type: array
       items:
         type: string
+      description: |-
+        Funds in the theme, in display order.
+
+        fundId ของกองทุนในธีม เรียงตามลำดับแสดง
     heroTitle:
       type: string
-      description: Heading on the theme card and theme page (e.g. "Semiconductor & Memory"); `title` is the tab label.
+      description: |-
+        Heading on the theme card and theme page (e.g. "Semiconductor & Memory"); `title` is the tab label.
+
+        หัวข้อบนการ์ดธีมและหน้าธีม (เช่น "Semiconductor & Memory") ส่วน `title` คือชื่อแท็บ
       example: Semiconductor & Memory
 
 FundThemeList:
@@ -968,6 +1772,10 @@ FundThemeList:
       type: array
       items:
         $ref: "#/FundTheme"
+      description: |-
+        All fund themes (catalog tab carousel).
+
+        ธีมกองทุนทั้งหมด (carousel ในแท็บ catalog)
 
 FundFilterOptions:
   type: object
@@ -982,8 +1790,20 @@ FundFilterOptions:
         properties:
           category:
             $ref: "#/FundCategory"
+            description: |-
+              Category code (filter value).
+
+              รหัสหมวด (ค่าที่ใช้กรอง)
           label:
             type: string
+            description: |-
+              Category label shown in the filter.
+
+              ชื่อหมวดที่แสดงในตัวกรอง
+      description: |-
+        Fund categories offered in the screener.
+
+        หมวดกองทุนที่เลือกได้ในตัวกรอง
     amcs:
       type: array
       items:
@@ -992,8 +1812,20 @@ FundFilterOptions:
         properties:
           amcId:
             type: string
+            description: |-
+              AMC id (filter value, `amcId`).
+
+              รหัส บลจ. (ค่าที่ใช้กรอง `amcId`)
           name:
             type: string
+            description: |-
+              AMC name shown in the filter.
+
+              ชื่อ บลจ. ที่แสดงในตัวกรอง
+      description: |-
+        Asset management companies offered in the screener.
+
+        บลจ. ที่เลือกได้ในตัวกรอง
 
 TaxSavingRule:
   type: object
@@ -1002,13 +1834,29 @@ TaxSavingRule:
   properties:
     type:
       $ref: "#/TaxSavingType"
+      description: |-
+        Tax-saving fund type the cap applies to.
+
+        ประเภทกองทุนลดหย่อนภาษีที่เพดานนี้ใช้
     capPctOfIncome:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Deduction cap as a percent of assessable income (Q-PC-12).
+
+        เพดานลดหย่อนเป็น % ของเงินได้พึงประเมิน (Q-PC-12)
     capAmount:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Deduction cap in baht per tax year (Q-PC-12).
+
+        เพดานลดหย่อนเป็นจำนวนบาทต่อปีภาษี (Q-PC-12)
     taxYear:
       type: integer
       example: 2026
+      description: |-
+        Tax year the rule applies to (Gregorian).
+
+        ปีภาษีที่กฎนี้ใช้ (ค.ศ.)
 
 TaxSavingRuleList:
   type: object
@@ -1018,6 +1866,10 @@ TaxSavingRuleList:
       type: array
       items:
         $ref: "#/TaxSavingRule"
+      description: |-
+        One cap per tax-saving type.
+
+        เพดานหนึ่งรายการต่อประเภทกองทุนลดหย่อน
 
 # ── Market data (Stock tab, index/sector pages, stock detail, DR/ETF) ────────
 
@@ -1032,24 +1884,54 @@ Quote:
     symbol:
       type: string
       example: CPALL
+      description: |-
+        Trading symbol (stock, DR or ETF).
+
+        symbol ที่ใช้ซื้อขาย (หุ้น, DR หรือ ETF)
     name:
       type: string
       example: CP ALL PUBLIC COMPANY LIMITED
+      description: |-
+        Company / product name.
+
+        ชื่อบริษัทหรือสินค้า
     logoUrl:
       type: [string, "null"]
       format: uri-reference
+      description: |-
+        Logo. Null = placeholder.
+
+        โลโก้ เป็น null แล้วแสดงรูปแทน
     price:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Last traded price (decimal string), in `currency`.
+
+        ราคาซื้อขายล่าสุด (decimal string) ในสกุล `currency`
     currency:
       $ref: "../../common/schemas.yaml#/CurrencyCode"
+      description: |-
+        Currency of the price.
+
+        สกุลเงินของราคา
     change:
       $ref: "../../common/schemas.yaml#/Decimal"
-      description: Signed.
+      description: |-
+        Signed. Price change from the previous close.
+
+        ราคาเปลี่ยนจากราคาปิดก่อนหน้า (ติดลบได้)
     changePct:
       $ref: "../../common/schemas.yaml#/Percent"
-      description: Signed.
+      description: |-
+        Signed. Percent change from the previous close.
+
+        % การเปลี่ยนแปลงจากราคาปิดก่อนหน้า (ติดลบได้)
     sparkline:
       $ref: "#/Sparkline"
+      description: |-
+        Intraday closes for the small chart on the card. Absent = no chart.
+
+        ราคาระหว่างวันสำหรับกราฟเล็กบนการ์ด ไม่มี = ไม่แสดงกราฟ
 
 IndexQuote:
   type: object
@@ -1058,21 +1940,53 @@ IndexQuote:
     indexId:
       type: string
       example: index-th-set
+      description: |-
+        Index id (route of the index page, e.g. `index-th-set`).
+
+        รหัสดัชนี ใช้ใน route หน้าดัชนี (เช่น `index-th-set`)
     code:
       type: string
       example: SET
+      description: |-
+        Index code shown on the card (e.g. "SET", "SET50").
+
+        รหัสดัชนีบนการ์ด (เช่น "SET", "SET50")
     name:
       type: [string, "null"]
+      description: |-
+        Full index name. Null = the code is used.
+
+        ชื่อเต็มของดัชนี เป็น null แล้วใช้รหัสแทน
     description:
       type: [string, "null"]
+      description: |-
+        About-the-index text in the index page hero. Null = none.
+
+        คำอธิบายดัชนีใน hero ของหน้าดัชนี เป็น null ถ้าไม่มี
     price:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Index level (decimal string, points).
+
+        ระดับดัชนี (decimal string หน่วยจุด)
     change:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Change in points from the previous close (signed).
+
+        จุดที่เปลี่ยนจากวันก่อนหน้า (ติดลบได้)
     changePct:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Percent change from the previous close (signed).
+
+        % การเปลี่ยนแปลงจากวันก่อนหน้า (ติดลบได้)
     sparkline:
       $ref: "#/Sparkline"
+      description: |-
+        Intraday levels for the small chart on the index card.
+
+        ระดับดัชนีระหว่างวันสำหรับกราฟเล็กบนการ์ด
 
 SectorQuote:
   type: object
@@ -1081,18 +1995,41 @@ SectorQuote:
     sectorId:
       type: string
       example: resources
+      description: |-
+        Sector id (route of the sector page).
+
+        รหัส sector ใช้ใน route หน้า sector
     name:
       type: string
       example: Resources
+      description: |-
+        Sector name (heatmap tile, sector page title).
+
+        ชื่อ sector (ช่อง heatmap, หัวหน้า sector)
     description:
       type: [string, "null"]
+      description: |-
+        About-the-sector text on the sector page. Null = none.
+
+        คำอธิบาย sector ในหน้า sector เป็น null ถ้าไม่มี
     change:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Sector index change in points from the previous close (signed).
+
+        จุดที่ดัชนี sector เปลี่ยนจากวันก่อนหน้า (ติดลบได้)
     changePct:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Sector percent change from the previous close (signed); colours the heatmap tile.
+
+        % การเปลี่ยนแปลงของ sector จากวันก่อนหน้า (ติดลบได้) ใช้กำหนดสีช่อง heatmap
     weightPct:
       type: [number, "null"]
-      description: Share of the market's capitalisation, 0–100 — sizes the heatmap tile.
+      description: |-
+        Share of the market's capitalisation, 0–100 — sizes the heatmap tile. Null = equal-size tiles.
+
+        สัดส่วน market cap ของ sector ในตลาด 0–100 ใช้กำหนดขนาดช่อง heatmap เป็น null แล้วใช้ขนาดเท่ากัน
       example: 18.4
 
 MarketStatus:
@@ -1106,54 +2043,97 @@ MarketOverview:
   properties:
     market:
       $ref: "#/Market"
+      description: |-
+        Market shown: `TH` Thai (SET) · `US` United States.
+
+        ตลาดที่แสดง: `TH` ตลาดหุ้นไทย (SET) · `US` ตลาดหุ้นสหรัฐฯ
     status:
       $ref: "#/MarketStatus"
+      description: |-
+        Market session: `PRE_OPEN` before the open · `OPEN` trading · `INTERMISSION` midday break · `PRE_CLOSE` closing auction · `CLOSED` closed. Full list: Q-PC-14.
+
+        สถานะตลาด: `PRE_OPEN` ก่อนเปิด · `OPEN` เปิดซื้อขาย · `INTERMISSION` พักกลางวัน · `PRE_CLOSE` ช่วงก่อนปิด · `CLOSED` ปิด ค่าที่ครบถ้วน: Q-PC-14
     indices:
       type: array
       items:
         $ref: "#/IndexQuote"
+      description: |-
+        Index cards at the top of the Stock tab.
+
+        การ์ดดัชนีด้านบนของแท็บ Stock
     topGainers:
       type: array
       maxItems: 5
       items:
         $ref: "#/Quote"
+      description: |-
+        Top 5 stocks by percent gain today.
+
+        หุ้น 5 ตัวที่ราคาขึ้นมากที่สุดวันนี้ (ตาม %)
     topLosers:
       type: array
       maxItems: 5
       items:
         $ref: "#/Quote"
+      description: |-
+        Top 5 stocks by percent loss today.
+
+        หุ้น 5 ตัวที่ราคาลงมากที่สุดวันนี้ (ตาม %)
     topPicks:
       type: array
       maxItems: 5
-      description: Yuanta picks (sparkle icon).
+      description: |-
+        Yuanta picks (sparkle icon).
+
+        หุ้นแนะนำของ Yuanta (ไอคอน sparkle) ไม่เกิน 5 ตัว
       items:
         $ref: "#/Quote"
     sectors:
       type: array
       items:
         $ref: "#/SectorQuote"
+      description: |-
+        Sectors for the heatmap.
+
+        sector สำหรับ heatmap
     drs:
       type: array
-      description: TH — DR cards.
+      description: |-
+        TH — DR cards.
+
+        ตลาด TH: การ์ด DR ไม่มีในตลาด US
       items:
         $ref: "#/Quote"
     etfs:
       type: array
-      description: TH — ETF cards.
+      description: |-
+        TH — ETF cards.
+
+        ตลาด TH: การ์ด ETF ไม่มีในตลาด US
       items:
         $ref: "#/Quote"
     etfGainers:
       type: array
-      description: US — ETF gainers.
+      description: |-
+        US — ETF gainers.
+
+        ตลาด US: ETF ที่ราคาขึ้นมากที่สุด ไม่มีในตลาด TH
       items:
         $ref: "#/Quote"
     etfLosers:
       type: array
-      description: US — ETF losers.
+      description: |-
+        US — ETF losers.
+
+        ตลาด US: ETF ที่ราคาลงมากที่สุด ไม่มีในตลาด TH
       items:
         $ref: "#/Quote"
     asOf:
       $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the market data was last refreshed by the source.
+
+        เวลาที่ระบบต้นทางอัปเดตข้อมูลตลาดล่าสุด
 
 ConstituentPage:
   type: object
@@ -1164,14 +2144,30 @@ ConstituentPage:
       oneOf:
         - $ref: "#/IndexQuote"
         - $ref: "#/SectorQuote"
+      description: |-
+        The index or sector itself (page hero).
+
+        ข้อมูลของดัชนีหรือ sector เอง (hero ของหน้า)
     data:
       type: array
       items:
         $ref: "#/Quote"
+      description: |-
+        This page of member stocks, in the requested sort.
+
+        หุ้นสมาชิกในหน้านี้ เรียงตาม `sort` ที่ขอ
     page:
       $ref: "../../common/schemas.yaml#/CountedPageInfo"
+      description: |-
+        Paging info; `total` is the member count.
+
+        ข้อมูลการแบ่งหน้า `total` คือจำนวนสมาชิกทั้งหมด
     asOf:
       $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the prices were last refreshed by the source.
+
+        เวลาที่ระบบต้นทางอัปเดตราคาล่าสุด
 
 SecurityDetail:
   type: object
@@ -1181,80 +2177,199 @@ SecurityDetail:
   properties:
     symbol:
       type: string
+      description: |-
+        Stock symbol (e.g. "CPALL").
+
+        symbol หุ้น (เช่น "CPALL")
     name:
       type: string
+      description: |-
+        Company name.
+
+        ชื่อบริษัท
     market:
       type: string
-      description: Board / exchange shown with its icon.
+      description: |-
+        Board / exchange shown with its icon.
+
+        กระดาน/ตลาดที่หุ้นจดทะเบียน (เช่น SET, mai) แสดงพร้อมไอคอน
       example: SET
     featured:
       type: boolean
+      description: |-
+        Yuanta pick — the header shows the sparkle icon.
+
+        หุ้นแนะนำของ Yuanta แสดงไอคอน sparkle ที่หัวหน้า
     tradingStatus:
       type: string
-      description: Trading state of the security. Q-PC-14 — the real list (9 values in the UI today).
+      description: |-
+        Trading state of the security. Q-PC-14 — the real list (9 values in the UI today).
+
+        สถานะการซื้อขายของหุ้น (ป้ายบนหัวหน้า) รายการค่าจริงยังไม่ชัด — Q-PC-14 (UI มี 9 ค่า)
       example: OPEN
     quote:
       $ref: "#/Quote"
+      description: |-
+        Current price and change.
+
+        ราคาปัจจุบันและการเปลี่ยนแปลง
     dayLow:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Lowest price today (day's range).
+
+        ราคาต่ำสุดของวัน (ช่วงราคาระหว่างวัน)
     dayHigh:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Highest price today (day's range).
+
+        ราคาสูงสุดของวัน (ช่วงราคาระหว่างวัน)
     volume:
       type: integer
-      description: Shares.
+      description: |-
+        Shares. Traded today.
+
+        ปริมาณซื้อขายวันนี้ หน่วยเป็นหุ้น
     value:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Value traded today.
+
+        มูลค่าการซื้อขายวันนี้
     marketCap:
       oneOf:
         - $ref: "../../common/schemas.yaml#/Money"
         - type: "null"
+      description: |-
+        Market capitalisation. Null when not available.
+
+        มูลค่าตามราคาตลาด (Mkt Cap) เป็น null ถ้าไม่มีข้อมูล
     stats:
       type: object
       properties:
         open:
           $ref: "../../common/schemas.yaml#/Decimal"
+          description: |-
+            Opening price today.
+
+            ราคาเปิดวันนี้
         prevClose:
           $ref: "../../common/schemas.yaml#/Decimal"
+          description: |-
+            Previous close.
+
+            ราคาปิดก่อนหน้า
         floor:
           $ref: "../../common/schemas.yaml#/Decimal"
+          description: |-
+            Floor — lowest price allowed today (daily limit).
+
+            Floor ราคาต่ำสุดที่ซื้อขายได้วันนี้ (ราคาขั้นต่ำตามกฎตลาด)
         ceiling:
           $ref: "../../common/schemas.yaml#/Decimal"
+          description: |-
+            Ceiling — highest price allowed today (daily limit).
+
+            Ceiling ราคาสูงสุดที่ซื้อขายได้วันนี้ (ราคาขั้นสูงตามกฎตลาด)
         avgVolume10d:
           type: integer
+          description: |-
+            Average daily volume over the last 10 days, shares.
+
+            ปริมาณซื้อขายเฉลี่ยต่อวันย้อนหลัง 10 วัน หน่วยเป็นหุ้น
         week52Low:
           $ref: "../../common/schemas.yaml#/Decimal"
+          description: |-
+            Lowest price in the last 52 weeks.
+
+            ราคาต่ำสุดในรอบ 52 สัปดาห์
         week52High:
           $ref: "../../common/schemas.yaml#/Decimal"
+          description: |-
+            Highest price in the last 52 weeks.
+
+            ราคาสูงสุดในรอบ 52 สัปดาห์
         turnoverRatioPct:
           type: [number, "null"]
+          description: |-
+            Turnover ratio, percent (อัตราการหมุนเวียน). Null when not available.
+
+            อัตราการหมุนเวียน (turnover ratio) หน่วยเป็นเปอร์เซ็นต์ เป็น null ถ้าไม่มีข้อมูล
         freeFloatPct:
           type: [number, "null"]
+          description: |-
+            Free float, percent of total shares. Null when not available.
+
+            สัดส่วน free float เป็น % ของหุ้นทั้งหมด เป็น null ถ้าไม่มีข้อมูล
         freeFloatShares:
           type: [integer, "null"]
-          description: Free float, shares (Advance Data "Free float").
+          description: |-
+            Free float, shares (Advance Data "Free float").
+
+            จำนวนหุ้น free float (แถว "Free Float" ใน Advance Data) เป็น null ถ้าไม่มีข้อมูล
         turnover:
-          description: Turnover value (Advance Data; differs from the day's `value`). Q-PC-18.
+          description: |-
+            Turnover value (Advance Data; differs from the day's `value`). Q-PC-18.
+
+            มูลค่าการซื้อขาย (turnover) ใน Advance Data ต่างจาก `value` ของวัน นิยามยังไม่ชัด — Q-PC-18 เป็น null ถ้าไม่มีข้อมูล
           oneOf:
             - $ref: "../../common/schemas.yaml#/Money"
             - type: "null"
         lotSize:
           type: integer
+          description: |-
+            Board lot — shares per trading unit (หน่วยการซื้อขาย).
+
+            หน่วยการซื้อขาย (board lot) จำนวนหุ้นต่อหนึ่งหน่วย
         totalShares:
           type: integer
+          description: |-
+            Total shares outstanding.
+
+            จำนวนหุ้นทั้งหมด
         pe:
           type: [number, "null"]
+          description: |-
+            Price / earnings ratio, times. Null when not meaningful (e.g. losses).
+
+            P/E (ราคาต่อกำไร) หน่วยเป็นเท่า เป็น null ถ้าไม่มีความหมาย (เช่น ขาดทุน)
         pb:
           type: [number, "null"]
+          description: |-
+            Price / book value ratio, times. Null when not available.
+
+            P/B (ราคาต่อมูลค่าทางบัญชี) หน่วยเป็นเท่า เป็น null ถ้าไม่มีข้อมูล
         dividendPerShare:
           oneOf:
             - $ref: "../../common/schemas.yaml#/Decimal"
             - type: "null"
+          description: |-
+            Dividend per share (latest year). Null = no dividend.
+
+            เงินปันผลต่อหุ้น (ปีล่าสุด) เป็น null ถ้าไม่จ่าย
         dividendYieldPct:
           type: [number, "null"]
+          description: |-
+            Dividend yield, percent. Null = no dividend.
+
+            อัตราเงินปันผลตอบแทน หน่วยเป็นเปอร์เซ็นต์ เป็น null ถ้าไม่จ่าย
         marginRatePct:
           type: [number, "null"]
+          description: |-
+            Initial margin rate for buying the stock on margin, percent. Null = not marginable.
+
+            Margin Rate อัตรามาร์จิ้นเริ่มต้นสำหรับซื้อด้วยบัญชีมาร์จิ้น หน่วยเป็นเปอร์เซ็นต์ เป็น null ถ้าซื้อแบบมาร์จิ้นไม่ได้
+      description: |-
+        The "Advance" statistics panel (ข้อมูลเพิ่มเติม).
+
+        แผงสถิติ "ข้อมูลเพิ่มเติม" (Advance)
     lastUpdated:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the quote and stats were last updated.
+
+        เวลาที่อัปเดตราคาและสถิติล่าสุด
 
 PriceSeries:
   type: object
@@ -1262,9 +2377,17 @@ PriceSeries:
   properties:
     symbol:
       type: string
+      description: |-
+        Stock symbol.
+
+        symbol หุ้น
     range:
       type: string
       enum: [1D, 5D, 1M, 6M, YTD, 1Y, 5Y]
+      description: |-
+        Chart range: 1D, 5D, 1M, 6M, YTD, 1Y, 5Y.
+
+        ช่วงของกราฟ: 1D, 5D, 1M, 6M, YTD, 1Y, 5Y
     points:
       type: array
       items:
@@ -1273,8 +2396,20 @@ PriceSeries:
         properties:
           t:
             $ref: "../../common/schemas.yaml#/Timestamp"
+            description: |-
+              Time of the point.
+
+              เวลาของจุดราคา
           price:
             type: number
+            description: |-
+              Price at `t` (number, display only).
+
+              ราคา ณ เวลา `t` (ตัวเลข ใช้แสดงผลเท่านั้น)
+      description: |-
+        Price points for the chart, oldest first.
+
+        จุดราคาสำหรับกราฟ เก่าสุดก่อน
 
 PriceLevel:
   type: object
@@ -1282,8 +2417,16 @@ PriceLevel:
   properties:
     price:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Price of the order-book level.
+
+        ราคาของระดับใน order book
     volume:
       type: integer
+      description: |-
+        Shares waiting at that price.
+
+        จำนวนหุ้นที่รออยู่ที่ราคานั้น
 
 MarketDepth:
   type: object
@@ -1292,32 +2435,63 @@ MarketDepth:
   properties:
     symbol:
       type: string
+      description: |-
+        Stock symbol.
+
+        symbol หุ้น
     bids:
       type: array
       maxItems: 10
       items:
         $ref: "#/PriceLevel"
+      description: |-
+        Bid side, best (highest) price first, up to 10 levels.
+
+        ฝั่ง Bid (ซื้อ) ราคาดีที่สุด (สูงสุด) ก่อน ไม่เกิน 10 ระดับ
     offers:
       type: array
       maxItems: 10
       items:
         $ref: "#/PriceLevel"
+      description: |-
+        Offer side, best (lowest) price first, up to 10 levels.
+
+        ฝั่ง Offer (ขาย) ราคาดีที่สุด (ต่ำสุด) ก่อน ไม่เกิน 10 ระดับ
     trades:
       type: array
-      description: Newest first.
+      description: |-
+        Newest first.
+
+        รายการซื้อขายล่าสุด (Time & Sales) ใหม่สุดก่อน จำนวนตาม `tradesLimit`
       items:
         type: object
         required: [at, price, volume, side]
         properties:
           at:
             $ref: "../../common/schemas.yaml#/Timestamp"
+            description: |-
+              Trade time.
+
+              เวลาที่เกิดรายการ
           price:
             $ref: "../../common/schemas.yaml#/Decimal"
+            description: |-
+              Trade price.
+
+              ราคาที่ซื้อขาย
           volume:
             type: integer
+            description: |-
+              Shares traded.
+
+              จำนวนหุ้นที่ซื้อขาย
           side:
             type: string
             enum: [BUY, SELL]
+            description: |-
+              Aggressor side: `BUY` matched at the offer (buyer-initiated) · `SELL` matched at the bid (seller-initiated).
+
+              ฝั่งที่เริ่มรายการ: `BUY` ฝั่งซื้อเคาะ (จับคู่ที่ราคา offer) · `SELL` ฝั่งขายเคาะ (จับคู่ที่ราคา bid)
     volumeByPrice:
       type: array
       items:
@@ -1326,15 +2500,38 @@ MarketDepth:
         properties:
           price:
             $ref: "../../common/schemas.yaml#/Decimal"
+            description: |-
+              Price level.
+
+              ระดับราคา
           buyVolume:
             type: integer
+            description: |-
+              Buyer-initiated shares at this price.
+
+              จำนวนหุ้นที่ฝั่งซื้อเคาะที่ราคานี้
           sellVolume:
             type: integer
+            description: |-
+              Seller-initiated shares at this price.
+
+              จำนวนหุ้นที่ฝั่งขายเคาะที่ราคานี้
           otherVolume:
             type: integer
-            description: Volume not classed as buy or sell (e.g. auction).
+            description: |-
+              Volume not classed as buy or sell (e.g. auction).
+
+              ปริมาณที่ไม่ได้จัดเป็นฝั่งซื้อหรือขาย (เช่น ช่วง auction)
+      description: |-
+        Volume traded today at each price (Volume Analysis).
+
+        ปริมาณซื้อขายวันนี้แยกตามราคา (Volume Analysis)
     asOf:
       $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the depth snapshot was taken by the source.
+
+        เวลาที่ระบบต้นทางเก็บข้อมูล depth นี้
 
 Future:
   type: object
@@ -1344,30 +2541,78 @@ Future:
     symbol:
       type: string
       example: CPALLZ26
+      description: |-
+        Futures series symbol (e.g. "CPALLZ26").
+
+        ชื่อซีรีส์ฟิวเจอร์ส (เช่น "CPALLZ26")
     initialMargin:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Initial margin (IM) per contract.
+
+        Initial Margin (IM) ต่อสัญญา
     lastPrice:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Last traded price (Auto-Matching only, excludes block trades).
+
+        ราคาล่าสุด (เฉพาะ Auto-Matching ไม่รวม Block Trade)
     change:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Change from the previous settlement price (signed).
+
+        เปลี่ยนแปลงจากราคา Settlement ก่อนหน้า (ติดลบได้)
     changePct:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Percent change from the previous settlement price (signed).
+
+        % เปลี่ยนแปลงจากราคา Settlement ก่อนหน้า (ติดลบได้)
     lastTradingDay:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Last trading day of the series.
+
+        วันซื้อขายวันสุดท้ายของซีรีส์
     open:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Opening price today. Absent when not available.
+
+        ราคาเปิดวันนี้ ไม่ส่งมาถ้าไม่มีข้อมูล
     high:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Highest price today. Absent when not available.
+
+        ราคาสูงสุดวันนี้ ไม่ส่งมาถ้าไม่มีข้อมูล
     low:
       $ref: "../../common/schemas.yaml#/Decimal"
+      description: |-
+        Lowest price today. Absent when not available.
+
+        ราคาต่ำสุดวันนี้ ไม่ส่งมาถ้าไม่มีข้อมูล
     volume:
       type: integer
+      description: |-
+        Contracts traded today.
+
+        ปริมาณซื้อขายวันนี้ หน่วยเป็นสัญญา
     openInterest:
       type: integer
+      description: |-
+        Open contracts (OI). In the day session it is the previous night session's value.
+
+        จำนวนสัญญาคงค้าง (Open Interest) ระหว่าง Day Session เป็นค่า ณ Night Session ของวันก่อนหน้า
     settlementPrice:
       oneOf:
         - $ref: "../../common/schemas.yaml#/Decimal"
         - type: "null"
+      description: |-
+        Settlement price. Null until it is published.
+
+        ราคา Settlement เป็น null จนกว่าจะประกาศ
 
 RelatedProducts:
   type: object
@@ -1377,32 +2622,64 @@ RelatedProducts:
   properties:
     symbol:
       type: string
+      description: |-
+        The stock the products reference.
+
+        หุ้นที่สินค้าเหล่านี้อ้างอิง
     drs:
       type: array
       items:
         $ref: "#/RelatedDr"
+      description: |-
+        DRs on this stock (Yuanta's and other brokers').
+
+        DR ที่อ้างอิงหุ้นนี้ (ของ Yuanta และโบรกเกอร์อื่น)
     futures:
       type: array
       items:
         $ref: "#/Future"
+      description: |-
+        Single-stock futures on this stock (Derivatives chip).
+
+        ฟิวเจอร์สที่อ้างอิงหุ้นนี้ (chip อนุพันธ์)
     structuredProductIds:
       type: array
       items:
         type: string
+      description: |-
+        Structured products (Global / Thai FCN) with this stock as an underlying; the BFF resolves them into cards.
+
+        productId ของ structured product (Global / Thai FCN) ที่มีหุ้นนี้เป็น underlying BFF แปลงเป็นการ์ด
     fixedIncomeBondIds:
       type: array
       items:
         type: string
+      description: |-
+        Thai bonds issued by this company; resolved by the BFF.
+
+        bondId ของหุ้นกู้ไทยที่บริษัทนี้ออก BFF แปลงเป็นการ์ด
     globalBondIds:
       type: array
       items:
         type: string
+      description: |-
+        Global bonds of this issuer; resolved by the BFF.
+
+        bondId ของ Global bond ของ issuer นี้ BFF แปลงเป็นการ์ด
     fundIds:
       type: array
       items:
         type: string
+      description: |-
+        Funds holding this stock; resolved by the BFF.
+
+        fundId ของกองทุนที่ลงทุนในหุ้นนี้ BFF แปลงเป็นการ์ด
     asOf:
       $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the list (and futures quotes) was last refreshed by the source.
+
+        เวลาที่ระบบต้นทางอัปเดตรายการ (และราคาฟิวเจอร์ส) ล่าสุด
 
 CorporateAction:
   type: object
@@ -1410,34 +2687,65 @@ CorporateAction:
   properties:
     type:
       type: string
-      description: SET sign — XD, XW, XR, XM, XT … (the calendar filters on it).
+      description: |-
+        SET sign — XD, XW, XR, XM, XT … (the calendar filters on it).
+
+        เครื่องหมายของ SET เช่น XD (ไม่ได้รับปันผล), XW (ไม่ได้รับใบสำคัญแสดงสิทธิ), XR (ไม่ได้รับสิทธิจองหุ้นเพิ่มทุน), XM (ไม่ได้รับสิทธิเข้าประชุม) … ปฏิทินบริษัทกรองตามค่านี้
       example: XD
     exDate:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Ex-date — first day the stock trades without the right.
+
+        วันขึ้นเครื่องหมาย (ex-date) วันแรกที่ซื้อแล้วไม่ได้สิทธิ
     recordDate:
       type: [string, "null"]
       format: date
+      description: |-
+        Record date. Null when not applicable / not announced.
+
+        วันกำหนดรายชื่อผู้ถือหุ้น (record date) เป็น null ถ้าไม่มีหรือยังไม่ประกาศ
     paymentDate:
       type: [string, "null"]
       format: date
+      description: |-
+        Payment date (dividends). Null when not applicable.
+
+        วันจ่าย (ปันผล) เป็น null ถ้าไม่เกี่ยวข้อง
     dividendPerShare:
       oneOf:
         - $ref: "../../common/schemas.yaml#/Money"
         - type: "null"
+      description: |-
+        Dividend per share (XD). Null for other events.
+
+        เงินปันผลต่อหุ้น (XD) เป็น null สำหรับรายการประเภทอื่น
     ratio:
       type: [string, "null"]
-      description: XR / XW ratio as published, e.g. "4:1".
+      description: |-
+        XR / XW ratio as published, e.g. "4:1".
+
+        อัตราส่วนของ XR / XW ตามที่ประกาศ เช่น "4:1" เป็น null สำหรับรายการประเภทอื่น
     note:
       type: [string, "null"]
+      description: |-
+        Free-text remark from the announcement. Null = none.
+
+        หมายเหตุจากประกาศ เป็น null ถ้าไม่มี
     name:
       type: [string, "null"]
-      description: Event title on the record sheet.
+      description: |-
+        Event title on the record sheet.
+
+        ชื่อรายการบนใบบันทึกรายการ เป็น null ถ้าไม่มี
     record:
       type: array
-      description: |
+      description: |-
         The record sheet, section by section (rows of label/value as published — Announce Date,
         Board Date, Book Closing Date; XD adds Adjusted DPS, Operation Period, Source of Dividend,
         Price before / on X-Date, Dividend Yield, Par). Same shape as the calendar's `CorporateActionItem.record`.
+
+        ใบบันทึกรายการแยกเป็นส่วน (แต่ละส่วนเป็นแถว label/value ตามที่ประกาศ เช่น Announce Date, Board Date, Book Closing Date; XD มี Adjusted DPS, Operation Period, Source of Dividend, ราคาก่อน/ในวัน X, Dividend Yield, Par) รูปร่างเดียวกับ `CorporateActionItem.record` ของปฏิทิน
       items:
         type: array
         items:
@@ -1449,10 +2757,18 @@ CorporateActionList:
   properties:
     symbol:
       type: string
+      description: |-
+        The stock the events belong to.
+
+        หุ้นที่เป็นเจ้าของรายการเหล่านี้
     data:
       type: array
       items:
         $ref: "#/CorporateAction"
+      description: |-
+        Corporate actions in the requested date range.
+
+        รายการ corporate action ในช่วงวันที่ที่ขอ
 
 ListedProduct:
   allOf:
@@ -1462,22 +2778,42 @@ ListedProduct:
       properties:
         issuer:
           type: string
-          description: DR issuer / ETF manager (filter).
+          description: |-
+            DR issuer / ETF manager (filter).
+
+            ผู้ออก DR / บลจ. ผู้บริหาร ETF (ใช้ในตัวกรอง)
         country:
           type: string
-          description: Underlying market (filter), ISO 3166 alpha-2.
+          description: |-
+            Underlying market (filter), ISO 3166 alpha-2.
+
+            ตลาดของสินทรัพย์อ้างอิง (ใช้ในตัวกรอง) เป็นรหัสประเทศ ISO 3166 alpha-2
           example: CN
 
 ListedProductPage:
   type: object
-  required: [data, page]
+  required: [data, page, asOf]
   properties:
     data:
       type: array
       items:
         $ref: "#/ListedProduct"
+      description: |-
+        This page of DRs / ETFs.
+
+        DR / ETF ในหน้านี้
     page:
       $ref: "../../common/schemas.yaml#/PageInfo"
+      description: |-
+        Cursor paging info.
+
+        ข้อมูลการแบ่งหน้าแบบ cursor
+    asOf:
+      $ref: "../../common/schemas.yaml#/AsOf"
+      description: |-
+        When the prices were last refreshed by the source — the page's "Latest update".
+
+        เวลาที่ระบบต้นทางอัปเดตราคาล่าสุด (ข้อความ "อัปเดตล่าสุด" ของหน้า)
 
 # ── Portfolio advisory (Robo / Definit) ──────────────────────────────────────
 
@@ -1492,42 +2828,90 @@ AdvisoryPlan:
     planId:
       type: string
       example: alpha-wealth-growth
+      description: |-
+        Plan id.
+
+        รหัสแผน
     type:
       type: string
       enum: [ROBO, DEFINIT]
+      description: |-
+        `ROBO` Robo Advisory plan (third-party provider) · `DEFINIT` Definit x Yuanta plan.
+
+        `ROBO` แผน Robo Advisory (ผู้ให้บริการภายนอก) · `DEFINIT` แผน Definit x Yuanta
     provider:
       type: [string, "null"]
-      description: ROBO only.
+      description: |-
+        ROBO only. The provider running the plan; null for DEFINIT.
+
+        เฉพาะ ROBO: ผู้ให้บริการแผน (เช่น "Alpha Wealth") เป็น null สำหรับ DEFINIT
       example: Alpha Wealth
     name:
       type: string
+      description: |-
+        Plan name on the card.
+
+        ชื่อแผนบนการ์ด
     description:
       type: [string, "null"]
+      description: |-
+        Short plan description (ROBO card). Null = none.
+
+        คำอธิบายแผนสั้น ๆ (การ์ด ROBO) เป็น null ถ้าไม่มี
     intro:
       type: [string, "null"]
-      description: DEFINIT only.
+      description: |-
+        DEFINIT only. Lead-in sentence before the factors.
+
+        เฉพาะ DEFINIT: ข้อความนำก่อนรายการปัจจัย เป็น null สำหรับ ROBO
     factors:
       type: array
-      description: DEFINIT only — the strategy's factors.
+      description: |-
+        DEFINIT only — the strategy's factors.
+
+        เฉพาะ DEFINIT: ปัจจัยที่กลยุทธ์ใช้คัดหุ้น (เช่น Earnings, Valuation, Technical) ว่างสำหรับ ROBO
       items:
         type: string
     riskTier:
       $ref: "#/AdvisoryRiskTier"
+      description: |-
+        Plan risk tier (label and bar colour): LOW, LOW_MEDIUM, MEDIUM, HIGH, SUPER_HIGH.
+
+        ระดับความเสี่ยงของแผน (ป้ายและสีแถบ): LOW, LOW_MEDIUM, MEDIUM, HIGH, SUPER_HIGH
     seats:
       type: object
-      description: '"10/20" — seats left of the total.'
+      description: |-
+        "10/20" — seats left of the total.
+
+        ที่ว่างของแผน แสดงเป็น "10/20" (ที่เหลือ/ทั้งหมด)
       required: [available, total]
       properties:
         available:
           type: integer
+          description: |-
+            Seats still open.
+
+            จำนวนที่ว่างที่เหลือ
         total:
           type: integer
+          description: |-
+            Total seats in the plan.
+
+            จำนวนที่ทั้งหมดของแผน
     minInvestment:
       $ref: "../../common/schemas.yaml#/Money"
+      description: |-
+        Minimum initial investment.
+
+        เงินลงทุนเริ่มต้นขั้นต่ำ
     topUpMin:
       oneOf:
         - $ref: "../../common/schemas.yaml#/Money"
         - type: "null"
+      description: |-
+        Minimum per top-up (ยอดขั้นต่ำสำหรับการเพิ่มทุนต่อครั้ง). Null = not stated.
+
+        ยอดขั้นต่ำสำหรับการเพิ่มทุน (ต่อครั้ง) เป็น null ถ้าไม่ได้ระบุ
     holdingPeriodYears:
       oneOf:
         - type: object
@@ -1535,34 +2919,75 @@ AdvisoryPlan:
           properties:
             min:
               type: integer
+              description: |-
+                Shortest recommended holding period, years.
+
+                ระยะถือขั้นต่ำที่แนะนำ หน่วยเป็นปี
             max:
               type: [integer, "null"]
+              description: |-
+                Longest recommended holding period, years. Null = open-ended ("N+ years").
+
+                ระยะถือสูงสุดที่แนะนำ หน่วยเป็นปี เป็น null ถ้าไม่มีขอบบน
         - type: "null"
+      description: |-
+        Recommended holding period in years (e.g. 3–5). Null = not stated.
+
+        ระยะเวลาถือที่แนะนำ หน่วยเป็นปี (เช่น 3–5 ปี) เป็น null ถ้าไม่ได้ระบุ
     dividendPerYearPct:
       type: [number, "null"]
-      description: ROBO only.
+      description: |-
+        ROBO only. Dividend per year, percent.
+
+        เฉพาะ ROBO: ปันผลต่อปี หน่วยเป็นเปอร์เซ็นต์ เป็น null สำหรับ DEFINIT
     maxDrawdownPct:
       $ref: "../../common/schemas.yaml#/Percent"
+      description: |-
+        Maximum drawdown of the plan, percent (negative, e.g. -10).
+
+        Max drawdown ของแผน หน่วยเป็นเปอร์เซ็นต์ (ค่าติดลบ เช่น -10)
     tradingStyle:
       type: [string, "null"]
+      description: |-
+        Trading style row (e.g. "Buy & Hold", "Position trading"). Null = not stated.
+
+        แถว Trading style (เช่น "Buy & Hold", "Position trading") เป็น null ถ้าไม่ได้ระบุ
     marketTiming:
       type: [string, "null"]
-      description: ROBO only.
+      description: |-
+        ROBO only. Market conditions the plan handles; null for DEFINIT.
+
+        เฉพาะ ROBO: แถว Market Timing ภาวะตลาดที่แผนรองรับ (เช่น "Bull / Bear / Sideways Market") เป็น null สำหรับ DEFINIT
     rebalancing:
       type: [string, "null"]
-      description: '"Timing" row — how often the portfolio is rebalanced.'
+      description: |-
+        "Timing" row — how often the portfolio is rebalanced.
+
+        แถว "Timing" ความถี่ในการปรับพอร์ต (เช่น "Monthly Rebalance") เป็น null ถ้าไม่ได้ระบุ
     knowledgeStyles:
       type: array
       items:
         type: string
+      description: |-
+        Knowledge style — the methods behind the plan (e.g. Fundamental Analysis, Black-Litterman Model).
+
+        Knowledge style วิธีการที่แผนใช้ (เช่น Fundamental Analysis, Black-Litterman Model)
     targetInvestors:
       type: array
       items:
         type: string
+      description: |-
+        Who the plan suits ("แผนที่เหมาะกับนักลงทุนแบบไหน"), one line each.
+
+        แผนเหมาะกับนักลงทุนแบบไหน ข้อละหนึ่งบรรทัด
     allocation:
       type: array
       items:
         $ref: "#/WeightedItem"
+      description: |-
+        Target asset allocation, weights in percent (allocation chart).
+
+        สัดส่วนสินทรัพย์เป้าหมาย หน่วยเป็นเปอร์เซ็นต์ (กราฟสัดส่วน)
     fees:
       type: array
       items:
@@ -1571,22 +2996,44 @@ AdvisoryPlan:
         properties:
           label:
             type: string
+            description: |-
+              Fee name (e.g. trading fee, management fee, performance fee).
+
+              ชื่อค่าธรรมเนียม (เช่น ค่าธรรมเนียมการซื้อขาย, การจัดการ, ผลการดำเนินงาน)
           value:
             type: string
             description: As the provider publishes it (e.g. "0.75% ต่อปี") — fee structures vary too much to type.
+      description: |-
+        Fee rows in the plan sheet.
+
+        แถวค่าธรรมเนียมในหน้ารายละเอียดแผน
     feeFootnote:
       type: [string, "null"]
+      description: |-
+        Footnote under the fee table (explains a "*"). Null = none.
+
+        หมายเหตุใต้ตารางค่าธรรมเนียม (อธิบายเครื่องหมาย "*") เป็น null ถ้าไม่มี
     accountOpeningNote:
       type: [string, "null"]
+      description: |-
+        Warning box about account opening (e.g. how many business days it takes). Null = none.
+
+        กล่องแจ้งเตือนเรื่องการเปิดบัญชี (เช่น ใช้เวลากี่วันทำการ) เป็น null ถ้าไม่มี
     suitability:
-      description: Present when `clientId` was sent — whether the plan's risk fits the client's profile (rule — Q-PC-15).
+      description: |-
+        Present when `clientId` was sent — whether the plan's risk fits the client's profile (rule — Q-PC-15). `SUITABLE` within the client's risk profile · `EXCEEDS_PROFILE` above it; null without `clientId`.
+
+        มีเมื่อส่ง `clientId` มา: `SUITABLE` ความเสี่ยงของแผนอยู่ในระดับที่ลูกค้ารับได้ · `EXCEEDS_PROFILE` เกินระดับความเสี่ยงของลูกค้า เป็น null ถ้าไม่ได้ส่ง `clientId` (กฎ — Q-PC-15)
       oneOf:
         - type: string
           enum: [SUITABLE, EXCEEDS_PROFILE]
         - type: "null"
     documents:
       type: array
-      description: Plan documents ("Download documents" in the plan sheet). The portal offers them one by one.
+      description: |-
+        Plan documents ("Download documents" in the plan sheet). The portal offers them one by one.
+
+        เอกสารของแผน (ปุ่ม "Download documents" ในหน้ารายละเอียดแผน) portal ให้ดาวน์โหลดทีละไฟล์
       items:
         $ref: "../../common/schemas.yaml#/DocumentRef"
 
@@ -1598,6 +3045,10 @@ AdvisoryPlanList:
       type: array
       items:
         $ref: "#/AdvisoryPlan"
+      description: |-
+        Plans of the requested type.
+
+        แผนตามประเภทที่ขอ
 
 FixedIncomeIssuerList:
   type: object
@@ -1607,6 +3058,10 @@ FixedIncomeIssuerList:
       type: array
       items:
         $ref: "#/FixedIncomeIssuer"
+      description: |-
+        Every issuer with an open or upcoming bond (Fixed Income company filter).
+
+        บริษัทผู้ออกทุกรายที่มีหุ้นกู้เปิดขายหรือกำลังจะเปิด (ตัวเลือกตัวกรองบริษัท)
 
 RelatedDr:
   description: A DR on this stock. The Related Product tab shows Yuanta's in its own block.
@@ -1617,5 +3072,13 @@ RelatedDr:
       properties:
         issuer:
           type: string
+          description: |-
+            Broker that issued the DR.
+
+            โบรกเกอร์ผู้ออก DR
         issuedByYuanta:
           type: boolean
+          description: |-
+            True for Yuanta's own DRs (shown in their own block, "DR ที่ออกโดย Yuanta").
+
+            true ถ้าเป็น DR ที่ Yuanta ออกเอง (แสดงแยกในส่วน "DR ที่ออกโดย Yuanta")

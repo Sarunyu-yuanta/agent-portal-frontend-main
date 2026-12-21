@@ -4,11 +4,7 @@ import { usePrivacy } from "@/features/shell/store/privacy-context";
 import { maskName } from "@/lib/mask-name";
 import { bookingModeFor, type BookableProduct } from "@/features/orders/lib/bookable-products";
 import { amountCheck } from "@/features/orders/lib/amount-check";
-import {
-  bookingRemaining,
-  formatOrderAmount,
-  isBookingOpen,
-} from "@/features/orders/lib/order-book";
+import { formatOrderAmount } from "@/features/orders/lib/order-book";
 import { useOrderBook } from "@/features/orders/hooks/use-order-books";
 import {
   SHEET_DASHED,
@@ -51,13 +47,7 @@ export function BookingSummary({
   const t = useT();
   const { isPrivate } = usePrivacy();
   const { data: book } = useOrderBook(product.id);
-  const { amount } = amountCheck(
-    product,
-    book ? bookingRemaining(book) : null,
-    book ? !isBookingOpen(book) : false,
-    cashAvailable,
-    raw,
-  );
+  const { amount } = amountCheck(book, cashAvailable, raw);
   const words = t.orders.words[bookingModeFor(product)];
   const channel = evidence ? EVIDENCE_CHANNEL[evidence.channel] : null;
   const ChannelIcon = channel?.icon;

@@ -41,19 +41,32 @@ RiskMetric:
   properties:
     label:
       type: string
+      description: |-
+        Name of the figure, in Thai, short enough for a two-column row (e.g. "อัตราหลักประกัน").
+
+        ชื่อตัวเลข เป็นภาษาไทยสั้นพอสำหรับแถวสองคอลัมน์ (เช่น "อัตราหลักประกัน")
       example: อัตราหลักประกัน
     value:
       type: [string, "null"]
-      description: Display text for non-money figures ("27.4%", "14:30 น."). Null when `amount` is set.
+      description: |-
+        Display text for non-money figures ("27.4%", "14:30 น."). Null when `amount` is set.
+
+        ข้อความแสดงผลของตัวเลขที่ไม่ใช่เงิน ("27.4%", "14:30 น.") เพราะหน่วยไม่เหมือนกัน เป็น null เมื่อมี `amount`
       example: 27.4%
     amount:
-      description: Money figure — the portal formats it. Null for non-money figures.
+      description: |-
+        Money figure — the portal formats it. Null for non-money figures.
+
+        ตัวเลขที่เป็นเงิน หน้าจอจัดรูปเอง เป็น null เมื่อไม่ใช่ตัวเลขเงิน
       oneOf:
         - $ref: "../../common/schemas.yaml#/Money"
         - type: "null"
     emphasis:
       type: boolean
-      description: Drawn large — the one or two figures the headline is about.
+      description: |-
+        Drawn large — the one or two figures the headline is about.
+
+        แสดงตัวใหญ่ คือตัวเลขหนึ่งหรือสองตัวที่หัวข้อพูดถึง
 
 RiskAcknowledgement:
   type: object
@@ -65,10 +78,22 @@ RiskAcknowledgement:
   properties:
     acknowledgedAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the IC pressed Acknowledge (UTC); kept for the Compliance audit.
+
+        เวลาที่ IC กด Acknowledge (UTC) เก็บไว้ให้ Compliance ตรวจ
     severity:
       $ref: "#/RiskSeverity"
+      description: |-
+        Severity the alert had when it was acknowledged; if the current severity differs, the portal shows the alert again.
+
+        ความรุนแรงของ alert ตอนที่กด Acknowledge ถ้าความรุนแรงปัจจุบันต่างไป หน้าจอจะแสดง alert อีกครั้ง
     dueZone:
       $ref: "#/DueZone"
+      description: |-
+        Due zone the alert was in when it was acknowledged; if today's zone differs (e.g. THIS_WEEK → TOMORROW), the portal shows it again.
+
+        ช่วงกำหนดเวลาของ alert ตอนที่กด Acknowledge ถ้าช่วงของวันนี้ต่างไป (เช่น THIS_WEEK → TOMORROW) หน้าจอจะแสดงอีกครั้ง
 
 RiskAlert:
   type: object
@@ -93,46 +118,100 @@ RiskAlert:
   properties:
     id:
       type: string
+      description: |-
+        Id of the alert; stable across calls (used to acknowledge it).
+
+        รหัสของ alert คงที่ข้ามการเรียก (ใช้ตอน Acknowledge)
       example: ra-01
     kind:
       $ref: "#/RiskAlertKind"
+      description: |-
+        What fired; decides the icon and copy. Margin/credit: MARGIN_CALL, FORCE_SELL, SETTLEMENT_OVERDUE, CREDIT_LIMIT. Suitability: RISK_PROFILE_BREACH, SUITABILITY_EXPIRED (the Suitability test lapsed), CONCENTRATION. Market conduct / surveillance: CASH_BALANCE_STOCK, WASH_TRADE, PRICE_BAND. New kinds are additive; the full list is Q-CC-02.
+
+        สิ่งที่ทำให้เกิด alert ใช้กำหนดไอคอนและข้อความ กลุ่ม margin/สินเชื่อ: MARGIN_CALL, FORCE_SELL, SETTLEMENT_OVERDUE, CREDIT_LIMIT กลุ่ม suitability: RISK_PROFILE_BREACH, SUITABILITY_EXPIRED (แบบประเมิน Suitability หมดอายุ), CONCENTRATION กลุ่มพฤติกรรมการซื้อขาย/surveillance: CASH_BALANCE_STOCK, WASH_TRADE, PRICE_BAND อาจเพิ่มชนิดใหม่ได้ รายการครบยังเป็นคำถามเปิด Q-CC-02
     category:
       $ref: "#/RiskAlertCategory"
+      description: |-
+        Filter tab, derived by the backend from `kind`: MARGIN, SUITABILITY, CONDUCT (market conduct / surveillance).
+
+        แท็บตัวกรอง backend คำนวณจาก `kind`: MARGIN, SUITABILITY, CONDUCT (พฤติกรรมการซื้อขาย/surveillance)
     severity:
       $ref: "#/RiskSeverity"
+      description: |-
+        Severity: CRITICAL = must act now (e.g. live margin call); WARNING = a problem that needs attention; WATCH = not yet a problem but worth watching. Who sets it is Q-CC-02.
+
+        ความรุนแรง: CRITICAL = ต้องจัดการทันที (เช่น margin call); WARNING = เป็นปัญหาที่ต้องดูแล; WATCH = ยังไม่เป็นปัญหาแต่ควรติดตาม ใครกำหนดความรุนแรงยังเป็นคำถามเปิด Q-CC-02
     title:
       type: string
+      description: |-
+        Headline, one line in Thai. Never contains the client's name (privacy mode masks `clientName` only).
+
+        หัวข้อหนึ่งบรรทัดภาษาไทย ห้ามมีชื่อลูกค้า (privacy mode ซ่อนได้เฉพาะ `clientName`)
       example: Margin Call — หลักประกันต่ำกว่าเกณฑ์รักษา
     message:
       type: string
-      description: The "Details" paragraph. Plain text.
+      description: |-
+        The "Details" paragraph. Plain text.
+
+        ย่อหน้า "รายละเอียด" เป็นข้อความล้วน
     metrics:
       type: array
+      description: |-
+        Figures behind the alert ("Figures behind this alert"); may be empty.
+
+        ตัวเลขประกอบ alert ("Figures behind this alert") เป็น `[]` ได้
       items:
         $ref: "#/RiskMetric"
     clientId:
       type: [string, "null"]
-      description: Null for a finding not tied to one client.
+      description: |-
+        Null for a finding not tied to one client.
+
+        รหัสลูกค้าที่เกี่ยวข้อง เป็น null เมื่อข้อค้นพบไม่ได้ผูกกับลูกค้าคนเดียว (ปุ่มติดต่อ/ดูโปรไฟล์จะไม่แสดง)
       example: "110005"
     accountLabel:
       type: [string, "null"]
+      description: |-
+        Display text of the account concerned, e.g. "Margin Trading a/c 11000522"; null when the finding is not about an account.
+
+        ข้อความแสดงบัญชีที่เกี่ยวข้อง เช่น "Margin Trading a/c 11000522" เป็น null เมื่อข้อค้นพบไม่เกี่ยวกับบัญชี
       example: Margin Trading a/c 11000522
     contactAllowed:
       type: boolean
-      description: False = the IC must not contact the client about this (e.g. under investigation).
+      description: |-
+        False = the IC must not contact the client about this (e.g. under investigation).
+
+        false = IC ห้ามติดต่อลูกค้าเรื่องนี้ (เช่น อยู่ระหว่างสอบสวน) หน้าจอซ่อนปุ่มติดต่อและแสดง `contactNote` แทน
     contactNote:
       type: [string, "null"]
-      description: Why contact is not allowed. Shown when `contactAllowed` is false.
+      description: |-
+        Why contact is not allowed. Shown when `contactAllowed` is false.
+
+        เหตุผลที่ห้ามติดต่อ แสดงเมื่อ `contactAllowed` เป็น false เป็น null ในกรณีอื่น ใครเขียนข้อความนี้ยังเป็นคำถามเปิด Q-CC-06
     dismissible:
       type: boolean
-      description: Whether the IC may acknowledge it (shows the "Acknowledge" button).
+      description: |-
+        Whether the IC may acknowledge it (shows the "Acknowledge" button).
+
+        IC กด Acknowledge ได้หรือไม่ (แสดงปุ่ม "Acknowledge") ประเภทที่กดได้ยังเป็นคำถามเปิด Q-CC-03
     detectedAt:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the source system detected the finding (UTC).
+
+        เวลาที่ระบบต้นทางตรวจพบ (UTC)
     dueDate:
       type: [string, "null"]
       format: date
-      description: Deadline day (Asia/Bangkok). The portal shows the countdown.
+      description: |-
+        Deadline day (Asia/Bangkok). The portal shows the countdown.
+
+        วันครบกำหนด (เวลาไทย) หน้าจอแสดงนับถอยหลังเอง เป็น null เมื่อข้อค้นพบไม่มีกำหนด
     acknowledgement:
+      description: |-
+        The signed-in IC's last acknowledgement of this alert; null if never acknowledged. The portal hides the alert while its severity and due zone still match.
+
+        การกด Acknowledge ครั้งล่าสุดของ IC ที่ login เป็น null ถ้ายังไม่เคยกด หน้าจอซ่อน alert ตราบที่ความรุนแรงและช่วงกำหนดเวลายังตรงกัน
       oneOf:
         - $ref: "#/RiskAcknowledgement"
         - type: "null"
@@ -143,11 +222,18 @@ RiskAlertList:
   properties:
     data:
       type: array
-      description: Open alerts for clients in the IC's book. Order does not matter (the portal sorts).
+      description: |-
+        Open alerts for clients in the IC's book. Order does not matter (the portal sorts).
+
+        alert ที่ยังเปิดของลูกค้าใน book ของ IC (รวมที่ Acknowledge แล้ว) ลำดับไม่สำคัญ หน้าจอเรียงเอง
       items:
         $ref: "#/RiskAlert"
     asOf:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the source systems last refreshed the alerts.
+
+        เวลาที่ระบบต้นทางอัปเดตรายการ alert ล่าสุด
 
 AcknowledgeRiskAlertRequest:
   type: object
@@ -156,5 +242,13 @@ AcknowledgeRiskAlertRequest:
   properties:
     severity:
       $ref: "#/RiskSeverity"
+      description: |-
+        Severity the IC saw when acknowledging.
+
+        ความรุนแรงที่ IC เห็นตอนกด Acknowledge
     dueZone:
       $ref: "#/DueZone"
+      description: |-
+        Due zone the IC saw when acknowledging. How close `dueDate` is in Asia/Bangkok days: OVERDUE (<0), TODAY (0), TOMORROW (1), THIS_WEEK (2–7), NEXT_2_WEEKS (8–15), LATER (>15), NONE (no due date).
+
+        ช่วงกำหนดเวลาที่ IC เห็นตอนกด Acknowledge ระยะถึง `dueDate` นับเป็นวันตามเวลาไทย: OVERDUE (<0), TODAY (0), TOMORROW (1), THIS_WEEK (2–7), NEXT_2_WEEKS (8–15), LATER (>15), NONE (ไม่มีกำหนด)

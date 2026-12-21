@@ -439,7 +439,7 @@ export function GlobalBondDetailTable({ bonds, onClearFilters }: BondListProps) 
                 className="flex min-h-[52px] flex-1 items-center justify-center px-3 py-[11px]"
                 style={cellBorder({ bottom: isLastRow(i) })}
               >
-                <FactsheetButton label={t.products.common.termSheet} />
+                <FactsheetButton label={t.products.common.termSheet} href={row.termSheetHref} />
               </div>
             ))}
           </div>

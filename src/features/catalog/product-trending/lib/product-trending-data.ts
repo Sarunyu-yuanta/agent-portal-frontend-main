@@ -32,10 +32,11 @@ import {
 } from "@/features/catalog/structured-product/lib/structured-product-data";
 import {
   THAI_STRUCTURED_PRODUCTS,
-  thaiBookableId,
   type ThaiStructuredProduct,
 } from "@/features/catalog/structured-product/lib/thai-structured-data";
 import type { Dictionary } from "@/i18n/dictionaries/th";
+import type { ProductRef, ProductRefCategory } from "@/features/catalog/lib/product-ref";
+import { catalogStamp } from "@/lib/format/catalog-stamp";
 
 /** Where a trending row goes when clicked. Mirrors `CatalogNavigation`'s
  *  callbacks so the tab can hand each kind to the handler that already knows
@@ -47,7 +48,20 @@ export type TrendingTarget =
   | { kind: "fixed-income"; bond: FixedIncomeBond }
   | { kind: "thai-structured"; product: ThaiStructuredProduct }
   | { kind: "structured"; product: StructuredProduct }
-  | { kind: "global-bond"; issuerId: GlobalBondIssuerId };
+  | { kind: "global-bond"; issuerId: GlobalBondIssuerId }
+  /** A backend row (http mode): the page it opens, resolved when clicked. */
+  | { kind: "ref"; category: ProductRefCategory; ref: ProductRef };
+
+/** A booked product's progress, as the fill bar reads it. */
+export type TrendingFillValue = {
+  /** Amount booked, in `currency`. */
+  taken: number;
+  /** The book's target (notional or quota), in `currency`. */
+  target: number;
+  currency: string;
+  /** taken ÷ target × 100. */
+  pct: number;
+};
 
 /**
  * What a group ranks its products by, and therefore which figures its rows
@@ -97,6 +111,11 @@ export type TrendingItem = {
    * issuer is not what is booked — one of its bonds is.
    */
   bookableId?: string;
+  /**
+   * The book's fill as the BFF sends it (http mode) — `null` where the product
+   * has no book. Absent in mock mode, where the fill is read off the local book.
+   */
+  fill?: TrendingFillValue | null;
 };
 
 export type TrendingGroup = {
@@ -108,6 +127,8 @@ export type TrendingGroup = {
   /** Every product in the class, ranked. The card shows the first
    *  `TRENDING_CARD_ROWS`; "ดูทั้งหมด" opens the whole list as a table. */
   items: TrendingItem[];
+  /** When the backend last computed the ranking (ISO); absent in mock mode. */
+  asOf?: string;
 };
 
 /** The four desks that book, by `PRODUCT_CATEGORIES` id. */
@@ -121,11 +142,13 @@ function measureOf(groupId: string): TrendingMeasure {
 export const TRENDING_CARD_ROWS = 5;
 
 /** When the weekly sales figures were last refreshed — the feed's own stamp. */
-const PRODUCT_TRENDING_UPDATED_STAMP = "30 Apr 2025 - 09:22";
+export const PRODUCT_TRENDING_UPDATED_STAMP = "30 Apr 2025 - 09:22";
 
 /** The sales line above the cards and on a sales group's page. */
-export function productTrendingUpdatedAt(t: Dictionary): string {
-  return t.products.trending.salesUpdatedAt(PRODUCT_TRENDING_UPDATED_STAMP);
+export function productTrendingUpdatedAt(t: Dictionary, asOf?: string): string {
+  return t.products.trending.salesUpdatedAt(
+    asOf ? catalogStamp(asOf) : PRODUCT_TRENDING_UPDATED_STAMP,
+  );
 }
 
 /**
@@ -137,8 +160,8 @@ export function productTrendingUpdatedAt(t: Dictionary): string {
  * sales line over a table of basket fills was quoting a date for figures that
  * do not have one.
  */
-export function trendingUpdatedAt(measure: TrendingMeasure, t: Dictionary): string {
-  return measure === "sales" ? productTrendingUpdatedAt(t) : t.products.trending.liveFill;
+export function trendingUpdatedAt(measure: TrendingMeasure, t: Dictionary, asOf?: string): string {
+  return measure === "sales" ? productTrendingUpdatedAt(t, asOf) : t.products.trending.liveFill;
 }
 
 /**
@@ -341,7 +364,7 @@ export const PRODUCT_TRENDING_GROUPS: TrendingGroup[] = [
     title: [product.bbg1, product.bbg2, product.bbg3].filter(Boolean).join(" - "),
     subtitle: `${product.theme} · ${product.product} · Coupon ${product.couponPa} · ${product.tenor}M`,
     target: { kind: "thai-structured", product },
-    bookableId: thaiBookableId(product.theme),
+    bookableId: product.productId,
   })),
   // Underlying first, unlike the search index's productName-first rows: every
   // product here is a "Global FCN", so the basket is the only thing that tells

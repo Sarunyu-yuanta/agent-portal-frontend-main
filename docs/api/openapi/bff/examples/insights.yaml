@@ -37,6 +37,11 @@ strategyView:
           id: mqdc482b-0
         - type: FUND
           id: mf-ugisfx-n
+    edition:
+      id: hv-2026-07
+      period: MONTHLY
+      periodStart: "2026-07-01"
+      periodEnd: "2026-07-31"
     analysts:
       - id: a01
         name: ธนกร ศิริวัฒน์

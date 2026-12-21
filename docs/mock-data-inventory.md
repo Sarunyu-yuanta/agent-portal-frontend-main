@@ -109,7 +109,7 @@ Raw JSON in `src/mocks/*.json`, reshaped/typed by `src/mocks/mock-data.ts` (or a
   ```
 - **Records**: 34 books — 15 Global Structured, 15 Thai Structured (`thai-`), 2 Fixed Income (`fi-`), 2 Global Bond (`gb-`) — holding 76 bookings, 24 submissions and 7 proposals; plus 5 requirement requests
 - **Note**: every date is a `daysAgo` offset stamped from today at import. Currency, notional target and minimum ticket are **not** here — they are read off the product itself. The activity log is derived, not stored.
-- **Used in**: `use-order-books.ts` (9 hooks) — `/orders`, `/orders/client/[clientId]`, product pages, the booking modal, the header bell. See [`order-booking.md`](order-booking.md).
+- **Used in**: `use-order-books.ts` (9 hooks) — `/orders`, product pages, the booking modal, the header bell. See [`order-booking.md`](order-booking.md).
 
 ### 1.7c Transactions (Stock · TFEX · Mutual Fund)
 

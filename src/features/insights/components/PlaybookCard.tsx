@@ -46,7 +46,7 @@ export function PlaybookCard({
           <p className="text-title-lg leading-tight font-bold text-foreground">{strategy.name}</p>
         </div>
         <p className="text-label leading-relaxed text-foreground">
-          {STRATEGY_DETAIL[strategy.id]?.rationale}
+          {strategy.rationale ?? STRATEGY_DETAIL[strategy.id]?.rationale}
         </p>
       </div>
     </div>

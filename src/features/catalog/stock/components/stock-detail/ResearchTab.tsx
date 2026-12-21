@@ -80,7 +80,7 @@ export function StockResearchTab({ symbol }: { symbol: string }) {
               >
                 <div className="flex items-start gap-3">
                   <a
-                    href={RESEARCH_PDF_URL}
+                    href={item.pdfHref ?? RESEARCH_PDF_URL}
                     target="_blank"
                     rel="noreferrer"
                     className="type-subtitle-1 line-clamp-3 min-w-0 flex-1 font-bold! text-black/85 outline-none group-hover:text-[var(--text-brand-primary)] after:absolute after:inset-0 after:content-['']"

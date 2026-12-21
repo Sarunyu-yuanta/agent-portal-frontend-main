@@ -12,14 +12,13 @@
  * reading "ส่ง Proposal แล้ว 0 ราย" is a line about nothing.
  */
 
-import { useOrders } from "@/features/orders/store/orders-context";
-import { useOrderBook } from "@/features/orders/hooks/use-order-books";
+import { useOrderBook, useProductProposals } from "@/features/orders/hooks/use-order-books";
 import { proposalTally, proposalsFor } from "@/features/orders/lib/order-proposals";
 import { useT } from "@/i18n/I18nProvider";
 
 export function ProposalTallyLine({ productId }: { productId: string }) {
   const t = useT();
-  const { proposals } = useOrders();
+  const proposals = useProductProposals(productId);
   const { data: book } = useOrderBook(productId);
 
   // A product that is offered but never booked (a fund, a stock) has no book

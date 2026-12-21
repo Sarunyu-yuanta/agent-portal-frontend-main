@@ -10,10 +10,7 @@ import {
   cellBorderStyle,
   headerBorderStyle,
 } from "@/features/catalog/fixed-income/components/fixed-income-shared";
-import {
-  THAI_STRUCTURED_PRODUCTS,
-  thaiBookableId,
-} from "@/features/catalog/structured-product/lib/thai-structured-data";
+import { THAI_STRUCTURED_PRODUCTS } from "@/features/catalog/structured-product/lib/thai-structured-data";
 import { HourglassMediumIcon } from "@phosphor-icons/react";
 import { useOpenProducts, useProcessingProductIds } from "@/features/orders/hooks/use-order-books";
 import type { ThaiStructuredProduct } from "@/features/catalog/structured-product/lib/thai-structured-data";
@@ -91,7 +88,7 @@ function TableRow({
 }) {
   const t = useT();
   const border = cellBorderStyle({ bottom: !isLast });
-  const processing = useProcessingProductIds().has(thaiBookableId(row.theme));
+  const processing = useProcessingProductIds().has(row.productId);
   const interactive = Boolean(onRowClick || href);
   const hoverHandlers = interactive
     ? {
@@ -173,7 +170,7 @@ export function ThaiStructuredProductTable({
   const t = useT();
   // A theme whose order has gone out is no longer offered; the rows behind it
   // move up, and the page count follows.
-  const products = useOpenProducts(allProducts, (p) => thaiBookableId(p.theme));
+  const products = useOpenProducts(allProducts, (p) => p.productId);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const headerScrollRef = useRef<HTMLDivElement>(null);

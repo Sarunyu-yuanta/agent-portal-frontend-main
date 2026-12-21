@@ -9,7 +9,10 @@ RiskAlertView:
       properties:
         clientName:
           type: [string, "null"]
-          description: Null when `clientId` is null.
+          description: |-
+            Null when `clientId` is null.
+
+            ชื่อลูกค้าที่ BFF เติมจากรายชื่อลูกค้า เป็น null เมื่อ `clientId` เป็น null หรือเมื่อ join ชื่อไม่สำเร็จ (`unavailable` มี `clientNames`) หน้าจอซ่อนใน privacy mode เป็น PII
           x-pii: true
 
 RiskAlertViewList:
@@ -18,12 +21,24 @@ RiskAlertViewList:
   properties:
     data:
       type: array
+      description: |-
+        Open alerts for the IC's book, each with `clientName`; the portal sorts, filters and hides acknowledged ones.
+
+        alert ที่ยังเปิดของ book พร้อม `clientName` หน้าจอเรียง กรอง และซ่อนรายการที่ Acknowledge แล้วเอง
       items:
         $ref: "#/RiskAlertView"
     asOf:
       $ref: "../../common/schemas.yaml#/Timestamp"
+      description: |-
+        When the source systems last refreshed the alerts.
+
+        เวลาที่ระบบต้นทางอัปเดตรายการ alert ล่าสุด
     unavailable:
       $ref: "./schemas.yaml#/Unavailable"
+      description: |-
+        Parts the BFF could not load: `clientNames` when the client-name join failed (names are then null). Empty otherwise.
+
+        ส่วนที่ BFF ดึงไม่ได้: `clientNames` เมื่อ join ชื่อลูกค้าไม่สำเร็จ (ชื่อจะเป็น null) เป็น `[]` ในกรณีอื่น
 
 CallLogView:
   allOf:
@@ -33,6 +48,10 @@ CallLogView:
       properties:
         clientName:
           type: string
+          description: |-
+            Client's display name, joined in by the BFF from the client list; masked in privacy mode. PII.
+
+            ชื่อลูกค้าที่ BFF เติมจากรายชื่อลูกค้า หน้าจอซ่อนใน privacy mode เป็น PII
           x-pii: true
 
 CallLogViewPage:
@@ -41,9 +60,21 @@ CallLogViewPage:
   properties:
     data:
       type: array
+      description: |-
+        Calls across the IC's whole book, newest first.
+
+        สายโทรของลูกค้าทั้ง book ใหม่สุดก่อน
       items:
         $ref: "#/CallLogView"
     page:
       $ref: "../../common/schemas.yaml#/PageInfo"
+      description: |-
+        Paging info for the numbered Call Log table (offset paging): `total` drives the page numbers, `nextCursor` is null.
+
+        ข้อมูลการแบ่งหน้าของตาราง Call Log ที่มีเลขหน้า (แบ่งด้วย offset) `total` ใช้คำนวณเลขหน้า ส่วน `nextCursor` เป็น null
     unavailable:
       $ref: "./schemas.yaml#/Unavailable"
+      description: |-
+        Parts the BFF could not load (e.g. the client-name join); the screen shows an error state for each. Empty when everything loaded.
+
+        ส่วนที่ BFF ดึงไม่ได้ (เช่น join ชื่อลูกค้า) หน้าจอแสดง error เฉพาะส่วน เป็น `[]` ถ้าโหลดครบ

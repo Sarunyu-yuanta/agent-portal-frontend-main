@@ -38,6 +38,7 @@ import { snippet } from "@/features/notes/lib/notes-grouping";
 import { useT } from "@/i18n/I18nProvider";
 import { useLocale } from "@/i18n/I18nProvider";
 import { useClients } from "@/features/clients/hooks/use-clients";
+import { useMonthFeed } from "@/features/calendar/hooks/use-month-feed";
 
 /**
  * What the desktop table's Status column reads off, in the order it matters
@@ -125,9 +126,10 @@ export function ClientRemindersTab({
 
   // Computed once and read by both `rows` and `daySections` below — the two
   // are different regroupings of the same items, not two different fetches.
+  const { data: monthFeed } = useMonthFeed(new Date(todayKey));
   const dayMap = useMemo(
-    () => groupDayItems(notes, new Date(todayKey), t, clientId),
-    [notes, clientId, todayKey, t],
+    () => groupDayItems(notes, monthFeed, t, clientId),
+    [notes, monthFeed, clientId, t],
   );
 
   const rows = useMemo(() => {

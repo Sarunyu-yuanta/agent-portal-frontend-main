@@ -6,7 +6,6 @@ import { Badge, Button, Pagination, Tag } from "@sarunyu/system-one";
 import type { TagVariant } from "@sarunyu/system-one";
 import { BuildingsIcon, HandshakeIcon } from "@phosphor-icons/react";
 import {
-  BOND_LOGOS,
   EMPTY_FIXED_INCOME_FILTERS,
   countFixedIncomeFilters,
   filterFixedIncomeBonds,
@@ -224,7 +223,7 @@ function FixedIncomeCard({
       <hr className="m-0 w-full border-0" style={{ borderTop: `1px solid ${BORDER_COLOR}` }} />
       <div className="flex w-full items-center gap-3">
         <BondLogo
-          src={BOND_LOGOS[bond.logoIdx]}
+          src={bond.logo ?? undefined}
           logoCrop={bond.logoCrop}
           className="size-8 rounded"
         />
@@ -336,7 +335,7 @@ function BondTableRow({
         style={border()}
       >
         <BondLogo
-          src={BOND_LOGOS[bond.logoIdx]}
+          src={bond.logo ?? undefined}
           logoCrop={bond.logoCrop}
           className="size-8 rounded"
         />

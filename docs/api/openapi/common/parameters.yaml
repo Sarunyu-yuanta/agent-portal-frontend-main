@@ -4,10 +4,12 @@ XRequestId:
   name: X-Request-Id
   in: header
   required: false
-  description: |
+  description: |-
     Correlation id. The BFF generates one per incoming request (ULID/UUID) and
     forwards it on every upstream call; the backend logs it and echoes it in the
     response header and in `Problem.requestId`.
+
+    รหัสติดตาม request (correlation id) BFF สร้างต่อ request (ULID/UUID) แล้วส่งต่อทุก upstream call ส่วน backend log ค่านี้และ echo กลับใน header และ `Problem.requestId`
   schema:
     type: string
     maxLength: 64
@@ -17,7 +19,10 @@ AcceptLanguage:
   name: Accept-Language
   in: header
   required: false
-  description: Language for human-readable text that the server translates (titles, descriptions). Defaults to `th`.
+  description: |-
+    Language for human-readable text that the server translates (titles, descriptions). Defaults to `th`.
+
+    ภาษาของข้อความที่ server แปล (หัวข้อ, คำอธิบาย) ค่า default คือ `th`
   schema:
     type: string
     enum: [th, en]
@@ -27,9 +32,11 @@ IdempotencyKey:
   name: Idempotency-Key
   in: header
   required: true
-  description: |
+  description: |-
     Unique key (UUID) per logical write. A retry with the same key within 24 h
     returns the original result instead of creating a duplicate.
+
+    key ไม่ซ้ำ (UUID) ต่อการเขียนหนึ่งครั้ง ถ้า retry ด้วย key เดิมภายใน 24 ชม. จะได้ผลเดิม ไม่สร้างซ้ำ
   schema:
     type: string
     format: uuid
@@ -38,7 +45,10 @@ Limit:
   name: limit
   in: query
   required: false
-  description: Page size.
+  description: |-
+    Page size.
+
+    จำนวนรายการต่อหน้า 1–200 ค่า default 50
   schema:
     type: integer
     minimum: 1
@@ -49,7 +59,10 @@ Cursor:
   name: cursor
   in: query
   required: false
-  description: Opaque cursor from a previous response's `page.nextCursor`.
+  description: |-
+    Opaque cursor from a previous response's `page.nextCursor`.
+
+    cursor แบบ opaque จาก `page.nextCursor` ของ response ก่อนหน้า ไม่ส่งเมื่อขอหน้าแรก
   schema:
     type: string
 
@@ -57,7 +70,10 @@ ClientId:
   name: clientId
   in: path
   required: true
-  description: Client (customer) number.
+  description: |-
+    Client (customer) number.
+
+    รหัสลูกค้า 6–10 หลัก (ไม่ใช่เลขบัญชีซื้อขาย)
   schema:
     type: string
     pattern: '^\d{6,10}$'
@@ -67,9 +83,11 @@ Offset:
   name: offset
   in: query
   required: false
-  description: |
+  description: |-
     Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging,
     conventions §4). The response's `page.total` is then required.
+
+    จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor, conventions §4) และ response ต้องมี `page.total`
   schema:
     type: integer
     minimum: 0

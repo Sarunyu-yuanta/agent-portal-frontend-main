@@ -9,7 +9,7 @@ import { CARD_SHADOW, PercentPill } from "@/features/catalog/stock/components/st
 import { stockProductHref } from "@/features/catalog/stock/lib/stock-product-detail-data";
 import { RankBadge, TrendingFill, TrendingSortChips } from "./ProductTrendingAllTable";
 import {
-  bookForItem,
+  fillForItem,
   trendingRows,
   useTrendingBooks,
 } from "@/features/catalog/product-trending/hooks/use-trending-books";
@@ -23,6 +23,7 @@ import {
   TRENDING_CARD_ROWS,
   TRENDING_SORT_PARAM,
   type TrendingSort,
+  type TrendingFillValue,
   type TrendingGroup,
   type TrendingItem,
   type TrendingTarget,
@@ -31,12 +32,14 @@ import type { CatalogNavigation } from "@/features/catalog/components/ProductCat
 import { useProductTrendingGroups } from "@/features/catalog/hooks/use-catalog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CatalogSectionEmpty } from "@/features/catalog/components/ProductCatalogEmpty";
-import { useT } from "@/i18n/I18nProvider";
+import { useLocale, useT } from "@/i18n/I18nProvider";
+import { openProductRef } from "@/features/catalog/api/search.api";
 import type { OrderBook } from "@/types/order";
+import { reportError } from "@/lib/report-error";
 
 function TrendingRow({
   item,
-  book,
+  fill,
   showBorder,
   ranked,
   onSelect,
@@ -44,8 +47,8 @@ function TrendingRow({
   item: TrendingItem;
   /** Whether to show the rank badge — not on the unranked editorial views. */
   ranked: boolean;
-  /** This product's order book, or `null` on a desk that keeps none. */
-  book: OrderBook | null;
+  /** This product's fill, or `null` on a desk that keeps no book. */
+  fill: TrendingFillValue | null;
   showBorder: boolean;
   onSelect: () => void;
 }) {
@@ -86,9 +89,9 @@ function TrendingRow({
       </span>
       {/* Its own line under the row, indented past the rank badge so the bars
           down a card line up with each other rather than with the titles. */}
-      {book && (
+      {fill && (
         <span className={`flex w-full ${ranked ? "pl-9" : ""}`}>
-          <TrendingFill book={book} />
+          <TrendingFill fill={fill} />
         </span>
       )}
     </button>
@@ -138,7 +141,7 @@ function TrendingGroupCard({
           <TrendingRow
             key={`${group.id}-${item.rank}`}
             item={item}
-            book={bookForItem(item, books)}
+            fill={fillForItem(item, books)}
             showBorder={i < shown.length - 1}
             ranked={isRankedSort(sort)}
             onSelect={() => onSelect(item.target)}
@@ -170,8 +173,18 @@ type TrendingNav = Pick<
  */
 export function useTrendingSelect(nav: TrendingNav) {
   const router = useLocalizedRouter();
+  const lang = useLocale();
   return (target: TrendingTarget) => {
     switch (target.kind) {
+      case "ref":
+        return void openProductRef(target.ref, target.category, lang, {
+          structured: nav.onProductSelect,
+          thaiStructured: nav.onThaiProductSelect,
+          fixedIncome: nav.onFixedIncomeBondSelect,
+          globalBondIssuer: nav.onGlobalBondIssuerSelect,
+          fund: nav.onMutualFundSelect,
+          stock: (symbol) => router.push(stockProductHref(symbol)),
+        }).catch((error) => reportError("[catalog] open trending row", error));
       case "stock":
         return router.push(stockProductHref(target.symbol));
       case "mutual-fund":
@@ -261,7 +274,7 @@ export function ProductTrendingTab({
         )}
 
         <p className="type-caption text-center text-muted-foreground">
-          {productTrendingUpdatedAt(t)}
+          {productTrendingUpdatedAt(t, trendingGroups[0]?.asOf)}
         </p>
       </div>
     </div>

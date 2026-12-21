@@ -44,29 +44,7 @@ const NO_ANALYSTS: Analyst[] = [];
  *  language; the rest are the categories reports carry, from the data. */
 const ALL_RESEARCH = "__all__";
 
-const RESEARCH_CATS = [
-  ALL_RESEARCH,
-  "Wealth Designs Daily",
-  "Chart Perspective Morning",
-  "Chart Perspective Afternoon",
-  "Derivative",
-  "บทวิเคราะห์หุ้นรายตัว",
-  "บทวิเคราะห์อุตสาหกรรม",
-  "ความเห็นนักวิเคราะห์",
-  "Theme Strategy",
-  "Trading Portfolio",
-  "Wealth Compass",
-  "ELN Pick",
-  "Technical Trading Portfolio",
-  "SBL IDEA",
-  "Top 5 DCA",
-  "Yuanta Universe",
-  "เอกสารการสัมมนา",
-  "จับข่าวมาเล่าหุ้น",
-  "Yuanta Global Wealth",
-  "Commodities Highlight",
-  "Power Investing",
-] as const;
+const NO_CATEGORIES: readonly string[] = [];
 
 const RESEARCH_HOME_OPTION = "__home__";
 
@@ -205,6 +183,8 @@ export function Research() {
   const hasLoaded = useHasLoaded(isLoading);
   const reports = feed?.reports ?? NO_REPORTS;
   const analysts = feed?.analysts ?? NO_ANALYSTS;
+  // The filter's categories come with the feed (`GET /insights/research-categories` in http mode).
+  const researchCats = [ALL_RESEARCH, ...(feed?.categories ?? NO_CATEGORIES)];
 
   const filtered = reports.filter((item) => {
     const catOk =
@@ -296,7 +276,7 @@ export function Research() {
             >
               {r.home}
             </button>
-            {RESEARCH_CATS.map((cat) => (
+            {researchCats.map((cat) => (
               <button
                 key={cat}
                 type="button"
@@ -360,7 +340,7 @@ export function Research() {
                   }}
                   options={[
                     { label: r.homeOption, value: RESEARCH_HOME_OPTION },
-                    ...RESEARCH_CATS.map((c) => ({
+                    ...researchCats.map((c) => ({
                       label: c === ALL_RESEARCH ? t.insights.allResearch : c,
                       value: c,
                     })),
@@ -423,7 +403,7 @@ export function Research() {
                       filtered.map((item) => (
                         <a
                           key={item.id}
-                          href={RESEARCH_PDF_URL}
+                          href={item.pdfHref ?? RESEARCH_PDF_URL}
                           target="_blank"
                           rel="noreferrer"
                           className="group flex flex-col gap-0.5 px-5 py-3.5 transition-colors hover:bg-muted/30 md:grid md:gap-4"

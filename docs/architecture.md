@@ -138,10 +138,58 @@ export const clientsEndpoint = defineEndpoint("clients", {
 
 ```
 NEXT_PUBLIC_API_MODE=http
-NEXT_PUBLIC_API_BASE_URL=https://bff.example.com/v1
+NEXT_PUBLIC_API_BASE_URL=/api/v1
 ```
 
 hook (`useClients`) และทุกหน้าจอที่ใช้ไม่ต้องแก้ — skeleton / error state ทำงานเอง
+
+ตัวอย่างจริงที่ต่อแล้ว: `clientsEndpoint` (`src/features/clients/api/clients.api.ts`),
+`currentIcEndpoint` และ `signIn` / `signOut` / `resetPassword` (`src/features/auth/api/`)
+
+### BFF ในแอปนี้ (`src/server`, `src/app/api/v1`)
+
+Browser คุยกับ BFF ที่ origin เดียวกัน (`/api/v1`) เท่านั้น BFF ถือ token ของ Backend ไว้ฝั่ง
+server แล้วให้ browser แค่ cookie `ic_session` (HttpOnly) contract อยู่ที่ `docs/api/openapi/bff`
+
+```
+src/app/api/v1/<path>/route.ts  route บาง ๆ: bffRoute(handler) แล้วเรียก src/server/bff/<domain>.ts
+src/server/
+  env.ts              env ฝั่ง server (zod) — UPSTREAM_*, WEBHOOK_SECRETS, PORTAL_ORIGIN
+  contract/           type ที่ generate จาก docs/api/dist (npm run api:types) ห้ามแก้มือ
+  be/                 เรียก Backend: upstream.ts (เลือก http/mock), http.ts, mock/ (Backend จำลอง)
+  bff/                handler.ts (request id, session, Origin, refresh token, Problem),
+                      session.ts, aggregate.ts (unavailable[]), money.ts, <domain>.ts (map Upstream → BFF)
+  events/             webhook.ts (HMAC, dedupe, version), bus.ts, sse.ts
+  testing/            contract test (ajv กับ bundle) และ wiring test FE ↔ BFF
+```
+
+| env (server เท่านั้น)    | ค่า                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| `UPSTREAM_MODE`       | `mock` (default) ตอบจากข้อมูลสมมติที่มีรูปตาม Upstream contract · `http` เรียก `UPSTREAM_BASE_URL` |
+| `UPSTREAM_BASE_URL`   | base ของ Backend รวม `/v1` (ต้องมีเมื่อ `http`)                                                |
+| `UPSTREAM_TIMEOUT_MS` | default 8000 เกินแล้วตอบ `503 UPSTREAM_UNAVAILABLE`                                          |
+| `WEBHOOK_SECRETS`     | secret ของ HMAC คั่น comma (ตัวใหม่ก่อน ตัวเก่าตามหลังตอนหมุน) ไม่ตั้ง = ปฏิเสธทุก webhook               |
+| `PORTAL_ORIGIN`       | origin ที่ส่ง request เปลี่ยน state ได้ ไม่ตั้ง = origin ของ request เอง                            |
+
+**เพิ่ม endpoint ของ BFF**
+
+1. mock ของ Backend: handler ใน `src/server/be/mock/<domain>.ts` ตอบรูปตาม Upstream contract
+   (`Money` เป็น decimal string) แล้วรวมใน `mock/index.ts`
+2. map Upstream → BFF ใน `src/server/bff/<domain>.ts` (ใช้ type จาก `@/server/contract`)
+3. route `src/app/api/v1/<path>/route.ts` ห่อด้วย `bffRoute`
+4. test: `expectContract("bff", …)` กับ response ของ route และ `expectContract("upstream", …)` กับ mock
+5. ฝั่ง FE เพิ่ม `http` ใน `defineEndpoint` ตามตัวอย่างข้างบน
+
+**ทดสอบในเครื่อง:** `NEXT_PUBLIC_API_MODE=http NEXT_PUBLIC_API_BASE_URL=/api/v1 WEBHOOK_SECRETS=whsec_dev npm run dev`
+แล้วยิง webhook ด้วย `WEBHOOK_SECRETS=whsec_dev node scripts/send-webhook.mjs booking.created --url http://localhost:3000`
+
+**Live update:** `useLiveEvents()` (mount ที่ dashboard layout) เปิด SSE `/api/v1/events` แล้ว
+`invalidateQueries` ตาม `invalidationsFor()` ใน `src/lib/api/live-events.ts` endpoint ที่อ่านด้วย
+`live: true` จะ poll ทุก 60 วิ ระหว่างที่ SSE หลุด · `401 SESSION_REQUIRED` จาก query ใดก็ตามโหลดหน้า `/login` ใหม่ทั้งหน้า (ล้าง state ของ session เก่า)
+ที่จุดเดียว (`QueryProvider`)
+
+session store และ event bus ตอนนี้เป็น in-memory (instance เดียว) ต้องเปลี่ยนเป็น Redis ก่อนรันหลาย
+instance (Q-OR-16)
 
 ## 5. เพิ่มหน้า / feature ใหม่
 
@@ -200,7 +248,7 @@ string ที่ดูเป็น secret (fail เสมอ) และข้อ
 | ไฟล์ `lib/` ที่ยังอ่าน mock ตรง ๆ (15 ไฟล์)                 | `LEGACY_MOCK_READERS` ใน `eslint.config.mjs`                    | ย้ายการอ่านไปหลัง endpoint ทีละไฟล์ แล้วลบออกจากลิสต์                                                                                             |
 | Breadcrumb หาชื่อ entity แบบ sync จาก mock              | `src/features/shell/lib/page-breadcrumbs.ts`                    | ให้หน้า detail ส่งชื่อผ่าน `header-slot-context` หรืออ่านจาก query cache                                                                          |
 | ข้อมูลที่ generate ไม่ใช่ data model                        | ดู handover.md "ต้องรู้ก่อนออกแบบ API"                               | model ใหม่ก่อนทำ endpoint                                                                                                                   |
-| timer จำลองระบบภายนอก 3 ตัว                            | `src/features/orders/store/orders-context.tsx`                  | ลบเมื่อมี push / polling จริง                                                                                                                 |
+| timer จำลองระบบภายนอก 3 ตัว (เฉพาะโหมด mock)           | `src/features/orders/store/orders-context.tsx`                  | โหมด http ไม่ใช้แล้ว (mutator ยิง BFF, หลังบ้านจำลองอยู่ใน mock upstream แล้วส่ง webhook → SSE) ลบได้เมื่อเลิกใช้โหมด mock ของ FE                        |
 | store ยังเป็น React state ล้วน                           | `features/*/store/`                                             | โหลดผ่าน endpoint + mutation + invalidate                                                                                                  |
 | className แบบ template literal (~585 จุด)              | ทั่วโปรเจกต์                                                       | เปลี่ยนเป็น `cn()` เมื่อแก้ไฟล์นั้น (ระวัง tailwind-merge ตัด class ที่ชนกัน)                                                                           |
 | hex ที่ไม่อยู่ใน palette (~150 จุด) และ inline `style={{}}` | ทั่วโปรเจกต์                                                       | ขอ token จาก design system แล้วแทน                                                                                                         |
@@ -211,15 +259,18 @@ string ที่ดูเป็น secret (fail เสมอ) และข้อ
 | ข้อความใน design system ยังเป็นไทย                       | [system-one-i18n-spec.md](system-one-i18n-spec.md)              | รอ system-one เวอร์ชันใหม่                                                                                                                   |
 | dark mode — token และ class `dark:` มีอยู่แต่ยังไม่เปิดใช้    | `globals.css`, greeting card                                    | ตัดสินใจว่าจะทำหรือลบ                                                                                                                         |
 | ข้อมูล mock ทั้งชุดอยู่ใน JS bundle                          | `src/mocks/*`, `defineEndpoint` import แบบ static               | เมื่อทุก endpoint มี `http` แล้ว ให้ build โหมด http ไม่รวม `src/mocks` (เช่น alias ไป stub ใน `next.config.ts`) แล้วให้ `npm run check:bundle` ผ่าน |
+| session store / event bus ของ BFF เป็น in-memory       | `src/server/bff/session.ts`, `src/server/events/bus.ts`         | เปลี่ยนเป็น Redis หลัง interface เดิม ก่อนรันหลาย instance (Q-OR-16)                                                                             |
 | CSP ยังใช้ `'unsafe-inline'`                            | `next.config.ts`                                                | เปลี่ยนเป็น CSP แบบ nonce ตาม `node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md` (ทุกหน้าจะเป็น dynamic)                 |
 
 ## 9. คำสั่ง
 
-| คำสั่ง                                  |                                                              |
-| ------------------------------------- | ------------------------------------------------------------ |
-| `npm run dev`                         | dev server                                                   |
-| `npm run check`                       | typecheck + lint + test (ต้องผ่านก่อนเปิด PR)                    |
-| `npm run typecheck` / `lint` / `test` | แยกทีละตัว                                                     |
-| `npm run format`                      | Prettier ทั้ง repo (pre-commit hook ทำให้เฉพาะไฟล์ที่ stage อยู่แล้ว) |
-| `npm run build`                       | build production                                             |
-| `npm run check:bundle`                | หลัง build: สแกน bundle หา secret และ mock data (ดู §7)        |
+| คำสั่ง                                   |                                                                              |
+| -------------------------------------- | ---------------------------------------------------------------------------- |
+| `npm run dev`                          | dev server                                                                   |
+| `npm run check`                        | typecheck + lint + api lint/bundle/types + test (ต้องผ่านก่อนเปิด PR)            |
+| `npm run typecheck` / `lint` / `test`  | แยกทีละตัว                                                                     |
+| `npm run format`                       | Prettier ทั้ง repo (pre-commit hook ทำให้เฉพาะไฟล์ที่ stage อยู่แล้ว)                 |
+| `npm run build`                        | build production                                                             |
+| `npm run check:bundle`                 | หลัง build: สแกน bundle หา secret และ mock data (ดู §7)                        |
+| `npm run api:types`                    | generate `src/server/contract/*.d.ts` จาก `docs/api/dist` (หลัง `api:bundle`) |
+| `node scripts/send-webhook.mjs <type>` | ยิง webhook ตัวอย่างที่เซ็นแล้วไปที่ BFF (ดู BFF ใน §4)                                |

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { IdentificationCardIcon } from "@phosphor-icons/react";
-import { kycExpiry, kycExpiryLabel } from "@/features/client-profile/lib/client-detail-data";
+import { clientKycExpiry, kycExpiryLabel } from "@/features/client-profile/lib/client-detail-data";
 import { zoneForDays, type ZonedNotification } from "@/lib/notification-zones";
 import { useT } from "@/i18n/I18nProvider";
 import { useLocale } from "@/i18n/I18nProvider";
@@ -81,11 +81,10 @@ export function kycCheckpointTextTone(daysLeft: number): string {
  * also lets the two merge into a single ordered list instead of being
  * concatenated. See `./notification-zones`.
  *
- * Countdowns come from {@link kycExpiry}, which derives them from `nextReview`,
- * rather than from `getKycDueClients`, which reads the record's stored
- * `daysUntilExpiry` — the bell has to say the same number as the countdown pill
- * on the client's own profile, and only one of those two is still right once a
- * stored count has been sitting in a file for a month.
+ * Countdowns come from {@link clientKycExpiry}, which derives them from the
+ * client's `kycNextReview` — the same helper the countdown pill on the
+ * client's own profile and Client 360's "KYC ครบกำหนด" card use, so all three
+ * say the same number.
  *
  * A record whose `nextReview` can't be parsed raises nothing: there is no
  * countdown to place it by, and guessing which day it fired is worse than
@@ -101,7 +100,7 @@ export function useKycNotificationFeed(clients: Client[]) {
 
     const rows: ZonedNotification[] = [];
     for (const client of clients) {
-      const expiry = kycExpiry(client.id);
+      const expiry = clientKycExpiry(client);
       if (!expiry || expiry.daysLeft === null) continue;
       const checkpoint = lastCheckpointCrossed(expiry.daysLeft);
       if (checkpoint === null) continue; // hasn't rung its first checkpoint yet
@@ -132,7 +131,7 @@ export function useKycNotificationFeed(clients: Client[]) {
           // print sits where a notification timestamp goes, so a date there
           // reads as "when this arrived" rather than "when KYC lapses". The
           // date itself is on the KYC tab the row opens.
-          description: kycExpiryLabel(client.id, t, locale) ?? "",
+          description: kycExpiryLabel(expiry, t, locale) ?? "",
           // Left blank on purpose. The reminder feed puts the exact day here
           // for the bell's "กำลังจะถึง" screen to print, but a KYC row's
           // `description` already ends in "อีก N วัน" — printing a day beside

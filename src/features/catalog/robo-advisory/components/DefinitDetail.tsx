@@ -17,7 +17,7 @@ import {
 } from "./AdvisoryClientBar";
 import {
   advisoryCta,
-  planSuitability,
+  suitabilityOf,
 } from "@/features/catalog/robo-advisory/lib/portfolio-advisory-client";
 import {
   AdvisoryCtaButton,
@@ -235,7 +235,7 @@ function DefinitPlanCard({
           </div>
           <div className="flex w-full shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <RoboRiskLevel tier={plan.riskTier} />
-            <PlanSuitabilityBadge suitability={planSuitability(client, plan.riskTier)} />
+            <PlanSuitabilityBadge suitability={suitabilityOf(client, plan)} />
             <div className="flex min-w-0 flex-1 items-center justify-end gap-1 whitespace-nowrap">
               <p
                 className={
@@ -522,9 +522,9 @@ function DefinitHeroDesktop({
 /** Figma 34315:84889 — Definit x Yuanta detail from Portfolio Advisory tab. */
 export function DefinitDetail({ onBack }: { onBack?: () => void }) {
   const [detailPlan, setDetailPlan] = useState<DefinitPlan | null>(null);
-  const { data: plans, isLoading: plansLoading } = useDefinitPlans();
-  const { isLoading: clientsLoading } = useClientsResource();
   const advisory = useAdvisoryClient("definit");
+  const { data: plans, isLoading: plansLoading } = useDefinitPlans(advisory.client?.id ?? null);
+  const { isLoading: clientsLoading } = useClientsResource();
   const client = advisory.client;
   // Definit has no filter, so an empty list can only mean "no plans".
   const plansEmpty = <AdvisoryPlansEmpty />;
@@ -595,9 +595,7 @@ export function DefinitDetail({ onBack }: { onBack?: () => void }) {
         open={detailPlan != null}
         onClose={() => setDetailPlan(null)}
         cta={client ? advisoryCta(client, "definit") : undefined}
-        suitability={
-          client && detailPlan ? planSuitability(client, detailPlan.riskTier) : undefined
-        }
+        suitability={client && detailPlan ? suitabilityOf(client, detailPlan) : undefined}
       />
     </div>
   );

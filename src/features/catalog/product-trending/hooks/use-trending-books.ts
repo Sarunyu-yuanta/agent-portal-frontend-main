@@ -21,13 +21,15 @@
 
 import { useMemo } from "react";
 import { ORDER_BOOKING_ENABLED } from "@/config/feature-flags";
-import { bookFillThb, isBookingOpen } from "@/features/orders/lib/order-book";
+import { bookFill, bookFillThb, isBookingOpen } from "@/features/orders/lib/order-book";
+import { productTrendingGroupsEndpoint } from "@/features/catalog/api/search.api";
 import { useBooksByIds } from "@/features/orders/hooks/use-order-books";
 import {
   isRankedSort,
   sortTrendingItems,
   TRENDING_BOOKABLE_IDS,
   type TrendingGroup,
+  type TrendingFillValue,
   type TrendingItem,
   type TrendingSort,
 } from "@/features/catalog/product-trending/lib/product-trending-data";
@@ -37,12 +39,29 @@ import type { OrderBook } from "@/types/order";
 export function useTrendingBooks(): Map<string, OrderBook> {
   const books = useBooksByIds(TRENDING_BOOKABLE_IDS);
   const empty = useMemo(() => new Map<string, OrderBook>(), []);
-  return ORDER_BOOKING_ENABLED ? books : empty;
+  // http mode: the BFF has already dropped the closed books, ranked the rest
+  // by fill and put each one's fill on its row — the local books are mock data.
+  return ORDER_BOOKING_ENABLED && productTrendingGroupsEndpoint.isMock ? books : empty;
 }
 
 /** One trending row's book, or `null` where the product has none. */
 export function bookForItem(item: TrendingItem, books: Map<string, OrderBook>): OrderBook | null {
   return (item.bookableId && books.get(item.bookableId)) || null;
+}
+
+/**
+ * One trending row's fill bar, or `null` where the product has no book: the
+ * BFF's figure when the row came with one, else read off the local book.
+ */
+export function fillForItem(
+  item: TrendingItem,
+  books: Map<string, OrderBook>,
+): TrendingFillValue | null {
+  if (item.fill !== undefined) return ORDER_BOOKING_ENABLED ? item.fill : null;
+  const book = bookForItem(item, books);
+  if (!book) return null;
+  const { taken, pct } = bookFill(book);
+  return { taken, target: book.targetAmount, currency: book.currency, pct };
 }
 
 /**

@@ -3,7 +3,6 @@
 import { Button } from "@sarunyu/system-one";
 import { bookingModeFor, type BookableProduct } from "@/features/orders/lib/bookable-products";
 import { amountCheck } from "@/features/orders/lib/amount-check";
-import { bookingRemaining, isBookingOpen } from "@/features/orders/lib/order-book";
 import { useOrderBook } from "@/features/orders/hooks/use-order-books";
 import { evidenceComplete, evidenceRequired } from "@/features/orders/components/order-evidence";
 import { useT } from "@/i18n/I18nProvider";
@@ -40,13 +39,7 @@ export function Footer({
 }) {
   const t = useT();
   const { data: book } = useOrderBook(product.id);
-  const { amount, ok } = amountCheck(
-    product,
-    book ? bookingRemaining(book) : null,
-    book ? !isBookingOpen(book) : false,
-    cashAvailable,
-    raw,
-  );
+  const { amount, ok } = amountCheck(book, cashAvailable, raw);
 
   const mode = bookingModeFor(product);
   // `ready` is checked here as well as on the amount section: a check can

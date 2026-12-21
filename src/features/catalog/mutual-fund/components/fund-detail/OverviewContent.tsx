@@ -2,10 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
-import {
-  getNavHistory,
-  type MutualFundDetail as MutualFundDetailData,
-} from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
+import type { MutualFundDetail as MutualFundDetailData } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
+import { useFundNavHistory } from "@/features/catalog/hooks/use-catalog";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   NAV_RANGES,
   NavHistoryChart,
@@ -94,7 +93,7 @@ function ChartRangeSelector({
 export function OverviewContent({ fund }: { fund: MutualFundDetailData }) {
   const t = useT();
   const [chartRange, setChartRange] = useState<ChartRange>("YTD");
-  const navHistory = getNavHistory(fund.id);
+  const { data: navHistory, isLoading: navLoading } = useFundNavHistory(fund.id);
   const [policyModalOpen, setPolicyModalOpen] = useState(false);
   const returnRows = [fund.historicalReturns.slice(0, 3), fund.historicalReturns.slice(3, 6)];
 
@@ -103,6 +102,11 @@ export function OverviewContent({ fund }: { fund: MutualFundDetailData }) {
       {/* No NAV series, no chart block — an invented line, or a range selector
           with nothing to select over, is worse than an absent one on a page an
           RM quotes from. */}
+      {navLoading && (
+        <div className="w-full py-5">
+          <Skeleton className="h-[227px] w-full" />
+        </div>
+      )}
       {navHistory && (
         <div className="w-full py-5">
           <NavHistoryChart
@@ -172,12 +176,12 @@ export function OverviewContent({ fund }: { fund: MutualFundDetailData }) {
           />
           <FeeCell
             label={t.fund.detail.feeSell}
-            sublabel={t.fund.detail.frontEndFee}
+            sublabel={t.fund.detail.backEndFee}
             value={fund.fees.backEnd}
           />
           <FeeCell
             label={t.fund.detail.feeManagement}
-            sublabel={t.fund.detail.frontEndFee}
+            sublabel={t.fund.detail.managementFeeType}
             value={fund.fees.management}
           />
         </div>

@@ -1,8 +1,9 @@
 "use client";
 
+import { downloadFrom } from "@/lib/api/documents";
 import { useState } from "react";
 import { CaretDownIcon, CaretUpIcon, FileTextIcon } from "@phosphor-icons/react";
-import { TOP_PICK_ROWS } from "@/features/catalog/global-bond/lib/global-bond-data";
+import type { GlobalBondRow } from "@/features/catalog/global-bond/lib/global-bond-data";
 import {
   BORDER_COLOR,
   BondLogo,
@@ -12,7 +13,7 @@ import {
 import { GlobalBondListCta } from "./GlobalBondDetailBondList";
 import { useT } from "@/i18n/I18nProvider";
 
-export function GlobalBondTopPickAccordion() {
+export function GlobalBondTopPickAccordion({ rows }: { rows: GlobalBondRow[] }) {
   const t = useT();
   const cols = t.products.globalBond.columns;
   const [expandedIdx, setExpandedIdx] = useState<number | null>(0);
@@ -22,9 +23,9 @@ export function GlobalBondTopPickAccordion() {
       className="flex w-full flex-col overflow-hidden rounded-xl bg-white"
       style={{ border: `1px solid ${BORDER_COLOR}` }}
     >
-      {TOP_PICK_ROWS.map((row, i) => {
+      {rows.map((row, i) => {
         const expanded = expandedIdx === i;
-        const isLast = i === TOP_PICK_ROWS.length - 1;
+        const isLast = i === rows.length - 1;
         return (
           <div
             key={i}
@@ -71,6 +72,7 @@ export function GlobalBondTopPickAccordion() {
                     <button
                       type="button"
                       className="inline-flex cursor-pointer items-center gap-0.5 border-none bg-transparent p-0"
+                      onClick={() => row.factsheetHref && downloadFrom(row.factsheetHref)}
                     >
                       <span className="text-sm text-[#2b7fff] underline">
                         {t.products.common.factsheet}

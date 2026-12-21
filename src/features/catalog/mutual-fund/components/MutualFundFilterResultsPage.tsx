@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { Button, SearchInput, useIsMobile } from "@sarunyu/system-one";
 import { ArrowLeftIcon, FunnelSimpleIcon } from "@phosphor-icons/react";
@@ -9,15 +9,19 @@ import {
   MutualFundFilterBottomSheet,
   MutualFundFilterModal,
   EMPTY_FILTER_STATE,
-  applyMutualFundFilter,
   isEmptyFilterState,
   type MutualFundFilterState,
 } from "./MutualFundFilterPanel";
 import { MutualFundLegendBottomSheet, MutualFundLegendModal } from "./MutualFundLegendSheet";
 import { MF_ASSETS } from "@/features/catalog/mutual-fund/lib/mutual-fund-assets";
 import { MutualFundTagLegend } from "./mutual-fund-ui";
-import { MutualFundFilterResultsSkeleton } from "./MutualFundListPageSkeletons";
-import { useMutualFundUniverse } from "@/features/catalog/hooks/use-catalog";
+import {
+  MutualFundFilterResultsSkeleton,
+  MutualFundTabbedListGridSkeleton,
+} from "./MutualFundListPageSkeletons";
+import { useFundScreener } from "@/features/catalog/hooks/use-catalog";
+import { useHasLoaded } from "@/lib/api/resource";
+import type { FundScope } from "@/features/catalog/api/funds.api";
 import { useT } from "@/i18n/I18nProvider";
 import {
   filterFundsByTag,
@@ -26,7 +30,6 @@ import {
   fundHasViewTag,
   MUTUAL_FUND_PERFORMANCE_PERIODS,
   type MutualFundPerformancePeriod,
-  type MutualFund,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 
 function PeriodTabs({
@@ -67,14 +70,15 @@ function PeriodTabs({
  */
 export function MutualFundFilterResultsPage({
   title,
-  funds,
+  scope,
   defaultPeriod = "YTD",
   initialFilterState = EMPTY_FILTER_STATE,
   onBack,
   onFundSelect,
 }: {
   title: string;
-  funds: MutualFund[];
+  /** What the list starts from: every fund, or one tax-saving type's. */
+  scope: FundScope;
   defaultPeriod?: MutualFundPerformancePeriod;
   initialFilterState?: MutualFundFilterState;
   onBack: () => void;
@@ -89,15 +93,12 @@ export function MutualFundFilterResultsPage({
   const [highlightActive, setHighlightActive] = useState(false);
   const [query, setQuery] = useState("");
   const isPhone = useIsMobile();
-  // `funds` is a slice of the fund universe (the whole of it, or the
-  // tax-saving subset); the page waits on that.
-  const { isLoading } = useMutualFundUniverse();
-
-  const visibleFunds = useMemo(
-    () => applyMutualFundFilter(funds, filterState),
-    [funds, filterState],
-  );
-  const showNoMatchesState = !isEmptyFilterState(filterState) && visibleFunds.length === 0;
+  // The funds that pass the filter. First load is a full-page skeleton; a
+  // new filter keeps the page and waits in the list.
+  const { data: visibleFunds, isLoading } = useFundScreener(scope, filterState);
+  const hasLoaded = useHasLoaded(isLoading);
+  const showNoMatchesState =
+    !isLoading && !isEmptyFilterState(filterState) && visibleFunds.length === 0;
 
   const bothOrNeitherTag = viewActive === highlightActive;
   const showViewTag = bothOrNeitherTag || viewActive;
@@ -128,7 +129,7 @@ export function MutualFundFilterResultsPage({
     </Button>
   );
 
-  if (isLoading) return <MutualFundFilterResultsSkeleton />;
+  if (!hasLoaded) return <MutualFundFilterResultsSkeleton />;
 
   return (
     <div className="flex w-full flex-1 flex-col bg-white pb-20">
@@ -165,7 +166,11 @@ export function MutualFundFilterResultsPage({
         />
       </div>
 
-      {showNoMatchesState ? (
+      {isLoading ? (
+        <div className="mx-auto w-full max-w-[996px] px-4 pt-3 md:px-8 lg:px-0">
+          <MutualFundTabbedListGridSkeleton />
+        </div>
+      ) : showNoMatchesState ? (
         <div className="mx-auto flex w-full max-w-[996px] flex-1 flex-col items-center justify-center gap-6 px-4 py-16 md:px-8 lg:px-0">
           <Image
             src={MF_ASSETS.filterEmptyState}

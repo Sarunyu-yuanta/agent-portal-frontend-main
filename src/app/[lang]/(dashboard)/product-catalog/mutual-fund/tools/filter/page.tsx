@@ -1,9 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useLocalizedRouter } from "@/i18n/navigation";
 import { MutualFundFilterResultsPage } from "@/features/catalog/mutual-fund/components/MutualFundFilterResultsPage";
-import { getAllMutualFunds } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import {
   EMPTY_FILTER_STATE,
   type MutualFundFilterState,
@@ -27,13 +26,12 @@ export default function MutualFundFilterRoute() {
   const t = useT();
   const router = useLocalizedRouter();
   const goBack = useSectionBack();
-  const funds = useMemo(() => getAllMutualFunds(false), []);
   const [initialFilterState] = useState<MutualFundFilterState>(() => readStoredFilterState());
 
   return (
     <MutualFundFilterResultsPage
       title={t.products.filterResults.title}
-      funds={funds}
+      scope="all"
       initialFilterState={initialFilterState}
       onBack={goBack}
       onFundSelect={(fundId) =>

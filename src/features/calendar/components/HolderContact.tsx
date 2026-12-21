@@ -17,7 +17,7 @@ import {
 import { getInitial } from "@/lib/client-utils";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useT } from "@/i18n/I18nProvider";
-import { useClientProfile } from "@/features/clients/hooks/use-clients";
+import { useClientContact } from "@/features/clients/hooks/use-clients";
 import { clientPath } from "@/lib/routes";
 
 /** How long the tick stays after a copy. Long enough to be seen if you glanced
@@ -56,8 +56,8 @@ export function ContactChips({
   scrollerRef?: React.Ref<HTMLDivElement>;
 }) {
   const t = useT();
-  const { data: profile } = useClientProfile(clientId);
-  if (!profile) {
+  const { data: contact } = useClientContact(clientId);
+  if (!contact) {
     return (
       <p className={`type-caption text-muted-foreground ${className ?? ""}`}>
         {t.planner.calendar.contact.none}
@@ -65,25 +65,24 @@ export function ContactChips({
     );
   }
 
-  /** Only `lineId` is optional on the profile; phone and email are always on
-   *  file. A channel the client has not given is dropped rather than shown as
-   *  empty — every pill here is something to copy, and one holding nothing to
+  /** A channel the client has not given (`null` / no `lineId`) is dropped
+   *  rather than shown as empty — every pill here is something to copy, and one holding nothing to
    *  copy is only in the way. */
   const chips: { key: string; icon: ReactNode; value: string | null }[] = [
     {
       key: "phone",
       icon: <PhoneIcon size={13} className="text-muted-foreground" />,
-      value: profile.phone,
+      value: contact.phone,
     },
     {
       key: "email",
       icon: <EnvelopeSimpleIcon size={13} className="text-muted-foreground" />,
-      value: profile.email,
+      value: contact.email,
     },
     {
       key: "line",
       icon: <ChatCircleIcon size={13} className="text-muted-foreground" />,
-      value: profile.lineId ?? null,
+      value: contact.lineId,
     },
   ].filter((chip) => chip.value !== null);
 
@@ -193,9 +192,9 @@ function CopyField({ icon, label, value }: { icon: ReactNode; label: string; val
  */
 export function ContactFields({ clientId }: { clientId: string }) {
   const t = useT();
-  const { data: profile } = useClientProfile(clientId);
-  // No profile on file: say so rather than offering a number to call.
-  if (!profile) {
+  const { data: contact } = useClientContact(clientId);
+  // No contact on file: say so rather than offering a number to call.
+  if (!contact) {
     return (
       <p className="type-body-2 rounded-xl bg-[var(--bg-default-secondary)] px-4 py-3 text-muted-foreground">
         {t.planner.calendar.contact.noneForClient}
@@ -205,23 +204,26 @@ export function ContactFields({ clientId }: { clientId: string }) {
 
   return (
     <div className="flex flex-col divide-y divide-black/[0.05] overflow-hidden rounded-xl bg-[var(--bg-default-secondary)]">
-      <CopyField
-        icon={<PhoneIcon size={14} weight="fill" />}
-        label={t.planner.calendar.contact.phone}
-        value={profile.phone}
-      />
-      <CopyField
-        icon={<EnvelopeSimpleIcon size={14} weight="fill" />}
-        label={t.planner.calendar.contact.email}
-        value={profile.email}
-      />
-      {/* Optional on the profile type, so it only appears for a client who has
-          one rather than showing an empty row. */}
-      {profile.lineId && (
+      {/* Each channel only when on file, rather than an empty row. */}
+      {contact.phone && (
+        <CopyField
+          icon={<PhoneIcon size={14} weight="fill" />}
+          label={t.planner.calendar.contact.phone}
+          value={contact.phone}
+        />
+      )}
+      {contact.email && (
+        <CopyField
+          icon={<EnvelopeSimpleIcon size={14} weight="fill" />}
+          label={t.planner.calendar.contact.email}
+          value={contact.email}
+        />
+      )}
+      {contact.lineId && (
         <CopyField
           icon={<ChatCircleTextIcon size={14} weight="fill" />}
           label={t.planner.calendar.contact.lineId}
-          value={profile.lineId}
+          value={contact.lineId}
         />
       )}
     </div>

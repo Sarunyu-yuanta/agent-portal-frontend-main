@@ -5,18 +5,16 @@ import { Button } from "@sarunyu/system-one";
 import { ArrowRightIcon, FireIcon } from "@phosphor-icons/react";
 import { TopIdeaCard } from "@/features/catalog/top-idea/components/TopIdeaCard";
 import { StructuredProductCard } from "@/features/catalog/structured-product/components/StructuredProductCard";
-import { TOP_IDEAS, type TopIdeaSector } from "@/features/catalog/top-idea/lib/top-idea-data";
 import {
   STRUCTURED_GRID_COUNT,
-  STRUCTURED_SHELF,
   TOP_PICK_COUNT,
   type StructuredProduct,
 } from "@/features/catalog/structured-product/lib/structured-product-data";
-import { useOpenProducts } from "@/features/orders/hooks/use-order-books";
 import {
-  INVESTMENT_SOLUTIONS,
-  type InvestmentSolutionId,
-} from "@/features/catalog/robo-advisory/lib/investment-solution-data";
+  useInvestmentSolutions,
+  useStructuredShelf,
+  useTopIdeas,
+} from "@/features/catalog/hooks/use-catalog";
 import {
   GRAD_BALANCED,
   GRAD_HIGH_CV,
@@ -47,10 +45,12 @@ export function TopIdeaStrip({
   onAllTopIdeasView,
 }: {
   drag: DragHandlers;
-  onTopIdeaSelect: (sector: TopIdeaSector) => void;
+  /** Gets the idea's id (the route segment). */
+  onTopIdeaSelect: (ideaId: string) => void;
   onAllTopIdeasView: () => void;
 }) {
   const t = useT();
+  const { data: topIdeas } = useTopIdeas("home");
   const { ref, onMouseDown, onMouseMove, onMouseUp, onMouseLeave } = drag;
   return (
     <div
@@ -64,7 +64,7 @@ export function TopIdeaStrip({
         >
           Top idea
         </p>
-        {TOP_IDEAS.length > 0 && (
+        {topIdeas.length > 0 && (
           <Button
             variant="plain"
             size="sm"
@@ -76,7 +76,7 @@ export function TopIdeaStrip({
           </Button>
         )}
       </div>
-      {TOP_IDEAS.length === 0 ? (
+      {topIdeas.length === 0 ? (
         <div className="mx-auto w-full max-w-[1280px] px-4 lg:px-6">
           <CatalogSectionEmpty title={t.products.states.noTopIdeas} />
         </div>
@@ -95,12 +95,8 @@ export function TopIdeaStrip({
           onMouseLeave={onMouseLeave}
         >
           <div className="flex min-w-max gap-3.5 pr-4 lg:pr-6">
-            {TOP_IDEAS.map((idea, i) => (
-              <TopIdeaCard
-                key={i}
-                sector={idea.sector}
-                onClick={() => onTopIdeaSelect(idea.sector)}
-              />
+            {topIdeas.map((idea, i) => (
+              <TopIdeaCard key={i} idea={idea} onClick={() => onTopIdeaSelect(idea.id)} />
             ))}
           </div>
         </div>
@@ -114,10 +110,11 @@ export function InvestmentSolutionSection({
   onInvestmentSolutionSelect,
   bgImage,
 }: {
-  onInvestmentSolutionSelect: (id: InvestmentSolutionId) => void;
+  onInvestmentSolutionSelect: (id: string) => void;
   bgImage?: string;
 }) {
   const t = useT();
+  const { data: solutions } = useInvestmentSolutions();
   return (
     <div
       className="relative w-full shrink-0"
@@ -137,16 +134,19 @@ export function InvestmentSolutionSection({
         >
           Investment Solution
         </p>
-        {INVESTMENT_SOLUTIONS.length === 0 ? (
+        {solutions.length === 0 ? (
           <div className="w-full rounded-xl bg-white">
             <CatalogSectionEmpty title={t.products.states.noInvestmentSolutions} />
           </div>
         ) : (
           <div className="relative flex w-full shrink-0 flex-col items-start gap-6">
             <div className="flex w-full shrink-0 flex-col gap-4 lg:flex-row">
-              {INVESTMENT_SOLUTIONS.map((solution) => {
+              {solutions.map((solution) => {
+                // The card's art and crop are the portal's, per package; one it
+                // has no design for is drawn like Secure Income with its own image.
                 const isHighConviction = solution.id === "high-conviction";
                 const isBalanced = solution.id === "balanced-growth";
+                const isSecure = solution.id === "secure-income";
                 return (
                   <InvestmentCard
                     key={solution.id}
@@ -159,7 +159,9 @@ export function InvestmentSolutionSection({
                         ? IMG_HIGH_CONVICTION
                         : isBalanced
                           ? IMG_BALANCED_GROWTH
-                          : IMG_SECURE_INCOME
+                          : isSecure
+                            ? IMG_SECURE_INCOME
+                            : solution.heroImage
                     }
                     gradient={
                       isHighConviction ? GRAD_HIGH_CV : isBalanced ? GRAD_BALANCED : GRAD_SECURE
@@ -192,11 +194,11 @@ export function InvestmentSolutionSection({
 
 /**
  * The front page's structured products, closed ones taken out and the rest
- * moved up — see {@link STRUCTURED_SHELF}. Each section reads it on its own;
+ * moved up — see `STRUCTURED_SHELF` (`useStructuredShelf`). Each section reads it on its own;
  * both get the same queue, so neither shows what the other does.
  */
-function useStructuredShelf(): { topPicks: StructuredProduct[]; grid: StructuredProduct[] } {
-  const open = useOpenProducts(STRUCTURED_SHELF, (p) => p.id);
+function useFrontShelf(): { topPicks: StructuredProduct[]; grid: StructuredProduct[] } {
+  const { data: open } = useStructuredShelf();
   return {
     topPicks: open.slice(0, TOP_PICK_COUNT),
     grid: open.slice(TOP_PICK_COUNT, TOP_PICK_COUNT + STRUCTURED_GRID_COUNT),
@@ -216,7 +218,7 @@ export function TopPickSection({
   productName?: string;
 }) {
   const t = useT();
-  const { topPicks } = useStructuredShelf();
+  const { topPicks } = useFrontShelf();
   return (
     <div className="w-full" style={{ backgroundColor: "white", paddingTop: 24, paddingBottom: 24 }}>
       <div className="mx-auto flex w-full max-w-[1280px] shrink-0 flex-col items-center gap-4 px-4 md:px-8 lg:px-6">
@@ -271,7 +273,7 @@ export function StructuredProductGridSection({
   onAllProductsView: () => void;
 }) {
   const t = useT();
-  const { grid } = useStructuredShelf();
+  const { grid } = useFrontShelf();
   return (
     <div
       className="relative flex w-full shrink-0 flex-col items-center gap-4"

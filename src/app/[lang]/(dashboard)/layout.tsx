@@ -37,6 +37,7 @@ import { useT } from "@/i18n/I18nProvider";
 import { useLocale } from "@/i18n/I18nProvider";
 import { useClientsResource } from "@/features/clients/hooks/use-clients";
 import { clientPath } from "@/lib/routes";
+import { useLiveEvents } from "@/lib/api/live-events";
 
 function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
   const locale = useLocale();
@@ -58,6 +59,8 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
     contentTopIsWhite,
   } = usePageChrome();
   const headerSlot = useHeaderSlot();
+  // Server-sent events from the BFF while signed in (no-op in mock mode).
+  useLiveEvents();
 
   const { notes, isLoading: notesLoading } = useNotes();
   const { data: clients, isLoading: clientsLoading } = useClientsResource();

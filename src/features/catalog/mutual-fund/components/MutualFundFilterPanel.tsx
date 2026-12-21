@@ -5,100 +5,28 @@ import { BottomSheet, Modal, Button } from "@sarunyu/system-one";
 import { XIcon } from "@phosphor-icons/react";
 import {
   DIVIDEND_POLICY_OPTIONS,
-  FILTER_CATEGORY_OPTIONS,
-  FUND_MANAGEMENT_COMPANIES,
   FUND_RISK_LEVELS,
   INVESTMENT_POLICY_OPTIONS,
   TAX_SAVING_FUND_TYPES,
-  getFundCategoryIds,
-  getFundDividendPolicy,
-  getFundInvestmentPolicy,
-  getFundManagementCompanyId,
-  getFundTaxSavingType,
-  type MutualFund,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
+import {
+  EMPTY_FILTER_STATE,
+  type MutualFundFilterState,
+} from "@/features/catalog/mutual-fund/lib/mutual-fund-filter";
 import { MF_ASSETS } from "@/features/catalog/mutual-fund/lib/mutual-fund-assets";
+import { useFundFilterOptions } from "@/features/catalog/hooks/use-catalog";
 import { useT } from "@/i18n/I18nProvider";
-
-export type MutualFundFilterState = {
-  categories: string[];
-  taxTypes: string[];
-  dividendPolicies: string[];
-  investmentPolicies: string[];
-  managementCompanies: string[];
-  riskLevels: number[];
-};
-
-export const EMPTY_FILTER_STATE: MutualFundFilterState = {
-  categories: [],
-  taxTypes: [],
-  dividendPolicies: [],
-  investmentPolicies: [],
-  managementCompanies: [],
-  riskLevels: [],
-};
 
 function toggleValue<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 }
 
-export function isEmptyFilterState(filter: MutualFundFilterState): boolean {
-  return (
-    filter.categories.length === 0 &&
-    filter.taxTypes.length === 0 &&
-    filter.dividendPolicies.length === 0 &&
-    filter.investmentPolicies.length === 0 &&
-    filter.managementCompanies.length === 0 &&
-    filter.riskLevels.length === 0
-  );
-}
-
-/** Figma 40544:772211 (no chips → full catalog) / 40544:772630 (no matches → empty state). */
-export function applyMutualFundFilter(
-  funds: MutualFund[],
-  filter: MutualFundFilterState,
-): MutualFund[] {
-  if (isEmptyFilterState(filter)) return funds;
-
-  return funds.filter((fund) => {
-    const categoryOptions = FILTER_CATEGORY_OPTIONS.filter((o) => filter.categories.includes(o.id));
-    if (categoryOptions.length > 0) {
-      const categories = getFundCategoryIds(fund.id);
-      const matches = categoryOptions.some((option) =>
-        option.id === "tax-saving"
-          ? getFundTaxSavingType(fund.id) !== null
-          : (option.categoryIds ?? []).some((c) => categories.includes(c)),
-      );
-      if (!matches) return false;
-    }
-    if (filter.taxTypes.length > 0) {
-      const taxType = getFundTaxSavingType(fund.id);
-      if (!taxType || !filter.taxTypes.includes(taxType)) return false;
-    }
-    if (
-      filter.dividendPolicies.length > 0 &&
-      !filter.dividendPolicies.includes(getFundDividendPolicy(fund.id))
-    ) {
-      return false;
-    }
-    if (
-      filter.investmentPolicies.length > 0 &&
-      !filter.investmentPolicies.includes(getFundInvestmentPolicy(fund.id))
-    ) {
-      return false;
-    }
-    if (
-      filter.managementCompanies.length > 0 &&
-      !filter.managementCompanies.includes(getFundManagementCompanyId(fund.id))
-    ) {
-      return false;
-    }
-    if (filter.riskLevels.length > 0 && !filter.riskLevels.includes(Math.min(fund.risk, 9))) {
-      return false;
-    }
-    return true;
-  });
-}
+export {
+  EMPTY_FILTER_STATE,
+  applyMutualFundFilter,
+  isEmptyFilterState,
+  type MutualFundFilterState,
+} from "@/features/catalog/mutual-fund/lib/mutual-fund-filter";
 
 type AmcId = keyof typeof MF_ASSETS.amcLogo;
 
@@ -236,6 +164,7 @@ function MutualFundFilterContent({
   setDraft: (updater: (prev: MutualFundFilterState) => MutualFundFilterState) => void;
 }) {
   const t = useT();
+  const { data: options } = useFundFilterOptions();
   return (
     <div className="flex w-full flex-col gap-6">
       <FilterSection
@@ -244,15 +173,15 @@ function MutualFundFilterContent({
         onClear={() => setDraft((prev) => ({ ...prev, categories: [] }))}
       >
         <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
-          {FILTER_CATEGORY_OPTIONS.map((option) => (
+          {options.categories.map((id) => (
             <FilterChip
-              key={option.id}
-              label={t.fund.groups[option.id]}
-              active={draft.categories.includes(option.id)}
+              key={id}
+              label={t.fund.groups[id]}
+              active={draft.categories.includes(id)}
               onClick={() =>
                 setDraft((prev) => ({
                   ...prev,
-                  categories: toggleValue(prev.categories, option.id),
+                  categories: toggleValue(prev.categories, id),
                 }))
               }
             />
@@ -333,7 +262,7 @@ function MutualFundFilterContent({
         onClear={() => setDraft((prev) => ({ ...prev, managementCompanies: [] }))}
       >
         <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
-          {FUND_MANAGEMENT_COMPANIES.map((company) => (
+          {options.amcs.map((company) => (
             <FilterChip
               key={company.id}
               label={company.label}

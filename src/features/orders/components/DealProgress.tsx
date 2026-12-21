@@ -29,8 +29,7 @@ export function DealProgress({ productId }: { productId: string }) {
   const mine = book.bookings
     .filter((b) => b.createdBy === currentIc.name)
     .reduce((sum, b) => sum + b.amount, 0);
-  const used =
-    book.mode === "basket" ? book.bookings.reduce((sum, b) => sum + b.amount, 0) : book.quotaUsed;
+  const used = book.mode === "basket" ? book.dealBookedAmount : book.quotaUsed;
   const others = Math.max(0, used - mine);
   const target = book.targetAmount;
   const remaining = Math.max(0, target - used);

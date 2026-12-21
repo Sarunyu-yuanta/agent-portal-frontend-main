@@ -5,41 +5,109 @@ StrategyView:
   description: |
     Article page `/insights/{id}` in one call: the article, its analysts, the related
     product cards and the other strategies of the same edition.
-  required: [strategy, analysts, relatedProducts, samePeriod, unavailable]
+  required: [strategy, edition, analysts, relatedProducts, samePeriod, unavailable]
   properties:
     strategy:
       $ref: "../../upstream/components/insights.yaml#/StrategyDetail"
+      description: |-
+        The article itself (upstream `StrategyDetail`).
+
+        ตัวบทความ (`StrategyDetail` จาก upstream)
+    edition:
+      type: [object, "null"]
+      description: |-
+        The edition the article belongs to (`strategy.editionId`), for the period shown in
+        "Other analyses in <period>" and the sub-heading. Null when the edition could not be
+        loaded (`samePeriod` is then in `unavailable`).
+
+        ฉบับที่บทความนี้อยู่ (`strategy.editionId`) ใช้แสดงช่วงเวลาในหัวข้อ "บทวิเคราะห์อื่นในช่วง …"
+        เป็น null ถ้าโหลดฉบับไม่ได้ (ตอนนั้น `samePeriod` จะอยู่ใน `unavailable`)
+      required: [id, period, periodStart, periodEnd]
+      properties:
+        id:
+          type: string
+          description: |-
+            Id of the edition, e.g. `hv-2026-07`.
+
+            รหัสฉบับ เช่น `hv-2026-07`
+        period:
+          $ref: "../../upstream/components/insights.yaml#/EditionPeriod"
+          description: |-
+            Edition cadence: WEEKLY or MONTHLY.
+
+            รอบของฉบับ: WEEKLY (รายสัปดาห์) หรือ MONTHLY (รายเดือน)
+        periodStart:
+          $ref: "../../common/schemas.yaml#/BusinessDate"
+          description: |-
+            First day the edition covers.
+
+            วันแรกที่ฉบับนี้ครอบคลุม
+        periodEnd:
+          $ref: "../../common/schemas.yaml#/BusinessDate"
+          description: |-
+            Last day the edition covers.
+
+            วันสุดท้ายที่ฉบับนี้ครอบคลุม
     analysts:
       type: array
+      description: |-
+        The analysts named in `strategy.analystIds`, resolved from the directory ("Analysed by").
+
+        นักวิเคราะห์ตาม `strategy.analystIds` ที่ดึงจากรายชื่อ ("วิเคราะห์โดย")
       items:
         $ref: "../../upstream/components/insights.yaml#/Analyst"
     relatedProducts:
       type: object
-      description: |
+      description: |-
         `strategy.relatedProducts` resolved to cards, grouped by kind (each kind renders a different card).
         A ref the catalog no longer has is dropped.
+
+        `strategy.relatedProducts` ที่แปลงเป็นการ์ดแล้ว จัดกลุ่มตามชนิด (แต่ละชนิดใช้การ์ดต่างกัน) สินค้าที่ catalog ไม่มีแล้วจะถูกตัดทิ้ง
       required: [structuredProducts, fixedIncomeBonds, globalBondIssuers, funds]
       properties:
         structuredProducts:
           type: array
+          description: |-
+            Recommended structured products (refs of type STRUCTURED_PRODUCT).
+
+            Structured product ที่แนะนำ (ref ชนิด STRUCTURED_PRODUCT)
           items:
             $ref: "../../upstream/components/catalog.yaml#/StructuredProduct"
         fixedIncomeBonds:
           type: array
+          description: |-
+            Recommended Thai bonds (refs of type FIXED_INCOME_BOND).
+
+            หุ้นกู้ไทยที่แนะนำ (ref ชนิด FIXED_INCOME_BOND)
           items:
             $ref: "../../upstream/components/catalog.yaml#/FixedIncomeBond"
         globalBondIssuers:
           type: array
+          description: |-
+            Recommended global-bond issuers (refs of type GLOBAL_BOND_ISSUER).
+
+            ผู้ออกหุ้นกู้ต่างประเทศที่แนะนำ (ref ชนิด GLOBAL_BOND_ISSUER)
           items:
             $ref: "../../upstream/components/catalog.yaml#/GlobalBondIssuer"
         funds:
           type: array
+          description: |-
+            Recommended mutual funds (refs of type FUND).
+
+            กองทุนรวมที่แนะนำ (ref ชนิด FUND)
           items:
             $ref: "../../upstream/components/catalog.yaml#/FundSummary"
     samePeriod:
       type: array
-      description: The edition's other strategies (this one excluded).
+      description: |-
+        The edition's other strategies (this one excluded).
+
+        กลยุทธ์อื่นในฉบับเดียวกัน (ไม่รวมบทความนี้) สำหรับส่วน "บทวิเคราะห์อื่นในช่วงเดียวกัน"
       items:
         $ref: "../../upstream/components/insights.yaml#/StrategySummary"
     unavailable:
       $ref: "./schemas.yaml#/Unavailable"
+      description: |-
+        Supporting parts that failed (e.g. analysts, related products, same-edition list); the call still answers 200. Empty when everything loaded.
+
+        ส่วนเสริมที่ดึงไม่สำเร็จ (เช่น นักวิเคราะห์, สินค้าที่เกี่ยวข้อง, รายการฉบับเดียวกัน) แต่ยังตอบ 200 เป็น `[]` ถ้าโหลดครบ

@@ -1,5 +1,5 @@
 import type { DefinitPlan } from "./definit-plan-data";
-import type { RoboAdvisoryPlan, RoboPlanDetail } from "./robo-advisory-plan-data";
+import type { AdvisoryDocument, RoboAdvisoryPlan, RoboPlanDetail } from "./robo-advisory-plan-data";
 import type { RoboRiskTier } from "./robo-risk-level";
 
 /** Shared modal body — Robo Advisory & Definit differ only in copy and a few layout flags. */
@@ -31,6 +31,8 @@ export type PortfolioAdvisoryPlanDetailView = {
   dividendPerYear?: string;
   detail: RoboPlanDetail;
   presentation: PortfolioAdvisoryPlanDetailPresentation;
+  /** Files for "Download documents"; absent in mock mode (the button does nothing). */
+  documents?: AdvisoryDocument[];
 };
 
 const DEFINIT_PRESENTATION: PortfolioAdvisoryPlanDetailPresentation = {
@@ -53,6 +55,7 @@ export function roboPlanToDetailView(plan: RoboAdvisoryPlan): PortfolioAdvisoryP
     dividendPerYear: plan.dividendPerYear,
     detail: plan.detail,
     presentation: MODAL_SHELL,
+    documents: plan.documents,
   };
 }
 
@@ -68,5 +71,6 @@ export function definitPlanToDetailView(plan: DefinitPlan): PortfolioAdvisoryPla
     maxDrawdown: plan.maxDrawdown,
     detail: plan.detail,
     presentation: DEFINIT_PRESENTATION,
+    documents: plan.documents,
   };
 }

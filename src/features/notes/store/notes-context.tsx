@@ -1,9 +1,25 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { Note } from "@/types/note";
 import { useEndpoint } from "@/lib/api/endpoint";
-import { seedNotesEndpoint } from "@/features/notes/api/notes.api";
+import { reportError } from "@/lib/report-error";
+import {
+  createNoteRequest,
+  deleteNoteRequest,
+  notePatch,
+  seedNotesEndpoint,
+  updateNoteRequest,
+} from "@/features/notes/api/notes.api";
 
 const NO_NOTES: Note[] = [];
 
@@ -37,13 +53,12 @@ type NotesContextValue = {
 const NotesContext = createContext<NotesContextValue | null>(null);
 
 /**
- * Marks an id minted here. Every note id carries it now that there is no server
- * to assign one.
+ * Marks an id minted here — a note made in this browser. In http mode it keeps
+ * that id on screen after the backend gives it its own (`NoteSync` maps one to
+ * the other), so the row and the editor never change key mid-keystroke.
  *
  * Exported because it doubles as "this note appeared because someone clicked" —
- * exactly the set of rows `NotesSidebarList` animates in. That reading is
- * unchanged in practice: the mock endpoint this used to read from never seeded
- * any notes, so every note in the list was already locally created.
+ * exactly the set of rows `NotesSidebarList` animates in.
  */
 export const LOCAL_ID_PREFIX = "local-";
 let localIdSeq = 0;
@@ -55,17 +70,13 @@ let localIdSeq = 0;
  * data. Without this, adding a note from one screen wouldn't appear on
  * another already-open screen until that screen remounted.
  *
- * Held in React state rather than behind a fetch. The notes API this used to
- * talk to was a mock route backed by an in-process store, so it never outlived
- * the dev server either; the one thing lost by dropping it is that notes no
- * longer survive a page reload. Everything asynchronous went with it — the
- * optimistic insert, the local-id→server-id map, and the create-then-edit race
- * they existed to paper over are all gone, because a write is now just a
- * `setNotes`.
+ * The list comes from `seedNotesEndpoint`; this browser's writes are laid
+ * over it (`Overlay`) and show at once. In mock mode that is all there is —
+ * notes don't survive a reload. In http mode `NoteSync` also sends each write
+ * to the BFF (`POST` / `PATCH` / `DELETE /notes`), in order per note.
  *
- * The mutators stay `async`. They are awaited at every call site, and keeping
- * the signature means this can go back to a real endpoint without touching a
- * single caller.
+ * The mutators stay `async` and are awaited at every call site; they resolve
+ * as soon as the screen has the change, not when the backend has it.
  */
 export function NotesProvider({ children }: { children: ReactNode }) {
   // The mock resolves synchronously, so the seed is already here on the first
@@ -74,31 +85,75 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     data: seed,
     isLoading,
     error,
-    retry,
+    retry: refetch,
   } = useEndpoint(seedNotesEndpoint, [], { fallback: NO_NOTES });
-  const [notes, setNotes] = useState<Note[]>(seed);
+  // What this browser changed, laid over the loaded list — not a copy of it,
+  // because in http mode the list can arrive (or be re-read) after a write.
+  const [overlay, setOverlay] = useState<Overlay>(NO_CHANGES);
+  const [sync] = useState(() => new NoteSync());
+  const notes = useMemo(() => applyOverlay(seed, overlay, sync), [seed, overlay, sync]);
+  // Read by `editNote` (an event handler, after commit), so it keeps one identity.
+  const notesRef = useRef(notes);
+  useEffect(() => {
+    notesRef.current = notes;
+  });
 
-  const addNote = useCallback(async (draft: NoteDraft, presetLocalId?: string) => {
-    const now = new Date().toISOString();
-    const note: Note = {
-      ...draft,
-      id: presetLocalId ?? `${LOCAL_ID_PREFIX}${++localIdSeq}`,
-      createdAt: now,
-      updatedAt: now,
-    };
-    setNotes((prev) => [note, ...prev]);
-    return note;
-  }, []);
+  useEffect(() => {
+    sync.whenFailed(() => {
+      // A save failed: the list on screen may no longer be what the backend
+      // holds, and there is no error UI for it yet — show the backend's again.
+      setOverlay(NO_CHANGES);
+      refetch();
+    });
+  }, [sync, refetch]);
 
-  const editNote = useCallback(async (note: Note) => {
-    const updated: Note = { ...note, updatedAt: new Date().toISOString() };
-    setNotes((prev) => prev.map((n) => (n.id === updated.id ? updated : n)));
-    return updated;
-  }, []);
+  const retry = useCallback(() => {
+    setOverlay(NO_CHANGES);
+    refetch();
+  }, [refetch]);
 
-  const removeNote = useCallback(async (id: string) => {
-    setNotes((prev) => prev.filter((n) => n.id !== id));
-  }, []);
+  const addNote = useCallback(
+    async (draft: NoteDraft, presetLocalId?: string) => {
+      const now = new Date().toISOString();
+      const note: Note = {
+        ...draft,
+        id: presetLocalId ?? `${LOCAL_ID_PREFIX}${++localIdSeq}`,
+        createdAt: now,
+        updatedAt: now,
+      };
+      setOverlay((o) => ({ ...o, added: [note, ...o.added] }));
+      sync.save(note);
+      return note;
+    },
+    [sync],
+  );
+
+  const editNote = useCallback(
+    async (note: Note) => {
+      const updated: Note = { ...note, updatedAt: new Date().toISOString() };
+      const previous = notesRef.current.find((n) => n.id === note.id);
+      setOverlay((o) =>
+        o.added.some((n) => n.id === updated.id)
+          ? { ...o, added: o.added.map((n) => (n.id === updated.id ? updated : n)) }
+          : { ...o, changed: new Map(o.changed).set(updated.id, updated) },
+      );
+      sync.save(updated, previous);
+      return updated;
+    },
+    [sync],
+  );
+
+  const removeNote = useCallback(
+    async (id: string) => {
+      setOverlay((o) =>
+        o.added.some((n) => n.id === id)
+          ? { ...o, added: o.added.filter((n) => n.id !== id) }
+          : { ...o, removed: new Set(o.removed).add(id) },
+      );
+      sync.remove(id);
+    },
+    [sync],
+  );
 
   return (
     <NotesContext.Provider
@@ -113,4 +168,101 @@ export function useNotes() {
   const ctx = useContext(NotesContext);
   if (!ctx) throw new Error("useNotes must be used within a NotesProvider");
   return ctx;
+}
+
+/** This browser's writes: notes made here (newest first), edits and deletes of loaded ones. */
+type Overlay = { added: Note[]; changed: Map<string, Note>; removed: Set<string> };
+
+const NO_CHANGES: Overlay = { added: [], changed: new Map(), removed: new Set() };
+
+/**
+ * The list on screen: notes made here on top, then the loaded ones with this
+ * browser's edits and deletes applied — the order the list always had. A
+ * loaded note that is the backend's copy of one made here (the list was
+ * re-read after the create) is left out; the one made here is already shown.
+ */
+function applyOverlay(seed: Note[], o: Overlay, sync: NoteSync): Note[] {
+  if (o === NO_CHANGES) return seed;
+  const madeHere = sync.serverIdsOf(o.added);
+  return [
+    ...o.added,
+    ...seed
+      .filter((n) => !o.removed.has(n.id) && !madeHere.has(n.id))
+      .map((n) => o.changed.get(n.id) ?? n),
+  ];
+}
+
+const isEmpty = (note: Note) => !note.title?.trim() && !note.body.trim();
+
+/**
+ * http mode: mirrors the list's writes to the backend, one note at a time in
+ * order (create → patches → delete), so a quick edit can't overtake the create
+ * it depends on. A note keeps the id it was shown under; the backend's id is
+ * looked up here. In mock mode every call does nothing.
+ *
+ * - A note with no title and no text is not saved (the contract refuses one,
+ *   422 `NOTE_EMPTY`); the editor deletes such a note when it is left.
+ * - Each save sends only what changed since the last save that went through.
+ */
+export class NoteSync {
+  /** Screen id → backend id, for notes created here. Loaded notes use their own. */
+  private serverId = new Map<string, string>();
+  /** Screen id → the note as last saved (what the next patch is worked out from). */
+  private saved = new Map<string, Note>();
+  /** Screen id → the tail of that note's queue. */
+  private queue = new Map<string, Promise<void>>();
+
+  /** Called after a save fails (the provider re-reads the list). */
+  private onFailed: () => void = () => {};
+
+  whenFailed(handler: () => void) {
+    this.onFailed = handler;
+  }
+
+  /** `previous`: the note as the screen held it before this edit (absent for a new note). */
+  save(note: Note, previous?: Note) {
+    if (seedNotesEndpoint.isMock) return;
+    this.enqueue(note.id, async () => {
+      if (isEmpty(note)) return;
+      const local = note.id.startsWith(LOCAL_ID_PREFIX);
+      if (local && !this.serverId.has(note.id)) {
+        this.serverId.set(note.id, await createNoteRequest(note, crypto.randomUUID()));
+      } else {
+        // Patched against the last version that went through — for a note
+        // loaded from the backend and not saved since, the one it was loaded as.
+        const before = this.saved.get(note.id) ?? previous;
+        const patch = before ? notePatch(before, note) : null;
+        if (patch) await updateNoteRequest(this.serverId.get(note.id) ?? note.id, patch);
+      }
+      this.saved.set(note.id, note);
+    });
+  }
+
+  /** The backend ids of these notes, for those already created. */
+  serverIdsOf(notes: Note[]): Set<string> {
+    const ids = new Set<string>();
+    for (const n of notes) {
+      const id = this.serverId.get(n.id);
+      if (id) ids.add(id);
+    }
+    return ids;
+  }
+
+  remove(id: string) {
+    if (seedNotesEndpoint.isMock) return;
+    this.enqueue(id, async () => {
+      const serverId = id.startsWith(LOCAL_ID_PREFIX) ? this.serverId.get(id) : id;
+      if (serverId) await deleteNoteRequest(serverId);
+      this.saved.delete(id);
+      this.serverId.delete(id);
+    });
+  }
+
+  private enqueue(id: string, job: () => Promise<void>) {
+    const next = (this.queue.get(id) ?? Promise.resolve()).then(job).catch((error: unknown) => {
+      reportError("notes: save", error);
+      this.onFailed();
+    });
+    this.queue.set(id, next);
+  }
 }

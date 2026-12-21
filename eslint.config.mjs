@@ -56,7 +56,22 @@ const LEGACY_MOCK_READERS = [
   "src/features/orders/lib/order-requirements.ts",
   "src/features/shell/lib/page-breadcrumbs.ts",
 ];
-const MOCK_READERS = ["src/mocks/**", "src/features/*/api/**", ...LEGACY_MOCK_READERS];
+/** The BFF's fictional backend (UPSTREAM_MODE=mock) is built from the same mock data. */
+const MOCK_READERS = [
+  "src/mocks/**",
+  "src/features/*/api/**",
+  "src/server/be/mock/**",
+  ...LEGACY_MOCK_READERS,
+];
+/**
+ * BFF code (src/server) runs only on the server: the UI must not import it (it
+ * holds tokens and secrets), and it must not import the UI.
+ */
+const NO_SERVER_IMPORTS = {
+  group: ["@/server/*", "@/server"],
+  message: "src/server is BFF code (server-only). The UI talks to it over HTTP via an endpoint.",
+};
+const SERVER_CODE = ["src/server/**", "src/app/api/v1/**"];
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -86,7 +101,7 @@ const eslintConfig = defineConfig([
       "no-console": "error",
       "no-restricted-imports": [
         "error",
-        { patterns: [NO_PARENT_IMPORTS, NO_ROUTE_IMPORTS, NO_MOCK_IMPORTS] },
+        { patterns: [NO_PARENT_IMPORTS, NO_ROUTE_IMPORTS, NO_MOCK_IMPORTS, NO_SERVER_IMPORTS] },
       ],
     },
   },
@@ -95,14 +110,74 @@ const eslintConfig = defineConfig([
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [NO_PARENT_IMPORTS, NO_ROUTE_IMPORTS, NO_FEATURE_IMPORTS, NO_MOCK_IMPORTS] },
+        {
+          patterns: [
+            NO_PARENT_IMPORTS,
+            NO_ROUTE_IMPORTS,
+            NO_FEATURE_IMPORTS,
+            NO_MOCK_IMPORTS,
+            NO_SERVER_IMPORTS,
+          ],
+        },
       ],
     },
   },
   {
     files: MOCK_READERS,
     rules: {
-      "no-restricted-imports": ["error", { patterns: [NO_PARENT_IMPORTS, NO_ROUTE_IMPORTS] }],
+      "no-restricted-imports": [
+        "error",
+        { patterns: [NO_PARENT_IMPORTS, NO_ROUTE_IMPORTS, NO_SERVER_IMPORTS] },
+      ],
+    },
+  },
+  // Last, so they win over the blocks above for the same files.
+  {
+    files: SERVER_CODE,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [NO_PARENT_IMPORTS, NO_ROUTE_IMPORTS, NO_FEATURE_IMPORTS, NO_MOCK_IMPORTS] },
+      ],
+    },
+  },
+  // The mock backend stands in for the real one, so it reads the same fictional
+  // catalogue and rules the UI's mock mode does — pure `lib/` modules only.
+  {
+    files: ["src/server/be/mock/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            NO_PARENT_IMPORTS,
+            NO_ROUTE_IMPORTS,
+            {
+              regex: "^@/features/(?!(?:[\\w-]+/)+lib/)",
+              message: "The mock backend may read a feature's lib/ (data and rules), not its UI.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // BFF tests call the route handlers directly.
+  {
+    files: ["src/server/**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [NO_PARENT_IMPORTS, NO_FEATURE_IMPORTS, NO_MOCK_IMPORTS] },
+      ],
+    },
+  },
+  // End-to-end wiring tests: the FE's `http` endpoints against the real route
+  // handlers, so they may import both sides — and the fixtures, which are what
+  // mock mode shows and so what http mode is compared against.
+  {
+    files: ["src/server/testing/*.wiring.test.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [NO_PARENT_IMPORTS] }],
     },
   },
   {

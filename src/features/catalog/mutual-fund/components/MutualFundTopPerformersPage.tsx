@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, SearchInput } from "@sarunyu/system-one";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { MutualFundListCard } from "./MutualFundCard";
@@ -13,17 +13,16 @@ import {
   MutualFundTabbedListGridSkeleton,
   MutualFundTabbedListHeroSkeleton,
 } from "./MutualFundListPageSkeletons";
-import { useMutualFundUniverse } from "@/features/catalog/hooks/use-catalog";
+import { useFundGroupGrid } from "@/features/catalog/hooks/use-catalog";
+import { useHasLoaded } from "@/lib/api/resource";
 import { TabsSkeleton } from "@/components/ui/skeleton";
 import {
   filterFundsByTag,
   searchFunds,
   fundHasHighlightTag,
   fundHasViewTag,
-  getMobileGroupGridFunds,
   MOBILE_FUND_GROUPS,
   MOBILE_PERFORMANCE_PERIODS,
-  TOP_PERFORMERS_LIST_UPDATED_AT,
   type MobileFundGroupId,
   type MobilePerformancePeriod,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
@@ -122,12 +121,13 @@ export function MutualFundTopPerformersPage({
     }
   }, [groupId]);
 
-  // The grid is a slice of the fund universe; the whole page waits on that,
-  // category tabs included (first load = full skeleton). There is no
-  // per-category resource, so once the universe is in, switching category
-  // has nothing to wait for.
-  const { isLoading } = useMutualFundUniverse();
-  const funds = useMemo(() => getMobileGroupGridFunds(groupId, false, 16), [groupId]);
+  // First load: the whole page is skeleton, category tabs included. After
+  // that, switching category waits on that category only — the tabs stay live.
+  const {
+    data: { funds, asOf },
+    isLoading,
+  } = useFundGroupGrid(groupId);
+  const hasLoaded = useHasLoaded(isLoading);
 
   const bothOrNeitherTag = viewActive === highlightActive;
   const showViewTag = bothOrNeitherTag || viewActive;
@@ -138,11 +138,7 @@ export function MutualFundTopPerformersPage({
   return (
     <>
       <div className="lg:hidden">
-        <MutualFundTopPerformersMobile
-          isLoading={isLoading}
-          onBack={onBack}
-          onFundSelect={onFundSelect}
-        />
+        <MutualFundTopPerformersMobile onBack={onBack} onFundSelect={onFundSelect} />
       </div>
 
       <div className="hidden w-full flex-1 flex-col bg-white pb-20 lg:flex">
@@ -163,7 +159,7 @@ export function MutualFundTopPerformersPage({
           </div>
 
           <div className="mx-auto w-full max-w-[996px] px-4 md:px-8 lg:px-0">
-            {isLoading ? (
+            {!hasLoaded ? (
               <TabsSkeleton count={MOBILE_FUND_GROUPS.length} />
             ) : (
               <CategoryTabs activeId={groupId} onSelect={setGroupId} />
@@ -182,7 +178,7 @@ export function MutualFundTopPerformersPage({
                   {t.fund.topPerformers.heroSubtitle}
                 </p>
                 <p className="text-micro leading-[18px] font-normal text-neutral-500">
-                  {t.fund.list.asOf(TOP_PERFORMERS_LIST_UPDATED_AT)}
+                  {t.fund.list.asOf(asOf)}
                 </p>
               </div>
               <MutualFundGroupHeroGraphic groupId={groupId} scale={1.15} />

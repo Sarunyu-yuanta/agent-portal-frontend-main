@@ -4,21 +4,124 @@
  * endpoints and their refresh tiers.
  */
 
+import { z } from "zod";
 import { defineEndpoint } from "@/lib/api/endpoint";
+import { apiFetch } from "@/lib/api/http";
+import type { Client, ClientContact, ClientStatus, RiskProfile } from "@/types/client";
 import { mockClientDetails, mockClients, mockKYCData } from "@/mocks/mock-data";
 import { getAccountIdentities, getClientProfile } from "@/mocks/client-profiles";
-import { getCallLogs } from "@/mocks/call-log-data";
-import {
-  DEFAULT_ASSET_ACCOUNTS,
-  getAssetAccountDetail,
-  getAssetProductDetail,
-} from "@/mocks/asset-account-details";
-import { getLiabilitiesDetail } from "@/mocks/liabilities-details";
-import { PRODUCT_SUB_DATA } from "@/mocks/product-sub-data";
+import { displayPhone } from "./client-kyc.api";
 
-/** The IC's client list. */
+// ── GET /clients (BFF `ClientList`) ─────────────────────────────────────────
+
+const clientListItemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  segment: z.enum(["HNW", "UHNW"]),
+  membershipTier: z.enum([
+    "MEMBER",
+    "BRONZE",
+    "SILVER",
+    "GOLD",
+    "PLATINUM",
+    "ELITE",
+    "PRESTIGE",
+    "SIGNATURE",
+  ]),
+  accountStatus: z.enum(["ACTIVE", "RESTRICTED", "ON_HOLD", "PENDING"]),
+  riskProfile: z.enum(["CONSERVATIVE", "MODERATE", "AGGRESSIVE"]),
+  aumThb: z.number(),
+  cashIdlePct: z.number(),
+  plYtdPct: z.number(),
+  advisoryAccounts: z
+    .object({ robo: z.boolean().optional(), definit: z.boolean().optional() })
+    .optional(),
+  kycNextReviewDue: z.string().nullish(),
+  accountNo: z.string(),
+  phone: z.string(),
+  email: z.string().nullish(),
+  lineId: z.string().nullish(),
+});
+
+const clientListSchema = z.object({ data: z.array(clientListItemSchema) });
+
+const STATUS: Record<z.infer<typeof clientListItemSchema>["accountStatus"], ClientStatus> = {
+  ACTIVE: "success",
+  RESTRICTED: "error",
+  ON_HOLD: "hold",
+  PENDING: "processing",
+};
+
+const RISK: Record<z.infer<typeof clientListItemSchema>["riskProfile"], RiskProfile> = {
+  CONSERVATIVE: "Conservative",
+  MODERATE: "Moderate",
+  AGGRESSIVE: "Aggressive",
+};
+
+/** No channel and no account on the row: nothing on file (the contract sends `""` / `null`). */
+function toContact(row: z.infer<typeof clientListItemSchema>): ClientContact | null {
+  if (!row.accountNo && !row.phone && !row.email && !row.lineId) return null;
+  return {
+    accountNo: row.accountNo,
+    phone: row.phone ? displayPhone(row.phone) : null,
+    email: row.email ?? null,
+    lineId: row.lineId ?? null,
+  };
+}
+
+function toClient(row: z.infer<typeof clientListItemSchema>): Client {
+  return {
+    id: row.id,
+    name: row.name,
+    tier: row.segment,
+    membershipTier: row.membershipTier.toLowerCase() as Client["membershipTier"],
+    aum: row.aumThb,
+    cashIdlePct: row.cashIdlePct,
+    plYtdPct: row.plYtdPct,
+    // Not in the contract: only the Nine Box reads it, and that view stays on
+    // mock until its own endpoint exists (Phase B, Insights).
+    aiScore: 0,
+    status: STATUS[row.accountStatus],
+    // The UI derives "last contact" from call logs, not from this label.
+    lastContact: "",
+    riskProfile: RISK[row.riskProfile],
+    advisoryAccounts: {
+      robo: row.advisoryAccounts?.robo ? "open" : "none",
+      definit: row.advisoryAccounts?.definit ? "open" : "none",
+    },
+    kycNextReview: row.kycNextReviewDue ?? null,
+    contact: toContact(row),
+  };
+}
+
+/**
+ * Mock mode: the fixture rows with what the list carries in http mode — the
+ * KYC renewal date (`kyc-data.json`) and the contact (`client-profiles`).
+ * Built once, so every read hands back the same objects.
+ */
+const MOCK_CLIENTS: Client[] = mockClients.map((client) => {
+  const profile = getClientProfile(client.id);
+  return {
+    ...client,
+    kycNextReview: mockKYCData.find((k) => k.clientId === client.id)?.nextReview ?? null,
+    contact: profile
+      ? {
+          accountNo: profile.accountNo,
+          phone: profile.phone,
+          email: profile.email,
+          lineId: profile.lineId ?? null,
+        }
+      : null,
+  };
+});
+
+/** The IC's client list. The BFF walks the upstream cursors, so this is the whole book. */
 export const clientsEndpoint = defineEndpoint("clients", {
-  mock: () => mockClients,
+  mock: () => MOCK_CLIENTS,
+  http: async (signal) => {
+    const { data } = await apiFetch("/clients", { schema: clientListSchema, signal });
+    return data.map(toClient);
+  },
 });
 
 /** Client 360 detail records, keyed by client id. */
@@ -31,11 +134,6 @@ export const kycRecordsEndpoint = defineEndpoint("kyc-records", {
   mock: () => mockKYCData,
 });
 
-/** One client's profile; `undefined` when none is on file. */
-export const clientProfileEndpoint = defineEndpoint("client-profile", {
-  mock: (clientId: string) => getClientProfile(clientId),
-});
-
 /**
  * Account number and Thai name for every client whose bookings this IC can
  * see — including other desks' clients that share a basket.
@@ -44,28 +142,17 @@ export const accountIdentitiesEndpoint = defineEndpoint("account-identities", {
   mock: () => getAccountIdentities(),
 });
 
-export const clientCallLogsEndpoint = defineEndpoint("client-call-logs", {
-  mock: (clientId: string) => getCallLogs(clientId),
-});
+// The Overview tab is wired to the BFF — see the module.
+export { clientOverviewEndpoint, type ClientOverview } from "./client-overview.api";
 
-/** One shared mock list today; per client once the API exists. */
-export const clientAssetAccountsEndpoint = defineEndpoint("client-asset-accounts", {
-  mock: (_clientId: string) => DEFAULT_ASSET_ACCOUNTS,
-});
+// The KYC tab and the Call Log are wired to the BFF — see the module.
+export { clientCallLogsEndpoint, clientKycEndpoint, type ClientKyc } from "./client-kyc.api";
 
-/** Holdings behind one account (`account` view) or one product (`product` view). */
-export const holdingDetailEndpoint = defineEndpoint("holding-detail", {
-  mock: (viewMode: "account" | "product", key: string) =>
-    viewMode === "account" ? getAssetAccountDetail(key) : getAssetProductDetail(key),
-});
-
-/** Liabilities breakdown. The mock scales a template to the total it is given. */
-export const liabilitiesEndpoint = defineEndpoint("liabilities", {
-  mock: (totalAmount: string, lastUpdated: string) =>
-    getLiabilitiesDetail(totalAmount, lastUpdated),
-});
-
-/** Products inside one asset class, aggregated across the IC's clients. */
-export const assetClassProductsEndpoint = defineEndpoint("asset-class-products", {
-  mock: (assetClassLabel: string) => PRODUCT_SUB_DATA[assetClassLabel] ?? [],
-});
+// The Assets view and the Product tab drawer are wired to the BFF — see the module.
+export {
+  assetClassProductsEndpoint,
+  assetItemKey,
+  clientAssetsEndpoint,
+  type AssetViewMode,
+  type ClientAssets,
+} from "./client-assets.api";

@@ -15,8 +15,15 @@ const schema = z.object({
    * so endpoints can be wired one at a time.
    */
   NEXT_PUBLIC_API_MODE: z.enum(["mock", "http"]).default("mock"),
-  /** Base URL of the backend (BFF). Required in `http` mode. */
-  NEXT_PUBLIC_API_BASE_URL: z.string().url().optional(),
+  /**
+   * Base URL of the BFF. Required in `http` mode. Either absolute
+   * (`https://bff.example.com/api/v1`) or a same-origin path (`/api/v1` — the
+   * BFF in this app, which keeps the session cookie first-party).
+   */
+  NEXT_PUBLIC_API_BASE_URL: z
+    .string()
+    .refine((v) => v.startsWith("/") || URL.canParse(v), "must be a URL or a path starting with /")
+    .optional(),
 });
 
 const parsed = schema.safeParse({

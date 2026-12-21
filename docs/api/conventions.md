@@ -36,6 +36,21 @@
 - Array ว่างส่ง `[]` ห้ามส่ง `null`
 - ห้ามส่งข้อความที่จัดรูปแล้ว ("฿ 42M", "28.33%", "14 Jul 2026", "2 days ago") ให้ส่งค่าดิบ ส่วนการจัดรูปเป็นหน้าที่ของหน้าจอ (ตามภาษาที่ผู้ใช้เลือก)
 - Field ใหม่ที่ client ไม่รู้จักต้องถูกเพิ่มได้โดยไม่ breaking ฝั่งรับต้อง **ignore unknown fields**
+- **ทุก field ต้องมี `description` สองภาษา** (lint บังคับด้วย `scripts/check-api-descriptions.mjs` ใน `npm run api:lint`):
+  ทุก property ของ schema (ทุกระดับ รวมใน `allOf`/`oneOf`/`items`), ทุก parameter และทุก response header
+  - ย่อหน้าแรกภาษาอังกฤษ บรรทัดว่าง แล้วตามด้วยย่อหน้าภาษาไทย
+  - บอกความหมายทางธุรกิจ, หน่วย/รูปแบบ, เมื่อไรเป็น `null` และหน้าจอที่ใช้ถ้าช่วยให้เข้าใจ ถ้ายังเป็นคำถามเปิดให้อ้าง Q-xx ห้ามเดา
+  - field ที่เป็น `$ref` อย่างเดียวให้ใส่ `description` คู่กับ `$ref` (OpenAPI 3.1 ทำได้) เพื่ออธิบายความหมายของ field นั้นเอง ไม่ใช่ของชนิดข้อมูล
+  - enum ที่ค่ายังไม่ชัดให้อธิบายแต่ละค่าใน description
+
+  ```yaml
+  cashBalance:
+    $ref: "../../common/schemas.yaml#/Money"
+    description: |-
+      Cash the client can use right now, in THB.
+
+      เงินสดที่ลูกค้าใช้ได้ทันที (บาท)
+  ```
 
 ## 3. ชนิดข้อมูลมาตรฐาน (`openapi/common/schemas.yaml`)
 
@@ -101,40 +116,42 @@
 
 **Error code catalog** (เพิ่มได้ต่อ domain ในหน้า Contract):
 
-| code                         | status | ความหมาย                                  |
-| ---------------------------- | ------ | ----------------------------------------- |
-| `VALIDATION_FAILED`          | 400    | field ไม่ผ่าน ดู `errors[]`                  |
-| `AUTH_INVALID_CREDENTIALS`   | 401    | รหัสพนักงานหรือรหัสผ่านผิด (ห้ามบอกว่าผิดตัวไหน)    |
-| `AUTH_TOKEN_EXPIRED`         | 401    | access token หมดอายุ ให้ refresh            |
-| `AUTH_REFRESH_TOKEN_INVALID` | 401    | refresh token ใช้ไม่ได้ ให้ login ใหม่         |
-| `AUTH_ACCOUNT_DISABLED`      | 403    | บัญชีถูกปิดหรือไม่ใช่ IC                         |
-| `AUTH_ACCOUNT_LOCKED`        | 423    | ล็อกจากการใส่รหัสผิดหลายครั้ง                   |
-| `RESET_TOKEN_INVALID`        | 400    | ลิงก์รีเซ็ตหมดอายุ ใช้แล้ว หรือไม่มีจริง             |
-| `PASSWORD_POLICY_VIOLATION`  | 422    | รหัสใหม่ไม่ผ่านนโยบาย                         |
-| `CLIENT_NOT_FOUND`           | 404    | ไม่มีลูกค้ารหัสนี้                               |
-| `CLIENT_NOT_IN_BOOK`         | 403    | ลูกค้าไม่ได้อยู่ในความดูแลของ IC ที่ login         |
-| `PRODUCT_NOT_FOUND`          | 404    | ไม่มีสินค้า/หุ้น/กองทุนรหัสนี้                      |
-| `CONTENT_NOT_FOUND`          | 404    | ไม่มีบทความ/ฉบับ House View/รายงานรหัสนี้       |
-| `DOCUMENT_NOT_FOUND`         | 404    | ไม่มีไฟล์รหัสนี้ หรือ IC ไม่มีสิทธิ์เห็น               |
-| `NOTE_NOT_FOUND`             | 404    | ไม่มีโน้ตรหัสนี้ หรือเป็นโน้ตของ IC อื่น             |
-| `NOTE_EMPTY`                 | 422    | หัวข้อและเนื้อหาของโน้ตว่างทั้งคู่                  |
-| `ALERT_NOT_FOUND`            | 404    | ไม่มี risk alert นี้ ปิดไปแล้ว หรือไม่อยู่ใน book   |
-| `ALERT_NOT_DISMISSIBLE`      | 422    | alert นี้ IC กด Acknowledge ไม่ได้            |
-| `RATE_LIMITED`               | 429    | เรียกถี่เกิน                                  |
-| `UPSTREAM_UNAVAILABLE`       | 503    | ระบบปลายทางไม่ตอบ                          |
-| `PRODUCT_CLOSED`             | 409    | สินค้าปิดจองแล้ว                              |
-| `QUOTA_EXCEEDED`             | 409    | ยอดเกินโควตาที่เหลือ                          |
-| `BOOKING_NOT_CANCELLABLE`    | 409    | เลยจุดที่ยกเลิกการจองได้แล้ว                    |
-| `IDEMPOTENCY_KEY_REUSED`     | 409    | ใช้ `Idempotency-Key` เดิมกับ body ที่ต่างไป    |
-| `BELOW_MIN_TICKET`           | 422    | ยอดต่ำกว่าขั้นต่ำของสินค้า                       |
-| `INSUFFICIENT_CASH`          | 422    | เงินสดของลูกค้าไม่พอ                          |
-| `CLIENT_NOT_READY`           | 422    | ลูกค้ายังไม่ผ่าน 4 ข้อ (`errors[]` บอกข้อที่ไม่ผ่าน) |
-| `EVIDENCE_REQUIRED`          | 422    | ไม่มีหลักฐาน หรือหลักฐานเป็นของลูกค้าคนอื่น         |
-| `FILE_TOO_LARGE`             | 413    | ไฟล์หลักฐานใหญ่เกิน                           |
-| `FILE_TYPE_NOT_ALLOWED`      | 415    | ชนิดไฟล์หลักฐานไม่อนุญาต                       |
-| `CLIENT_TIER_NOT_ELIGIBLE`   | 422    | ลูกค้าระดับสมาชิกต่ำกว่าที่สินค้ากำหนด (Offer)      |
-| `WEBHOOK_SIGNATURE_INVALID`  | 401    | ลายเซ็น webhook ผิดหรือเก่าเกิน 5 นาที          |
-| `INTERNAL_ERROR`             | 500    | อื่น ๆ                                      |
+| code                         | status | ความหมาย                                                     |
+| ---------------------------- | ------ | ------------------------------------------------------------ |
+| `VALIDATION_FAILED`          | 400    | field ไม่ผ่าน ดู `errors[]`                                     |
+| `AUTH_INVALID_CREDENTIALS`   | 401    | รหัสพนักงานหรือรหัสผ่านผิด (ห้ามบอกว่าผิดตัวไหน)                       |
+| `AUTH_TOKEN_EXPIRED`         | 401    | access token หมดอายุ ให้ refresh                               |
+| `SESSION_REQUIRED`           | 401    | (BFF) ไม่มี cookie `ic_session` หรือ session หมดแล้ว → หน้า login |
+| `ORIGIN_NOT_ALLOWED`         | 403    | (BFF) request ที่เปลี่ยน state ไม่ได้มาจาก origin ของ Portal       |
+| `AUTH_REFRESH_TOKEN_INVALID` | 401    | refresh token ใช้ไม่ได้ ให้ login ใหม่                            |
+| `AUTH_ACCOUNT_DISABLED`      | 403    | บัญชีถูกปิดหรือไม่ใช่ IC                                            |
+| `AUTH_ACCOUNT_LOCKED`        | 423    | ล็อกจากการใส่รหัสผิดหลายครั้ง                                      |
+| `RESET_TOKEN_INVALID`        | 400    | ลิงก์รีเซ็ตหมดอายุ ใช้แล้ว หรือไม่มีจริง                                |
+| `PASSWORD_POLICY_VIOLATION`  | 422    | รหัสใหม่ไม่ผ่านนโยบาย                                            |
+| `CLIENT_NOT_FOUND`           | 404    | ไม่มีลูกค้ารหัสนี้                                                  |
+| `CLIENT_NOT_IN_BOOK`         | 403    | ลูกค้าไม่ได้อยู่ในความดูแลของ IC ที่ login                            |
+| `PRODUCT_NOT_FOUND`          | 404    | ไม่มีสินค้า/หุ้น/กองทุนรหัสนี้                                         |
+| `CONTENT_NOT_FOUND`          | 404    | ไม่มีบทความ/ฉบับ House View/รายงานรหัสนี้                          |
+| `DOCUMENT_NOT_FOUND`         | 404    | ไม่มีไฟล์รหัสนี้ หรือ IC ไม่มีสิทธิ์เห็น                                  |
+| `NOTE_NOT_FOUND`             | 404    | ไม่มีโน้ตรหัสนี้ หรือเป็นโน้ตของ IC อื่น                                |
+| `NOTE_EMPTY`                 | 422    | หัวข้อและเนื้อหาของโน้ตว่างทั้งคู่                                     |
+| `ALERT_NOT_FOUND`            | 404    | ไม่มี risk alert นี้ ปิดไปแล้ว หรือไม่อยู่ใน book                      |
+| `ALERT_NOT_DISMISSIBLE`      | 422    | alert นี้ IC กด Acknowledge ไม่ได้                               |
+| `RATE_LIMITED`               | 429    | เรียกถี่เกิน                                                     |
+| `UPSTREAM_UNAVAILABLE`       | 503    | ระบบปลายทางไม่ตอบ                                             |
+| `PRODUCT_CLOSED`             | 409    | สินค้าปิดจองแล้ว                                                 |
+| `QUOTA_EXCEEDED`             | 409    | ยอดเกินโควตาที่เหลือ                                             |
+| `BOOKING_NOT_CANCELLABLE`    | 409    | เลยจุดที่ยกเลิกการจองได้แล้ว                                       |
+| `IDEMPOTENCY_KEY_REUSED`     | 409    | ใช้ `Idempotency-Key` เดิมกับ body ที่ต่างไป                       |
+| `BELOW_MIN_TICKET`           | 422    | ยอดต่ำกว่าขั้นต่ำของสินค้า                                          |
+| `INSUFFICIENT_CASH`          | 422    | เงินสดของลูกค้าไม่พอ                                             |
+| `CLIENT_NOT_READY`           | 422    | ลูกค้ายังไม่ผ่าน 4 ข้อ (`errors[]` บอกข้อที่ไม่ผ่าน)                    |
+| `EVIDENCE_REQUIRED`          | 422    | ไม่มีหลักฐาน หรือหลักฐานเป็นของลูกค้าคนอื่น                            |
+| `FILE_TOO_LARGE`             | 413    | ไฟล์หลักฐานใหญ่เกิน                                              |
+| `FILE_TYPE_NOT_ALLOWED`      | 415    | ชนิดไฟล์หลักฐานไม่อนุญาต                                          |
+| `CLIENT_TIER_NOT_ELIGIBLE`   | 422    | ลูกค้าระดับสมาชิกต่ำกว่าที่สินค้ากำหนด (Offer)                         |
+| `WEBHOOK_SIGNATURE_INVALID`  | 401    | ลายเซ็น webhook ผิดหรือเก่าเกิน 5 นาที                             |
+| `INTERNAL_ERROR`             | 500    | อื่น ๆ                                                         |
 
 ## 6. Header
 

@@ -11,9 +11,11 @@ productSearch:
       - $ref: ../../common/parameters.yaml#/XRequestId
       - name: q
         in: query
-        description: |
+        description: |-
           Name, ticker, symbol or underlying. Omit (the overlay sends nothing under 2 characters)
           to browse: the first 20 open products of `category`, by name.
+
+          คำค้น: ชื่อ ticker symbol หรือ underlying ไม่ส่ง (ช่องค้นหาไม่ส่งถ้าพิมพ์ไม่ถึง 2 ตัวอักษร) = ดูรายการ 20 ตัวแรกของ `category` เรียงตามชื่อ
         schema:
           type: string
           minLength: 2
@@ -21,6 +23,10 @@ productSearch:
         in: query
         schema:
           $ref: ../../upstream/components/catalog.yaml#/SearchCategory
+        description: |-
+          Limit the search to one catalog category (the overlay's category tabs). Omit = all categories.
+
+          จำกัดการค้นหาเฉพาะหมวดเดียว (แท็บหมวดในหน้าต่างค้นหา) ไม่ส่ง = ทุกหมวด
     responses:
       "200":
         description: OK
@@ -48,7 +54,10 @@ productRankings:
       - $ref: ../../common/parameters.yaml#/XRequestId
       - name: category
         in: query
-        description: Omit for every group.
+        description: |-
+          Omit for every group. Category of the ranking group to return.
+
+          หมวดอันดับที่ต้องการ ไม่ส่ง = ทุกกลุ่ม
         schema:
           $ref: ../../upstream/components/catalog.yaml#/RankingCategory
     responses:
@@ -83,19 +92,32 @@ structuredProducts:
           enum:
             - GLOBAL_STRUCTURED
             - THAI_STRUCTURED
+        description: |-
+          Desk: `GLOBAL_STRUCTURED` Global FCN · `THAI_STRUCTURED` Thai FCN. Omit = both.
+
+          โต๊ะ: `GLOBAL_STRUCTURED` Global FCN · `THAI_STRUCTURED` Thai FCN ไม่ส่ง = ทั้งสองโต๊ะ
       - name: couponMin
         in: query
-        description: Percent, inclusive.
+        description: |-
+          Percent, inclusive. Lower bound of `couponPa`.
+
+          คูปองต่อปีขั้นต่ำ (เปอร์เซ็นต์ รวมค่าขอบ)
         schema:
           type: number
       - name: couponMax
         in: query
-        description: Percent, exclusive.
+        description: |-
+          Percent, exclusive. Upper bound of `couponPa`.
+
+          คูปองต่อปีสูงสุด (เปอร์เซ็นต์ ไม่รวมค่าขอบ)
         schema:
           type: number
       - name: ids
         in: query
-        description: Fetch these product ids (max 50).
+        description: |-
+          Fetch these product ids (max 50). Answered in the order asked.
+
+          ดึงเฉพาะ productId เหล่านี้ (ไม่เกิน 50) ตอบตามลำดับที่ขอ BFF ใช้ประกอบหน้า Top Idea / Investment Solution
         schema:
           type: array
           items:
@@ -111,12 +133,20 @@ structuredProducts:
             - UPCOMING
             - ALL
           default: OPEN
+        description: |-
+          Which statuses to include: `OPEN` (default) · `UPCOMING` · `ALL` = open and upcoming. CLOSED is never listed.
+
+          สถานะที่ต้องการ: `OPEN` (ค่าเริ่มต้น) · `UPCOMING` · `ALL` = เปิดและกำลังจะเปิด สินค้า CLOSED ไม่แสดง
       - $ref: ../../common/parameters.yaml#/Limit
       - $ref: ../../common/parameters.yaml#/Offset
       - name: topPick
         in: query
         schema:
           type: boolean
+        description: |-
+          `true` = only the desk's Top pick shelf (catalog home); `false` = exclude it. Omit = no filter.
+
+          `true` = เฉพาะชั้น Top pick ของโต๊ะ (หน้าแรก catalog) `false` = ไม่เอา Top pick ไม่ส่ง = ไม่กรอง
     responses:
       "200":
         description: OK
@@ -147,6 +177,10 @@ structuredProduct:
         required: true
         schema:
           type: string
+        description: |-
+          Product id of the FCN (same id as Orders).
+
+          productId ของ FCN (id เดียวกับ Orders)
     responses:
       "200":
         description: OK
@@ -200,6 +234,10 @@ topIdea:
         required: true
         schema:
           type: string
+        description: |-
+          Id of the Top Idea theme.
+
+          รหัสธีม Top Idea
     responses:
       "200":
         description: OK
@@ -253,6 +291,10 @@ investmentSolution:
         required: true
         schema:
           type: string
+        description: |-
+          Id of the Investment Solution package.
+
+          รหัสแพ็กเกจ Investment Solution
     responses:
       "200":
         description: OK
@@ -285,9 +327,16 @@ fixedIncomeBonds:
           enum:
             - PRIMARY
             - SECONDARY
+        description: |-
+          `PRIMARY` new issues (ตลาดแรก) · `SECONDARY` secondary market (ตลาดรอง). Omit = both.
+
+          `PRIMARY` ตลาดแรก · `SECONDARY` ตลาดรอง ไม่ส่ง = ทั้งสองตลาด
       - name: issuerId
         in: query
-        description: Any of (the company filter is multi-select).
+        description: |-
+          Any of (the company filter is multi-select).
+
+          บริษัทผู้ออก เลือกได้หลายบริษัท (ตรงกับบริษัทใดก็ได้)
         schema:
           type: array
           items:
@@ -296,7 +345,10 @@ fixedIncomeBonds:
         explode: false
       - name: status
         in: query
-        description: "Default: OPEN and UPCOMING."
+        description: |-
+          Default: OPEN and UPCOMING.
+
+          สถานะที่ต้องการ ค่าเริ่มต้นคือ OPEN และ UPCOMING (`ALL`) CLOSED ไม่แสดง
         schema:
           type: string
           enum:
@@ -306,7 +358,10 @@ fixedIncomeBonds:
           default: ALL
       - name: offerType
         in: query
-        description: Any of.
+        description: |-
+          Any of. Contains-match: PO also matches a PO/HNW bond (values: Q-PC-07).
+
+          ประเภทผู้ลงทุน (PO, HNW …) ตรงกับค่าใดก็ได้ และเป็นแบบ "มี" — PO เจอหุ้นกู้ที่เสนอขาย PO/HNW (ค่าทั้งหมด: Q-PC-07)
         schema:
           type: array
           items:
@@ -315,7 +370,10 @@ fixedIncomeBonds:
         explode: false
       - name: riskLevel
         in: query
-        description: Any of (1–8).
+        description: |-
+          Any of (1–8).
+
+          ระดับความเสี่ยง 1–8 เลือกได้หลายค่า
         schema:
           type: array
           items:
@@ -324,13 +382,28 @@ fixedIncomeBonds:
         explode: false
       - name: couponBand
         in: query
-        description: |
+        description: |-
           Any of: LT_2 (< 2 %), FROM_2_TO_4 (2–4 %), FROM_5_TO_7 (5–7 %), GT_7 (> 7 %), bounds inclusive.
+
+          ช่วงคูปอง เลือกได้หลายช่วง: LT_2 (< 2 %), FROM_2_TO_4 (2–4 %), FROM_5_TO_7 (5–7 %), GT_7 (> 7 %) รวมค่าขอบ
         schema:
           type: array
           items:
             type: string
             enum: [LT_2, FROM_2_TO_4, FROM_5_TO_7, GT_7]
+        style: form
+        explode: false
+      - name: ids
+        in: query
+        description: |-
+          Fetch these bond ids (max 50), for the BFF to resolve a stock's related bonds into cards. Answered in the order asked; other filters still apply.
+
+          ดึงเฉพาะ bondId เหล่านี้ (ไม่เกิน 50) ให้ BFF ประกอบการ์ดหุ้นกู้ที่เกี่ยวข้องกับหุ้น (แท็บ Related Product) ตอบตามลำดับที่ขอ ตัวกรองอื่นยังมีผล
+        schema:
+          type: array
+          items:
+            type: string
+          maxItems: 50
         style: form
         explode: false
       - $ref: ../../common/parameters.yaml#/Limit
@@ -365,6 +438,10 @@ fixedIncomeBond:
         required: true
         schema:
           type: string
+        description: |-
+          Catalog id of the Thai bond.
+
+          รหัสหุ้นกู้ไทยใน catalog
     responses:
       "200":
         description: OK
@@ -426,6 +503,10 @@ fixedIncomeIssuer:
         required: true
         schema:
           type: string
+        description: |-
+          Id of the bond issuer (company page).
+
+          รหัสบริษัทผู้ออกหุ้นกู้ (หน้าบริษัท)
     responses:
       "200":
         description: OK
@@ -455,51 +536,103 @@ globalBonds:
         in: query
         schema:
           type: string
+        description: |-
+          Only this issuer's bonds (issuer page).
+
+          เฉพาะหุ้นกู้ของ issuer นี้ (หน้า issuer)
       - name: topPick
         in: query
         schema:
           type: boolean
+        description: |-
+          `true` = only Top pick bonds (Global Bond tab). Omit = no filter.
+
+          `true` = เฉพาะหุ้นกู้ Top pick (แท็บ Global Bond) ไม่ส่ง = ไม่กรอง
       - name: q
         in: query
-        description: Ticker or name.
+        description: |-
+          Ticker or name.
+
+          ค้นหาด้วย ticker หรือชื่อหุ้นกู้
         schema:
           type: string
       - name: couponMin
         in: query
         schema:
           type: number
+        description: |-
+          Minimum coupon, percent (coupon filter bands: < 2, 2–3, 3–4, > 4 %).
+
+          คูปองขั้นต่ำ หน่วยเป็นเปอร์เซ็นต์ (ช่วงในตัวกรอง: < 2, 2–3, 3–4, > 4 %)
       - name: couponMax
         in: query
         schema:
           type: number
+        description: |-
+          Maximum coupon, percent.
+
+          คูปองสูงสุด หน่วยเป็นเปอร์เซ็นต์
       - name: yieldMin
         in: query
         schema:
           type: number
+        description: |-
+          Minimum yield, percent (yield filter bands: < 2, 2–3, 3–4, > 4 %).
+
+          yield ขั้นต่ำ หน่วยเป็นเปอร์เซ็นต์ (ช่วงในตัวกรอง: < 2, 2–3, 3–4, > 4 %)
       - name: yieldMax
         in: query
         schema:
           type: number
+        description: |-
+          Maximum yield, percent.
+
+          yield สูงสุด หน่วยเป็นเปอร์เซ็นต์
       - name: maturityFrom
         in: query
-        description: Year.
+        description: |-
+          Year. Earliest maturity year (Gregorian).
+
+          ปีครบกำหนดที่เร็วที่สุด (ค.ศ.)
         schema:
           type: integer
       - name: maturityTo
         in: query
-        description: Year.
+        description: |-
+          Year. Latest maturity year (Gregorian).
+
+          ปีครบกำหนดที่ช้าที่สุด (ค.ศ.)
         schema:
           type: integer
+      - name: ids
+        in: query
+        description: |-
+          Fetch these bond ids (max 50), for the BFF to resolve a stock's related bonds into cards. Answered in the order asked; other filters still apply.
+
+          ดึงเฉพาะ bondId เหล่านี้ (ไม่เกิน 50) ให้ BFF ประกอบการ์ดหุ้นกู้ต่างประเทศที่เกี่ยวข้องกับหุ้น (แท็บ Related Product) ตอบตามลำดับที่ขอ ตัวกรองอื่นยังมีผล
+        schema:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+        style: form
+        explode: false
       - $ref: ../../common/parameters.yaml#/Limit
       - $ref: ../../common/parameters.yaml#/Offset
       - name: durationMin
         in: query
-        description: Years, inclusive ("long" = durationMin just above 3).
+        description: |-
+          Years, inclusive ("long" = durationMin just above 3).
+
+          Duration ขั้นต่ำ หน่วยเป็นปี รวมค่าขอบ (ตัวกรอง "ระยะยาว" = มากกว่า 3 ปี)
         schema:
           type: number
       - name: durationMax
         in: query
-        description: Years, inclusive ("short" = durationMax 3).
+        description: |-
+          Years, inclusive ("short" = durationMax 3).
+
+          Duration สูงสุด หน่วยเป็นปี รวมค่าขอบ (ตัวกรอง "ระยะสั้น" = ไม่เกิน 3 ปี)
         schema:
           type: number
     responses:
@@ -531,6 +664,10 @@ globalBondIssuers:
         in: query
         schema:
           type: boolean
+        description: |-
+          `true` = only recommended issuers ("Recommended issuers" table). Omit = all.
+
+          `true` = เฉพาะ issuer แนะนำ (ตาราง Issuer แนะนำ) ไม่ส่ง = ทั้งหมด
     responses:
       "200":
         description: OK
@@ -561,6 +698,10 @@ globalBondIssuer:
         required: true
         schema:
           type: string
+        description: |-
+          Id of the global bond issuer.
+
+          รหัส issuer ต่างประเทศ
     responses:
       "200":
         description: OK
@@ -588,7 +729,10 @@ funds:
       - $ref: ../../common/parameters.yaml#/XRequestId
       - name: q
         in: query
-        description: Symbol or name.
+        description: |-
+          Symbol or name.
+
+          ค้นหาด้วยรหัสหรือชื่อกองทุน
         schema:
           type: string
       - name: ids
@@ -599,6 +743,10 @@ funds:
             type: string
         style: form
         explode: false
+        description: |-
+          Fetch these fund ids (theme pages, related funds).
+
+          ดึงเฉพาะ fundId เหล่านี้ (หน้าธีม, กองทุนที่เกี่ยวข้อง)
       - name: category
         in: query
         schema:
@@ -607,6 +755,10 @@ funds:
             type: string
         style: form
         explode: false
+        description: |-
+          Fund categories (FundCategory values), any of. `TAX_SAVING` matches every fund with a `taxSavingType`, whatever its own `category` (the "tax-saving" tab and chip).
+
+          หมวดกองทุน (ค่าของ FundCategory) ตรงกับค่าใดก็ได้ `TAX_SAVING` ตรงกับทุกกองทุนที่มี `taxSavingType` ไม่ว่า `category` ของกองทุนเองเป็นอะไร (แท็บและ chip "ลดหย่อนภาษี")
       - name: taxSavingType
         in: query
         schema:
@@ -615,6 +767,10 @@ funds:
             type: string
         style: form
         explode: false
+        description: |-
+          Tax-saving types RMF / TESG / TESGX, any of (tax planner).
+
+          ประเภทกองทุนลดหย่อน RMF / TESG / TESGX ตรงกับค่าใดก็ได้ (หน้าวางแผนภาษี)
       - name: dividendPolicy
         in: query
         schema:
@@ -622,6 +778,10 @@ funds:
           enum:
             - PAY
             - NO_PAY
+        description: |-
+          `PAY` funds that pay dividends · `NO_PAY` funds that do not.
+
+          `PAY` กองทุนจ่ายปันผล · `NO_PAY` กองทุนไม่จ่ายปันผล
       - name: investmentStyle
         in: query
         schema:
@@ -629,6 +789,10 @@ funds:
           enum:
             - ACTIVE
             - PASSIVE
+        description: |-
+          `ACTIVE` actively managed · `PASSIVE` index-tracking.
+
+          `ACTIVE` บริหารเชิงรุก · `PASSIVE` ลงทุนตามดัชนี
       - name: amcId
         in: query
         schema:
@@ -637,6 +801,10 @@ funds:
             type: string
         style: form
         explode: false
+        description: |-
+          Asset management companies (บลจ.), any of.
+
+          บลจ. ตรงกับค่าใดก็ได้
       - name: riskLevel
         in: query
         schema:
@@ -645,9 +813,16 @@ funds:
             type: string
         style: form
         explode: false
+        description: |-
+          SEC risk levels ("1"–"8", "8+"), any of.
+
+          ระดับความเสี่ยงตาม ก.ล.ต. ("1"–"8", "8+") ตรงกับค่าใดก็ได้
       - name: tag
         in: query
-        description: PICK, VIEW, HIGHLIGHT — any of.
+        description: |-
+          PICK, VIEW, HIGHLIGHT — any of.
+
+          ป้าย editorial PICK, VIEW, HIGHLIGHT ตรงกับค่าใดก็ได้
         schema:
           type: array
           items:
@@ -662,6 +837,10 @@ funds:
             - "-return1y"
             - symbol
           default: symbol
+        description: |-
+          Order: `symbol` (default, A–Z) · `-return1y` best 1-year return first (top performers).
+
+          การเรียง: `symbol` (ค่าเริ่มต้น A–Z) · `-return1y` ผลตอบแทน 1 ปีสูงสุดก่อน (กองทุนเด่น)
       - $ref: ../../common/parameters.yaml#/Limit
       - $ref: ../../common/parameters.yaml#/Cursor
     responses:
@@ -694,6 +873,10 @@ fund:
         required: true
         schema:
           type: string
+        description: |-
+          Catalog id of the fund.
+
+          รหัสกองทุนใน catalog
     responses:
       "200":
         description: OK
@@ -724,9 +907,16 @@ fundNavHistory:
         required: true
         schema:
           type: string
+        description: |-
+          Catalog id of the fund.
+
+          รหัสกองทุนใน catalog
       - name: from
         in: query
-        description: "Default: inception."
+        description: |-
+          Default: inception. First NAV date to return.
+
+          วันแรกของข้อมูล NAV ไม่ส่ง = ตั้งแต่จัดตั้งกองทุน
         schema:
           type: string
           format: date
@@ -785,6 +975,10 @@ fundTheme:
         required: true
         schema:
           type: string
+        description: |-
+          Id of the fund theme.
+
+          รหัสธีมกองทุน
     responses:
       "200":
         description: OK
@@ -837,6 +1031,10 @@ taxSavingRules:
         in: query
         schema:
           type: integer
+        description: |-
+          Tax year (Gregorian) whose deduction caps to return.
+
+          ปีภาษี (ค.ศ.) ที่ต้องการเพดานลดหย่อน
     responses:
       "200":
         description: OK
@@ -867,6 +1065,10 @@ marketOverview:
         required: true
         schema:
           $ref: ../../upstream/components/catalog.yaml#/Market
+        description: |-
+          Market of the Stock tab: `TH` or `US`.
+
+          ตลาดของแท็บ Stock: `TH` หรือ `US`
     responses:
       "200":
         description: OK
@@ -897,6 +1099,10 @@ indexConstituents:
         required: true
         schema:
           type: string
+        description: |-
+          Index id (e.g. `index-th-set`).
+
+          รหัสดัชนี (เช่น `index-th-set`)
       - name: sort
         in: query
         schema:
@@ -906,6 +1112,10 @@ indexConstituents:
             - "-changePct"
             - changePct
           default: symbol
+        description: |-
+          Order of members: `symbol` (default, A–Z) · `-changePct` biggest gainers first · `changePct` biggest losers first.
+
+          การเรียงสมาชิก: `symbol` (ค่าเริ่มต้น A–Z) · `-changePct` ขึ้นมากสุดก่อน · `changePct` ลงมากสุดก่อน
       - $ref: ../../common/parameters.yaml#/Limit
       - $ref: ../../common/parameters.yaml#/Cursor
     responses:
@@ -940,6 +1150,10 @@ sectorConstituents:
         required: true
         schema:
           type: string
+        description: |-
+          Sector id (e.g. `resources`).
+
+          รหัส sector (เช่น `resources`)
       - name: sort
         in: query
         schema:
@@ -949,6 +1163,10 @@ sectorConstituents:
             - "-changePct"
             - changePct
           default: symbol
+        description: |-
+          Order of members: `symbol` (default, A–Z) · `-changePct` biggest gainers first · `changePct` biggest losers first.
+
+          การเรียงสมาชิก: `symbol` (ค่าเริ่มต้น A–Z) · `-changePct` ขึ้นมากสุดก่อน · `changePct` ลงมากสุดก่อน
       - $ref: ../../common/parameters.yaml#/Limit
       - $ref: ../../common/parameters.yaml#/Cursor
     responses:
@@ -983,6 +1201,10 @@ security:
         required: true
         schema:
           type: string
+        description: |-
+          Stock symbol (e.g. CPALL).
+
+          symbol หุ้น (เช่น CPALL)
     responses:
       "200":
         description: OK
@@ -1013,6 +1235,10 @@ securityPriceSeries:
         required: true
         schema:
           type: string
+        description: |-
+          Stock symbol.
+
+          symbol หุ้น
       - name: range
         in: query
         required: true
@@ -1026,6 +1252,10 @@ securityPriceSeries:
             - YTD
             - 1Y
             - 5Y
+        description: |-
+          Chart range tab: 1D, 5D, 1M, 6M, YTD, 1Y, 5Y.
+
+          ช่วงของกราฟ: 1D, 5D, 1M, 6M, YTD, 1Y, 5Y
     responses:
       "200":
         description: OK
@@ -1058,12 +1288,20 @@ securityDepth:
         required: true
         schema:
           type: string
+        description: |-
+          Stock symbol.
+
+          symbol หุ้น
       - name: tradesLimit
         in: query
         schema:
           type: integer
           maximum: 200
           default: 50
+        description: |-
+          How many recent trades (Time & Sales rows) to return, max 200, default 50.
+
+          จำนวนรายการซื้อขายล่าสุด (แถว Time & Sales) ที่ต้องการ สูงสุด 200 ค่าเริ่มต้น 50
     responses:
       "200":
         description: OK
@@ -1096,6 +1334,10 @@ securityRelatedProducts:
         required: true
         schema:
           type: string
+        description: |-
+          Stock symbol.
+
+          symbol หุ้น
     responses:
       "200":
         description: OK
@@ -1126,18 +1368,30 @@ securityCorporateActions:
         required: true
         schema:
           type: string
+        description: |-
+          Stock symbol.
+
+          symbol หุ้น
       - name: from
         in: query
         required: true
         schema:
           type: string
           format: date
+        description: |-
+          First ex-date to include (the calendar month shown).
+
+          ex-date แรกที่ต้องการ (เดือนที่ปฏิทินแสดง)
       - name: to
         in: query
         required: true
         schema:
           type: string
           format: date
+        description: |-
+          Last ex-date to include.
+
+          ex-date สุดท้ายที่ต้องการ
     responses:
       "200":
         description: OK
@@ -1169,10 +1423,18 @@ depositaryReceipts:
         in: query
         schema:
           type: string
+        description: |-
+          Only DRs from this issuer (filter).
+
+          เฉพาะ DR ของผู้ออกรายนี้ (ตัวกรอง)
       - name: country
         in: query
         schema:
           type: string
+        description: |-
+          Only DRs whose underlying is in this market, ISO 3166 alpha-2 (filter).
+
+          เฉพาะ DR ที่สินทรัพย์อ้างอิงอยู่ในตลาดนี้ รหัส ISO 3166 alpha-2 (ตัวกรอง)
       - $ref: ../../common/parameters.yaml#/Limit
       - $ref: ../../common/parameters.yaml#/Cursor
     responses:
@@ -1204,10 +1466,18 @@ etfs:
         in: query
         schema:
           type: string
+        description: |-
+          Only ETFs from this manager (filter).
+
+          เฉพาะ ETF ของผู้บริหารรายนี้ (ตัวกรอง)
       - name: country
         in: query
         schema:
           type: string
+        description: |-
+          Only ETFs whose underlying market is this country, ISO 3166 alpha-2 (filter).
+
+          เฉพาะ ETF ที่ตลาดอ้างอิงอยู่ในประเทศนี้ รหัส ISO 3166 alpha-2 (ตัวกรอง)
       - $ref: ../../common/parameters.yaml#/Limit
       - $ref: ../../common/parameters.yaml#/Cursor
     responses:
@@ -1243,10 +1513,18 @@ advisoryPlans:
           enum:
             - ROBO
             - DEFINIT
+        description: |-
+          `ROBO` Robo Advisory page · `DEFINIT` Definit page. Required — each page lists one kind.
+
+          `ROBO` หน้า Robo Advisory · `DEFINIT` หน้า Definit ต้องส่งเสมอ (แต่ละหน้าแสดงแบบเดียว)
       - name: clientId
         in: query
         schema:
           type: string
+        description: |-
+          Client selected on the page; when sent, each plan carries `suitability` for this client. Must be in the IC's book (403 `CLIENT_NOT_IN_BOOK`).
+
+          ลูกค้าที่เลือกในหน้า ถ้าส่งมา แต่ละแผนจะมี `suitability` ของลูกค้ารายนี้ ลูกค้าต้องอยู่ใน book ของ IC (403 `CLIENT_NOT_IN_BOOK`)
     responses:
       "200":
         description: OK

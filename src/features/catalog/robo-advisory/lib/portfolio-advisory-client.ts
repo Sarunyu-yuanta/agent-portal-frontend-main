@@ -41,6 +41,14 @@ export function planSuitability(client: Client, planTier: RoboRiskTier): PlanSui
   return riskRank(planTier) <= riskRank(ceiling) ? "suitable" : "exceeds";
 }
 
+/** The backend's verdict when it gave one (http mode), else the portal's own rule. */
+export function suitabilityOf(
+  client: Client,
+  plan: { riskTier: RoboRiskTier; suitability?: PlanSuitability },
+): PlanSuitability {
+  return plan.suitability ?? planSuitability(client, plan.riskTier);
+}
+
 /** `action` is labelled by `t.products.advisory.cta`. */
 export type AdvisoryCta = {
   action: "changePlan" | "openAccount";

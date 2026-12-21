@@ -9,9 +9,7 @@ import { GlobalBondDetail } from "@/features/catalog/global-bond/components/Glob
 import { GlobalBondAllPage } from "@/features/catalog/global-bond/components/GlobalBondAllPage";
 import type { GlobalBondIssuerId } from "@/features/catalog/global-bond/lib/global-bond-data";
 import { MutualFundDetail } from "@/features/catalog/mutual-fund/components/MutualFundDetail";
-import { getMutualFund } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import { InvestmentSolutionDetail } from "@/features/catalog/robo-advisory/components/InvestmentSolutionDetail";
-import { getInvestmentSolution } from "@/features/catalog/robo-advisory/lib/investment-solution-data";
 import { StructuredProductDetail } from "@/features/catalog/structured-product/components/StructuredProductDetail";
 import { StructuredProductAllPage } from "@/features/catalog/structured-product/components/StructuredProductAllPage";
 import { ThaiStructuredProductDetail } from "@/features/catalog/structured-product/components/ThaiStructuredProductDetail";
@@ -20,13 +18,19 @@ import { TopIdeaDetail } from "@/features/catalog/top-idea/components/TopIdeaDet
 import {
   useFixedIncomeCompanyDetail,
   useGlobalBondIssuer,
+  useInvestmentSolution,
+  useMutualFund,
 } from "@/features/catalog/hooks/use-catalog";
+import type { StructuredProduct } from "@/features/catalog/structured-product/lib/structured-product-data";
 import type { CatalogDetailState } from "@/features/catalog/hooks/use-catalog-detail-state";
 import { useT } from "@/i18n/I18nProvider";
 import {
   FixedIncomeCompanyDetailSkeleton,
   GlobalBondDetailSkeleton,
+  InvestmentSolutionDetailSkeleton,
+  MutualFundDetailSkeleton,
 } from "./ProductDetailSkeletons";
+import { CatalogNotFound } from "./CatalogNotFound";
 
 /**
  * The detail view picked through the catalog's own state, or `null` to show
@@ -61,14 +65,14 @@ export function renderCatalogStateDetail({
   setShowAllStructuredProducts,
 }: CatalogDetailState): ReactNode {
   if (selectedMutualFundId) {
-    const fund = getMutualFund(selectedMutualFundId);
-    if (fund) {
-      return (
-        <div className="flex w-full flex-col">
-          <MutualFundDetail fund={fund} onBack={() => setSelectedMutualFundId(null)} />
-        </div>
-      );
-    }
+    return (
+      <div className="flex w-full flex-col">
+        <InlineMutualFundDetail
+          fundId={selectedMutualFundId}
+          onBack={() => setSelectedMutualFundId(null)}
+        />
+      </div>
+    );
   }
 
   if (selectedThaiProduct) {
@@ -161,7 +165,7 @@ export function renderCatalogStateDetail({
     return (
       <div className="flex w-full flex-col">
         <TopIdeaDetail
-          sector={selectedTopIdea}
+          ideaId={selectedTopIdea}
           onBack={() => setSelectedTopIdea(null)}
           onProductSelect={(product) => setSelectedProduct(product)}
         />
@@ -169,14 +173,11 @@ export function renderCatalogStateDetail({
     );
   }
 
-  const pickedSolution = selectedInvestmentSolution
-    ? getInvestmentSolution(selectedInvestmentSolution)
-    : undefined;
-  if (pickedSolution) {
+  if (selectedInvestmentSolution) {
     return (
       <div className="flex w-full flex-col">
-        <InvestmentSolutionDetail
-          solution={pickedSolution}
+        <PickedSolution
+          id={selectedInvestmentSolution}
           onBack={() => setSelectedInvestmentSolution(null)}
           onProductSelect={(product) => setSelectedProduct(product)}
         />
@@ -189,7 +190,7 @@ export function renderCatalogStateDetail({
       <div className="flex w-full flex-col">
         <TopIdeaAllPage
           onBack={() => setShowAllTopIdeas(false)}
-          onSelect={(sector) => setSelectedTopIdea(sector)}
+          onSelect={(ideaId) => setSelectedTopIdea(ideaId)}
         />
       </div>
     );
@@ -214,6 +215,14 @@ export function renderCatalogStateDetail({
  * `global-bond/[issuerId]` and `fixed-income/company/[companyId]` routes: the
  * same lookup, in the same order — skeleton, then not-found, then the detail.
  */
+function InlineMutualFundDetail({ fundId, onBack }: { fundId: string; onBack: () => void }) {
+  const t = useT();
+  const { data: fund, isLoading } = useMutualFund(fundId);
+  if (isLoading) return <MutualFundDetailSkeleton />;
+  if (!fund) return <NotFoundState message={t.products.notFound.fund} onBack={onBack} />;
+  return <MutualFundDetail fund={fund} onBack={onBack} />;
+}
+
 function InlineGlobalBondDetail({
   issuerId,
   onBack,
@@ -224,10 +233,17 @@ function InlineGlobalBondDetail({
   onIssuerSelect: (issuerId: GlobalBondIssuerId) => void;
 }) {
   const t = useT();
-  const { data: issuer, isLoading } = useGlobalBondIssuer(issuerId);
+  const { data: page, isLoading } = useGlobalBondIssuer(issuerId);
   if (isLoading) return <GlobalBondDetailSkeleton />;
-  if (!issuer) return <NotFoundState message={t.products.notFound.issuer} onBack={onBack} />;
-  return <GlobalBondDetail issuer={issuer} onBack={onBack} onIssuerSelect={onIssuerSelect} />;
+  if (!page) return <NotFoundState message={t.products.notFound.issuer} onBack={onBack} />;
+  return (
+    <GlobalBondDetail
+      issuer={page.issuer}
+      recommended={page.recommended}
+      onBack={onBack}
+      onIssuerSelect={onIssuerSelect}
+    />
+  );
 }
 
 function InlineFixedIncomeCompanyDetail({
@@ -253,6 +269,32 @@ function InlineFixedIncomeCompanyDetail({
       secondaryBonds={detail.secondaryBonds}
       onBack={onBack}
       onBondSelect={onBondSelect}
+    />
+  );
+}
+
+/** A package picked in the catalog's own state — read as its route reads it. */
+function PickedSolution({
+  id,
+  onBack,
+  onProductSelect,
+}: {
+  id: string;
+  onBack: () => void;
+  onProductSelect: (product: StructuredProduct) => void;
+}) {
+  const t = useT();
+  const { data: page, isLoading } = useInvestmentSolution(id);
+  if (isLoading) return <InvestmentSolutionDetailSkeleton />;
+  if (!page) {
+    return <CatalogNotFound message={t.products.notFound.investmentSolution} onBack={onBack} />;
+  }
+  return (
+    <InvestmentSolutionDetail
+      solution={page.solution}
+      products={page.products}
+      onBack={onBack}
+      onProductSelect={onProductSelect}
     />
   );
 }

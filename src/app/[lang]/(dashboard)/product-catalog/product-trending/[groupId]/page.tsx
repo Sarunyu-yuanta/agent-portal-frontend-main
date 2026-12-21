@@ -19,6 +19,7 @@ import { setQueryState, withQuery } from "@/lib/query-state";
 import { useSectionBack } from "@/features/shell/hooks/use-section-back";
 import { CatalogNotFound } from "@/features/catalog/components/CatalogNotFound";
 import { useT } from "@/i18n/I18nProvider";
+import { thaiStructuredPath } from "@/lib/routes";
 
 export default function ProductTrendingGroupPage({
   params,
@@ -40,8 +41,7 @@ export default function ProductTrendingGroupPage({
     onMutualFundSelect: (fundId) =>
       router.push(`/product-catalog/mutual-fund/${encodeURIComponent(fundId)}`),
     onFixedIncomeBondSelect: (bond) => router.push(`/product-catalog/fixed-income/bond/${bond.id}`),
-    onThaiProductSelect: (p) =>
-      router.push(`/product-catalog/thai-structured/${encodeURIComponent(p.theme)}`),
+    onThaiProductSelect: (p) => router.push(thaiStructuredPath(p.productId)),
     onProductSelect: (p) => router.push(`/product-catalog/product/${p.id}`),
     onGlobalBondIssuerSelect: (id) => router.push(`/product-catalog/global-bond/${id}`),
   });
@@ -56,7 +56,7 @@ export default function ProductTrendingGroupPage({
   return (
     <ProductTrendingAllTable
       group={group}
-      updatedAt={trendingUpdatedAt(group.measure, t)}
+      updatedAt={trendingUpdatedAt(group.measure, t, group.asOf)}
       sort={sort}
       onSortChange={(next) =>
         setQueryState(

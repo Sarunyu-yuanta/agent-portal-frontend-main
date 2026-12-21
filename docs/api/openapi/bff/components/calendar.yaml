@@ -7,19 +7,43 @@ CalendarFeedView:
   properties:
     from:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        First day of the requested range (echo of `from`).
+
+        วันแรกของช่วงที่ขอ (ค่า `from` ที่ส่งมา)
     to:
       $ref: "../../common/schemas.yaml#/BusinessDate"
+      description: |-
+        Last day of the requested range (echo of `to`).
+
+        วันสุดท้ายของช่วงที่ขอ (ค่า `to` ที่ส่งมา)
     corporateActions:
       type: array
+      description: |-
+        Corporate actions and product events in the range, with holders from the IC's book.
+
+        corporate action และเหตุการณ์สินค้าในช่วง พร้อมลูกค้าใน book ที่ถือ
       items:
         $ref: "../../upstream/components/calendar.yaml#/CorporateActionItem"
     events:
       type: array
+      description: |-
+        Desk events (seminars, promotions, briefings) in the range.
+
+        งานของโต๊ะ (สัมมนา, โปรโมชั่น, briefing) ในช่วง
       items:
         $ref: "../../upstream/components/calendar.yaml#/MarketEvent"
     holidays:
       type: array
+      description: |-
+        SET and bank holidays in the range, including substitute days.
+
+        วันหยุด SET และธนาคารในช่วง รวมวันชดเชย
       items:
         $ref: "../../upstream/components/calendar.yaml#/MarketHoliday"
     unavailable:
       $ref: "./schemas.yaml#/Unavailable"
+      description: |-
+        Parts that failed upstream: `corporateActions`, `events` or `holidays` (that list is then empty and the screen shows an error for it). Empty when all loaded.
+
+        ส่วนที่ดึงจาก upstream ไม่สำเร็จ: `corporateActions`, `events` หรือ `holidays` (รายการนั้นจะว่างและหน้าจอแสดง error เฉพาะส่วน) เป็น `[]` ถ้าโหลดครบ

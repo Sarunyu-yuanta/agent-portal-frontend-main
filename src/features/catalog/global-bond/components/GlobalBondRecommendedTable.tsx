@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import {
-  RECOMMENDED_ISSUER_ROWS,
   type GlobalBondIssuerId,
+  type RecommendedIssuerRow,
 } from "@/features/catalog/global-bond/lib/global-bond-data";
 import {
   BORDER_COLOR,
@@ -16,8 +16,10 @@ import {
 import { useT } from "@/i18n/I18nProvider";
 
 export function GlobalBondRecommendedTable({
+  rows,
   onIssuerSelect,
 }: {
+  rows: RecommendedIssuerRow[];
   onIssuerSelect?: (id: GlobalBondIssuerId) => void;
 }) {
   const t = useT();
@@ -25,7 +27,7 @@ export function GlobalBondRecommendedTable({
   const [hoveredRow, setHoveredRow] = useState<number | null>(null);
 
   function rowCellProps(i: number, bottom?: boolean) {
-    const row = RECOMMENDED_ISSUER_ROWS[i];
+    const row = rows[i];
     return {
       onClick: () => onIssuerSelect?.(row.id),
       onMouseEnter: () => setHoveredRow(i),
@@ -37,7 +39,7 @@ export function GlobalBondRecommendedTable({
     };
   }
 
-  const isLastRow = (i: number) => (i === RECOMMENDED_ISSUER_ROWS.length - 1 ? false : undefined);
+  const isLastRow = (i: number) => (i === rows.length - 1 ? false : undefined);
 
   return (
     <div
@@ -52,7 +54,7 @@ export function GlobalBondRecommendedTable({
             <div className="flex h-14 items-center px-4" style={headerBorderStyle()}>
               <span className={`${HEADER_TEXT_CLS} whitespace-nowrap`}>{cols.issuer}</span>
             </div>
-            {RECOMMENDED_ISSUER_ROWS.map((row, i) => (
+            {rows.map((row, i) => (
               <div
                 key={i}
                 className="flex min-h-[52px] min-w-0 flex-1 cursor-pointer items-center gap-2 overflow-hidden px-4 py-3.5 transition-colors"
@@ -70,7 +72,7 @@ export function GlobalBondRecommendedTable({
             <div className="flex h-14 items-center justify-center px-4" style={headerBorderStyle()}>
               <span className={`${HEADER_TEXT_CLS} whitespace-nowrap`}>{cols.couponRate}</span>
             </div>
-            {RECOMMENDED_ISSUER_ROWS.map((row, i) => (
+            {rows.map((row, i) => (
               <div
                 key={i}
                 className="flex min-h-[52px] flex-1 cursor-pointer items-center justify-center px-4 py-3.5 transition-colors"
@@ -87,7 +89,7 @@ export function GlobalBondRecommendedTable({
             <div className="flex h-14 items-center justify-center px-4" style={headerBorderStyle()}>
               <span className={`${HEADER_TEXT_CLS} whitespace-nowrap`}>{cols.maturity}</span>
             </div>
-            {RECOMMENDED_ISSUER_ROWS.map((row, i) => (
+            {rows.map((row, i) => (
               <div
                 key={i}
                 className="flex min-h-[52px] flex-1 cursor-pointer items-center justify-center px-4 py-3.5 transition-colors"
@@ -126,7 +128,7 @@ export function GlobalBondRecommendedTable({
                 </div>
               </div>
             </div>
-            {RECOMMENDED_ISSUER_ROWS.map((row, i) => (
+            {rows.map((row, i) => (
               <div
                 key={i}
                 className="flex min-h-[52px] flex-1 cursor-pointer items-stretch transition-colors"
@@ -158,7 +160,7 @@ export function GlobalBondRecommendedTable({
             >
               <span className={`${HEADER_TEXT_CLS} whitespace-nowrap`}>{cols.estimatedYield}</span>
             </div>
-            {RECOMMENDED_ISSUER_ROWS.map((row, i) => (
+            {rows.map((row, i) => (
               <div
                 key={i}
                 className="flex min-h-[52px] flex-1 cursor-pointer items-center justify-end px-4 py-3.5 transition-colors"

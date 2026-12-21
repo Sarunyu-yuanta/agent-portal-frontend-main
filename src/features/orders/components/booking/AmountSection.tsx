@@ -10,8 +10,6 @@ import {
   clientCashThb,
   formatOrderAmount,
   isBookClosed,
-  isBookingOpen,
-  minTicketFor,
 } from "@/features/orders/lib/order-book";
 import { useOrderBook } from "@/features/orders/hooks/use-order-books";
 import { useT } from "@/i18n/I18nProvider";
@@ -33,8 +31,11 @@ export function AmountSection({
   const t = useT();
   const { data: book } = useOrderBook(product.id);
   const currency = product.currency;
-  const minTicket = minTicketFor(product);
-  const closed = book ? !isBookingOpen(book) : false;
+  /**
+   * The book's own minimum (BFF in http mode, the store in mock mode) —
+   * `undefined` only while an http book is still loading.
+   */
+  const minTicket = book?.minTicket;
   /** The cap on this booking — `null` on a basket, which has none. */
   const cap = book ? bookingRemaining(book) : null;
   // `bookingModeFor(product)`, not `book.mode` — the book may not have loaded
@@ -57,18 +58,13 @@ export function AmountSection({
     // No `useMemo`: three multiplications over a three-item list, and the React
     // Compiler memoises it better than a dependency list can — a hand-written
     // one here is what it reports as "memoization could not be preserved".
+    if (minTicket === undefined) return [];
     const ceiling = Math.min(Math.floor(cashHere), cap ?? Number.POSITIVE_INFINITY);
     return [1, 2, 5]
       .map((n) => minTicket * n)
       .filter((v, i, a) => v <= ceiling && a.indexOf(v) === i);
   })();
-  const { full, invalid, tooSmall, tooBig, overCash } = amountCheck(
-    product,
-    cap,
-    closed,
-    cashHere,
-    raw,
-  );
+  const { full, invalid, tooSmall, tooBig, overCash } = amountCheck(book, cashHere, raw);
   /**
    * Two different reasons the amount is closed, and they do not stack: a client
    * who is short a document cannot book whatever the round's state, so that
@@ -204,14 +200,15 @@ export function AmountSection({
               {invalid
                 ? t.orders.amount.digitsOnly
                 : tooSmall
-                  ? t.orders.amount.belowMinimum(formatOrderAmount(minTicket, currency))
+                  ? t.orders.amount.belowMinimum(formatOrderAmount(minTicket ?? 0, currency))
                   : tooBig
                     ? words.overRemaining(formatOrderAmount(cap ?? 0, currency))
                     : t.orders.amount.overCash(formatOrderAmount(Math.floor(cashHere), currency))}
             </p>
           ) : (
             <p className="type-caption text-center text-muted-foreground">
-              {t.orders.create.minimum(formatOrderAmount(minTicket, currency))}
+              {minTicket !== undefined &&
+                t.orders.create.minimum(formatOrderAmount(minTicket, currency))}
               {cap !== null && <> · {words.remaining(formatOrderAmount(cap, currency))}</>}
             </p>
           )}

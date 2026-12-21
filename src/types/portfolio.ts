@@ -176,4 +176,6 @@ export type SubProduct = {
   ticker?: string;
   clientCount: number;
   totalAmountThb: number;
+  /** Who holds it — sent in http mode; the mock has none, so the drawer borrows the class's. */
+  holders?: ProductHolder[];
 };

@@ -4,6 +4,7 @@ import { Suspense, useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Card } from "@sarunyu/system-one";
 import { useNotes } from "@/features/notes/store/notes-context";
+import { useMonthFeed } from "@/features/calendar/hooks/use-month-feed";
 import { ErrorState } from "@/components/ui/empty-state";
 import { usePrivacy } from "@/features/shell/store/privacy-context";
 import { useStoredIds } from "@/hooks/use-stored-ids";
@@ -43,6 +44,7 @@ import {
 } from "@/features/command-center/lib/dashboard-data";
 import { useNbaRows } from "@/features/command-center/hooks/use-nba-rows";
 import { useRiskAlertRows } from "@/features/command-center/hooks/use-risk-alert-rows";
+import { useBookCallLog } from "@/features/command-center/hooks/use-book-call-log";
 import { useLocale, useT } from "@/i18n/I18nProvider";
 import { GreetingCard } from "@/features/command-center/components/GreetingCard";
 import { parseTimePreview } from "@/features/command-center/lib/time-of-day-sky";
@@ -111,7 +113,8 @@ function DashboardPageInner() {
   // Every card's first load, not just the client list's: with only that one
   // gated, the risk and reminder cards would flash "nothing here" while their
   // own data was still on its way.
-  const isLoading = clientsResource.isLoading || riskLoading || notesLoading;
+  const { data: calls, isLoading: callsLoading } = useBookCallLog();
+  const isLoading = clientsResource.isLoading || riskLoading || notesLoading || callsLoading;
 
   // The modals a queue row opens — the same pair the bell and a client's
   // Reminders tab open, from the one definition. No `pinnedClientId`: this page
@@ -152,17 +155,36 @@ function DashboardPageInner() {
   const monthOffset = Number(searchParams.get("month")) || 0;
   const viewDate = useMemo(() => addMonths(today, monthOffset), [today, monthOffset]);
 
+  // The market feeds: today's month and the next for the queue, and the month
+  // the mini calendar shows (the same request when it is one of those two).
+  const { data: thisMonthFeed } = useMonthFeed(today);
+  const nextMonth = useMemo(() => addMonths(today, 1), [today]);
+  const { data: nextMonthFeed } = useMonthFeed(nextMonth);
+  const { data: viewMonthFeed } = useMonthFeed(viewDate);
+
   const queue = useMemo(
-    () => buildQueue({ clients, notes, today, isPrivate, t, locale }),
-    [clients, notes, today, isPrivate, t, locale],
+    () =>
+      buildQueue({
+        clients,
+        notes,
+        feeds: [thisMonthFeed, nextMonthFeed],
+        today,
+        isPrivate,
+        t,
+        locale,
+      }),
+    [clients, notes, thisMonthFeed, nextMonthFeed, today, isPrivate, t, locale],
   );
   const live = useMemo(() => queue.filter((item) => !hiddenIds.has(item.id)), [queue, hiddenIds]);
 
   /** The card is always today. A day on the calendar opens its own popover. */
-  const dayReminders = useMemo(() => remindersOnDay(notes, today, today, t), [notes, today, t]);
+  const dayReminders = useMemo(
+    () => remindersOnDay(notes, thisMonthFeed, today, today, t),
+    [notes, thisMonthFeed, today, t],
+  );
   const monthReminders = useMemo(
-    () => remindersByDay(notes, viewDate, today, t),
-    [notes, viewDate, today, t],
+    () => remindersByDay(notes, viewMonthFeed, today, t),
+    [notes, viewMonthFeed, today, t],
   );
 
   /** The same array the KYC tile counts, filtered by source — so the count and
@@ -183,7 +205,10 @@ function DashboardPageInner() {
    */
   const todayKyc = useMemo(() => kycRows.filter((row) => row.daysLeft === 0), [kycRows]);
 
-  const callLog = useMemo(() => buildCallLog(clients ?? [], isPrivate), [clients, isPrivate]);
+  const callLog = useMemo(
+    () => buildCallLog(calls, clients ?? [], isPrivate),
+    [calls, clients, isPrivate],
+  );
 
   // Arriving from a sub-page — Call Log's back button, or the breadcrumb —
   // otherwise inherits that page's scroll offset and opens partway down.

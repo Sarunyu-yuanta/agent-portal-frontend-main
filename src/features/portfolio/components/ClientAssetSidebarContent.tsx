@@ -4,61 +4,27 @@ import { useState } from "react";
 import { CaretDownIcon, WalletIcon } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
-  ALLOCATION_SLICES,
   AllocationBreakdownSidebar,
   HeroCard,
   LastUpdated,
   LiabilitiesBar,
 } from "./AssetSummarySection";
-import type {
-  AssetAccountItem,
-  AssetAllocationSlice,
-  AssetHeroSummary,
-  LiabilitiesDetail,
-} from "@/types/portfolio";
+import type { AssetAccountItem, LiabilitiesDetail } from "@/types/portfolio";
 import { HoldingDetailContent } from "./HoldingDetailContent";
-import {
-  useClientAssetAccounts,
-  useClientDetails,
-  useHoldingDetail,
-  useLiabilities,
-} from "@/features/clients/hooks/use-clients";
-import {
-  ASSET_CLASS,
-  buildHeroSummaryFromClient,
-  formatLiabilitiesStr,
-  formatThbAmount,
-  parseAmount,
-  type ClientSummaryInput,
-} from "@/lib/client-utils";
+import { useClientAssets, useHoldingDetail } from "@/features/clients/hooks/use-clients";
+import { DetailCardsSkeleton } from "@/features/client-profile/components/ClientProfileSkeleton";
+import { ErrorState } from "@/components/ui/empty-state";
 import {
   AssetAccountCard,
   AssetDetailDrawerHeader,
   type AssetListViewMode,
 } from "./AssetAccountCard";
-import { useLocale, useT } from "@/i18n/I18nProvider";
+import { useT } from "@/i18n/I18nProvider";
 
 export type { AssetListViewMode } from "./AssetAccountCard";
 
 /** Option order; labels come from `t.client.assets` at render. */
 const ASSET_LIST_VIEW_OPTIONS: AssetListViewMode[] = ["product", "account"];
-
-function buildProductItems(netValue: string, slices: AssetAllocationSlice[]): AssetAccountItem[] {
-  const total = parseAmount(netValue);
-
-  return slices
-    .filter((slice) => slice.percent > 0)
-    .map((slice) => ({
-      name: slice.label,
-      accountNo: `${slice.percent}%`,
-      value: formatThbAmount(total * (slice.percent / 100)),
-      changeAmount: "+1,234.00",
-      changePercent: "0.05",
-      changePositive: true,
-      statusIcon: slice.statusIcon,
-      ...(slice.label === ASSET_CLASS.bond ? { avgYield: "7.32" } : {}),
-    }));
-}
 
 function AssetListHeader({
   viewMode,
@@ -104,49 +70,24 @@ function AssetListHeader({
 
 export function ClientAssetSidebarContent({
   clientId,
-  client,
-  heroSummary,
-  liabilities,
-  allocationSlices = ALLOCATION_SLICES,
-  assetAccounts: assetAccountsProp,
   accordionCards,
   onItemClick,
   onLiabilitiesOpen,
 }: {
   clientId: string;
-  client: ClientSummaryInput;
-  heroSummary?: AssetHeroSummary;
-  liabilities?: string;
-  allocationSlices?: AssetAllocationSlice[];
-  assetAccounts?: AssetAccountItem[];
   accordionCards?: boolean;
   onItemClick?: (item: AssetAccountItem, viewMode: AssetListViewMode) => void;
   onLiabilitiesOpen?: (amount: string, detail: LiabilitiesDetail) => void;
 }) {
-  const locale = useLocale();
   const t = useT();
   const [viewMode, setViewMode] = useState<AssetListViewMode>("product");
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
   // Desktop list+detail layout (accordionCards): key of the row whose detail
   // is shown in the side panel, or null to show the summary there instead.
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const detail = useClientDetails().data[clientId];
-  const fetchedAccounts = useClientAssetAccounts(clientId).data;
-  const assetAccounts = assetAccountsProp ?? fetchedAccounts;
-  const summary = heroSummary ?? detail?.assetSummary ?? buildHeroSummaryFromClient(client, locale);
-
-  const liabilitiesAmount = liabilities ?? formatLiabilitiesStr(client.aum);
-
-  const slices = detail?.assetSummary?.allocationSlices ?? allocationSlices;
-
-  const lastUpdatedLabel = `${summary.lastUpdatedDate} - ${summary.lastUpdatedTime}`;
-  const liabilitiesDetail = useLiabilities(liabilitiesAmount, lastUpdatedLabel);
-  const openLiabilities = () => {
-    if (liabilitiesDetail) onLiabilitiesOpen?.(liabilitiesAmount, liabilitiesDetail);
-  };
-
-  const listItems =
-    viewMode === "account" ? assetAccounts : buildProductItems(summary.netValue, slices);
+  const assets = useClientAssets(clientId, viewMode);
+  const data = assets.data;
+  const listItems = data?.items ?? [];
 
   const cardKeys = listItems.map((item) => `${viewMode}-${item.accountNo}-${item.name}`);
   const allExpanded = cardKeys.length > 0 && cardKeys.every((k) => expandedCards.has(k));
@@ -177,7 +118,16 @@ export function ClientAssetSidebarContent({
 
   const selectedIndex = cardKeys.findIndex((k) => k === selectedKey);
   const selectedItem = accordionCards && selectedIndex >= 0 ? listItems[selectedIndex] : null;
-  const selectedDetail = useHoldingDetail(viewMode, selectedItem);
+  const selectedDetail = useHoldingDetail(clientId, viewMode, selectedItem);
+
+  // Loading → error, before anything that reads the data (mock mode never waits).
+  if (!data) {
+    return assets.error ? <ErrorState onRetry={assets.retry} /> : <DetailCardsSkeleton />;
+  }
+  const { summary, slices, liabilitiesAmount, liabilitiesDetail } = data;
+  const openLiabilities = () => {
+    if (liabilitiesDetail) onLiabilitiesOpen?.(liabilitiesAmount, liabilitiesDetail);
+  };
 
   if (accordionCards) {
     return (
@@ -216,6 +166,7 @@ export function ClientAssetSidebarContent({
                   <div className="flex flex-col gap-3">
                     {listItems.map((item, i) => (
                       <AssetAccountCard
+                        clientId={clientId}
                         key={cardKeys[i]}
                         account={item}
                         viewMode={viewMode}
@@ -251,6 +202,7 @@ export function ClientAssetSidebarContent({
                 <div className="flex flex-col gap-3">
                   {listItems.map((item, i) => (
                     <AssetAccountCard
+                      clientId={clientId}
                       key={cardKeys[i]}
                       account={item}
                       viewMode={viewMode}
@@ -308,6 +260,7 @@ export function ClientAssetSidebarContent({
             {listEmpty && emptyList}
             {listItems.map((item, i) => (
               <AssetAccountCard
+                clientId={clientId}
                 key={cardKeys[i]}
                 account={item}
                 viewMode={viewMode}

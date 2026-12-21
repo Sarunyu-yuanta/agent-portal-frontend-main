@@ -49,7 +49,7 @@ import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { SlideSteps } from "@/components/ui/slide-steps";
 import { meetsTier, tierLabel, type MembershipTier } from "@/components/ui/tier-badge";
 import { usePrivacy } from "@/features/shell/store/privacy-context";
-import { useOrders } from "@/features/orders/store/orders-context";
+import { useProductProposals } from "@/features/orders/hooks/use-order-books";
 import { maskName } from "@/lib/mask-name";
 import { PROPOSAL_CHANNEL_ORDER } from "./proposal-channels";
 import { BackButton } from "./BackButton";
@@ -195,7 +195,7 @@ export function ProposalSteps({
 }) {
   const t = useT();
   const clients = useClients();
-  const { proposals } = useOrders();
+  const proposals = useProductProposals(product?.id ?? "");
   const { isPrivate } = usePrivacy();
   const isMobile = useIsMobile();
   const minTier = product ? proposalMinTier(product) : undefined;

@@ -9,13 +9,28 @@ BookingFill:
   properties:
     booked:
       type: number
+      description: |-
+        Amount booked so far in the product's book, in `currency` units.
+
+        ยอดที่จองแล้วใน book ของสินค้า หน่วยตาม `currency`
     target:
       type: number
+      description: |-
+        The book's target amount (notional), in `currency` units.
+
+        ยอดเป้าหมายของ book (notional) หน่วยตาม `currency`
     currency:
       type: string
+      description: |-
+        Currency of `booked` and `target` (ISO 4217).
+
+        สกุลเงินของ `booked` และ `target` (ISO 4217)
     pct:
       type: number
-      description: booked ÷ target × 100.
+      description: |-
+        booked ÷ target × 100. Percent; drives the fill bar.
+
+        สัดส่วนยอดจองต่อเป้า (booked ÷ target × 100) หน่วยเป็นเปอร์เซ็นต์ ใช้แสดงแถบยอดจอง
 
 RankingGroupView:
   type: object
@@ -23,9 +38,17 @@ RankingGroupView:
   properties:
     category:
       $ref: "../../upstream/components/catalog.yaml#/RankingCategory"
+      description: |-
+        Product category of the ranking group.
+
+        หมวดสินค้าของกลุ่มอันดับ
     measure:
       type: string
       enum: [SALES, FILL]
+      description: |-
+        `SALES` ranked by 7-day sales · `FILL` bookable products ranked by booking fill (highest first).
+
+        `SALES` เรียงตามยอดขาย 7 วัน · `FILL` สินค้าที่จองได้ เรียงตามยอดจองเทียบเป้า (มากสุดก่อน)
     items:
       type: array
       items:
@@ -34,24 +57,44 @@ RankingGroupView:
           - type: object
             properties:
               fill:
-                description: |
+                description: |-
                   FILL groups — added by the BFF from Orders (`productId`). The BFF drops items whose
                   book is closed and re-ranks the rest by fill, highest first (replaces `use-trending-books`).
+
+                  ยอดจองของสินค้า (กลุ่ม FILL) BFF เติมจาก Orders ตาม `productId` ตัดรายการที่ book ปิดแล้ว และเรียงที่เหลือตามยอดจองมากสุดก่อน เป็น null ในกลุ่ม SALES หรือเมื่อสินค้าไม่มี book
                 oneOf:
                   - $ref: "#/BookingFill"
                   - type: "null"
+      description: |-
+        Ranked rows; in FILL groups closed books are dropped and the rest re-ranked by fill.
+
+        รายการในกลุ่ม กลุ่ม FILL ตัด book ที่ปิดแล้วออกและเรียงใหม่ตามยอดจอง
     asOf:
       type: string
       format: date-time
+      description: |-
+        When the ranking was last computed by the source.
+
+        เวลาที่ระบบต้นทางคำนวณอันดับล่าสุด
 
 RankingGroupViewList:
   type: object
-  required: [data]
+  required: [data, unavailable]
   properties:
     data:
       type: array
       items:
         $ref: "#/RankingGroupView"
+      description: |-
+        One entry per ranking category.
+
+        หนึ่งรายการต่อหมวดอันดับ
+    unavailable:
+      $ref: "./schemas.yaml#/Unavailable"
+      description: |-
+        Side calls that failed: `orderBooks` (FILL rows keep the backend's order and carry no fill) or `fxRate` (FILL rows rank by fill percent instead of the THB amount).
+
+        ส่วนที่ดึงไม่สำเร็จ: `orderBooks` (แถวกลุ่ม FILL คงลำดับจาก backend และไม่มียอดจอง) หรือ `fxRate` (แถวกลุ่ม FILL เรียงตาม % ยอดจองแทนยอดเงินบาท)
 
 TopIdeaView:
   type: object
@@ -60,12 +103,24 @@ TopIdeaView:
   properties:
     idea:
       $ref: "../../upstream/components/catalog.yaml#/TopIdea"
+      description: |-
+        The Top Idea theme (hero, sector, max coupon).
+
+        ธีม Top Idea (hero, sector, คูปองสูงสุด)
     products:
       type: array
       items:
         $ref: "../../upstream/components/catalog.yaml#/StructuredProduct"
+      description: |-
+        The theme's structured products, in the theme's order. Empty if the products call failed (see `unavailable`).
+
+        structured product ของธีม เรียงตามลำดับในธีม ว่างถ้าดึงสินค้าไม่สำเร็จ (ดู `unavailable`)
     unavailable:
       $ref: "./schemas.yaml#/Unavailable"
+      description: |-
+        Sections that could not be loaded (e.g. the product list); the page shows an error state for each.
+
+        ส่วนที่โหลดจาก upstream ไม่ได้ (เช่น รายการสินค้า) หน้าจอแสดงสถานะ error ของแต่ละส่วน
 
 InvestmentSolutionView:
   type: object
@@ -73,12 +128,24 @@ InvestmentSolutionView:
   properties:
     solution:
       $ref: "../../upstream/components/catalog.yaml#/InvestmentSolution"
+      description: |-
+        The Investment Solution package (name, description, image, coupon range).
+
+        แพ็กเกจ Investment Solution (ชื่อ คำอธิบาย รูป ช่วงคูปอง)
     products:
       type: array
       items:
         $ref: "../../upstream/components/catalog.yaml#/StructuredProduct"
+      description: |-
+        The package's structured products, in order. Empty if the products call failed (see `unavailable`).
+
+        structured product ในแพ็กเกจ เรียงตามลำดับ ว่างถ้าดึงสินค้าไม่สำเร็จ (ดู `unavailable`)
     unavailable:
       $ref: "./schemas.yaml#/Unavailable"
+      description: |-
+        Sections that could not be loaded; the page shows an error state for each.
+
+        ส่วนที่โหลดจาก upstream ไม่ได้ หน้าจอแสดงสถานะ error ของแต่ละส่วน
 
 FixedIncomeIssuerView:
   type: object
@@ -87,16 +154,32 @@ FixedIncomeIssuerView:
   properties:
     issuer:
       $ref: "../../upstream/components/catalog.yaml#/FixedIncomeIssuer"
+      description: |-
+        The bond issuer (company header, subscription minimum and increment).
+
+        บริษัทผู้ออกหุ้นกู้ (หัวหน้าบริษัท ขั้นต่ำการจองและทวีคูณ)
     primaryBonds:
       type: array
       items:
         $ref: "../../upstream/components/catalog.yaml#/FixedIncomeBond"
+      description: |-
+        The company's primary-market (new issue) bonds.
+
+        หุ้นกู้ตลาดแรก (ออกใหม่) ของบริษัท
     secondaryBonds:
       type: array
       items:
         $ref: "../../upstream/components/catalog.yaml#/FixedIncomeBond"
+      description: |-
+        The company's secondary-market bonds.
+
+        หุ้นกู้ตลาดรองของบริษัท
     unavailable:
       $ref: "./schemas.yaml#/Unavailable"
+      description: |-
+        Sections that could not be loaded (e.g. one bond list); the page shows an error state for each.
+
+        ส่วนที่โหลดจาก upstream ไม่ได้ (เช่น รายการหุ้นกู้) หน้าจอแสดงสถานะ error ของแต่ละส่วน
 
 GlobalBondIssuerView:
   type: object
@@ -105,16 +188,32 @@ GlobalBondIssuerView:
   properties:
     issuer:
       $ref: "../../upstream/components/catalog.yaml#/GlobalBondIssuer"
+      description: |-
+        The global bond issuer (hero, ratings, ranges).
+
+        issuer ต่างประเทศ (hero, rating, ช่วงคูปอง/yield)
     bonds:
       type: array
       items:
         $ref: "../../upstream/components/catalog.yaml#/GlobalBond"
+      description: |-
+        The issuer's bonds (bond list with Term Sheet).
+
+        หุ้นกู้ของ issuer (รายการหุ้นกู้พร้อม Term Sheet)
     recommendedIssuers:
       type: array
       items:
         $ref: "../../upstream/components/catalog.yaml#/GlobalBondIssuer"
+      description: |-
+        Other recommended issuers shown at the bottom of the page.
+
+        issuer แนะนำอื่น ๆ ที่แสดงท้ายหน้า
     unavailable:
       $ref: "./schemas.yaml#/Unavailable"
+      description: |-
+        Sections that could not be loaded; the page shows an error state for each.
+
+        ส่วนที่โหลดจาก upstream ไม่ได้ หน้าจอแสดงสถานะ error ของแต่ละส่วน
 
 FundThemeView:
   type: object
@@ -122,12 +221,24 @@ FundThemeView:
   properties:
     theme:
       $ref: "../../upstream/components/catalog.yaml#/FundTheme"
+      description: |-
+        The fund theme (title, hero title, description).
+
+        ธีมกองทุน (ชื่อแท็บ หัวข้อ hero คำอธิบาย)
     funds:
       type: array
       items:
         $ref: "../../upstream/components/catalog.yaml#/FundSummary"
+      description: |-
+        The theme's funds, in the theme's order.
+
+        กองทุนในธีม เรียงตามลำดับในธีม
     unavailable:
       $ref: "./schemas.yaml#/Unavailable"
+      description: |-
+        Sections that could not be loaded; the page shows an error state for each.
+
+        ส่วนที่โหลดจาก upstream ไม่ได้ หน้าจอแสดงสถานะ error ของแต่ละส่วน
 
 RelatedProductsView:
   type: object
@@ -147,32 +258,68 @@ RelatedProductsView:
   properties:
     symbol:
       type: string
+      description: |-
+        The stock the products reference.
+
+        หุ้นที่สินค้าเหล่านี้อ้างอิง
     drs:
       type: array
       items:
         $ref: "../../upstream/components/catalog.yaml#/RelatedDr"
+      description: |-
+        DRs on this stock; Yuanta's are shown in their own block.
+
+        DR ที่อ้างอิงหุ้นนี้ DR ของ Yuanta แสดงแยกส่วน
     futures:
       type: array
       items:
         $ref: "../../upstream/components/catalog.yaml#/Future"
+      description: |-
+        Single-stock futures on this stock (Derivatives chip).
+
+        ฟิวเจอร์สที่อ้างอิงหุ้นนี้ (chip อนุพันธ์)
     structuredProducts:
       type: array
       items:
         $ref: "../../upstream/components/catalog.yaml#/StructuredProduct"
+      description: |-
+        Structured products with this stock as an underlying, as cards.
+
+        structured product ที่มีหุ้นนี้เป็น underlying ในรูปการ์ด
     fixedIncomeBonds:
       type: array
       items:
         $ref: "../../upstream/components/catalog.yaml#/FixedIncomeBond"
+      description: |-
+        Thai bonds of this company, as cards.
+
+        หุ้นกู้ไทยของบริษัทนี้ ในรูปการ์ด
     globalBonds:
       type: array
       items:
         $ref: "../../upstream/components/catalog.yaml#/GlobalBond"
+      description: |-
+        Global bonds of this issuer, as cards.
+
+        Global bond ของ issuer นี้ ในรูปการ์ด
     funds:
       type: array
       items:
         $ref: "../../upstream/components/catalog.yaml#/FundSummary"
+      description: |-
+        Funds holding this stock, as cards.
+
+        กองทุนที่ลงทุนในหุ้นนี้ ในรูปการ์ด
     asOf:
       type: string
       format: date-time
+      description: |-
+        When the related-product list was last refreshed by the source.
+
+        เวลาที่ระบบต้นทางอัปเดตรายการสินค้าที่เกี่ยวข้องล่าสุด
     unavailable:
       $ref: "./schemas.yaml#/Unavailable"
+      description: |-
+        Categories whose cards could not be loaded; the tab shows an error state for each.
+
+        หมวดที่โหลดการ์ดไม่ได้ แท็บแสดงสถานะ error ของแต่ละหมวด

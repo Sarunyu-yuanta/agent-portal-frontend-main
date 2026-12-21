@@ -1,3 +1,4 @@
+import { downloadFrom } from "@/lib/api/documents";
 import { Button } from "@sarunyu/system-one";
 import { ArrowSquareOutIcon, FileTextIcon } from "@phosphor-icons/react";
 import type { FixedIncomeStatus } from "@/features/catalog/fixed-income/lib/fixed-income-data";
@@ -151,7 +152,7 @@ export function DetailRow({ label, value }: { label: string; value: string }) {
 
 /** A row's document button — the factsheet unless the table names another
  *  document (an issuer's bond list links each bond's term sheet). */
-export function FactsheetButton({ label }: { label?: string } = {}) {
+export function FactsheetButton({ label, href }: { label?: string; href?: string } = {}) {
   const t = useT();
   return (
     <Button
@@ -159,7 +160,11 @@ export function FactsheetButton({ label }: { label?: string } = {}) {
       size="xs"
       leftIcon={<FileTextIcon size={16} />}
       className="whitespace-nowrap"
-      onClick={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        // http mode: the file via the BFF. The fixture rows carry no file.
+        if (href) downloadFrom(href);
+      }}
     >
       {label ?? t.products.common.factsheet}
     </Button>

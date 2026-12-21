@@ -2,11 +2,8 @@
 
 import { Button } from "@sarunyu/system-one";
 import { FireIcon, ArrowRightIcon } from "@phosphor-icons/react";
-import {
-  RECOMMENDED_ISSUER_ROWS,
-  TOP_PICK_ROWS,
-  type GlobalBondIssuerId,
-} from "@/features/catalog/global-bond/lib/global-bond-data";
+import type { GlobalBondIssuerId } from "@/features/catalog/global-bond/lib/global-bond-data";
+import { useGlobalBondTopPicks, useRecommendedIssuers } from "@/features/catalog/hooks/use-catalog";
 import { GlobalBondTopPickAccordion } from "./GlobalBondTopPickAccordion";
 import { GlobalBondRecommendedAccordion } from "./GlobalBondRecommendedAccordion";
 import { GlobalBondTopPickTable } from "./GlobalBondTopPickTable";
@@ -39,6 +36,8 @@ export function GlobalBondTab({
 }) {
   const t = useT();
   const labels = t.products.globalBond.tab;
+  const { data: topPicks } = useGlobalBondTopPicks();
+  const { data: recommended } = useRecommendedIssuers();
   const booking = useQuotaBooking();
   // Its own stack: the page mounts no toaster of its own, and a send has to be
   // able to report. See `useSendProposal`.
@@ -55,10 +54,10 @@ export function GlobalBondTab({
           </h2>
           <div className="flex w-full flex-col gap-2">
             <TopPickHeading />
-            {TOP_PICK_ROWS.length === 0 ? (
+            {topPicks.length === 0 ? (
               <CatalogSectionEmpty title={t.products.states.noGlobalBonds} />
             ) : (
-              <GlobalBondTopPickAccordion />
+              <GlobalBondTopPickAccordion rows={topPicks} />
             )}
           </div>
           <div className="flex w-full flex-col gap-3">
@@ -70,10 +69,10 @@ export function GlobalBondTab({
                 {t.products.common.updatedAt("25 Aug 2026 - 09.00")}
               </span>
             </div>
-            {RECOMMENDED_ISSUER_ROWS.length === 0 ? (
+            {recommended.length === 0 ? (
               <CatalogSectionEmpty title={t.products.states.noGlobalBonds} />
             ) : (
-              <GlobalBondRecommendedAccordion onIssuerSelect={onIssuerSelect} />
+              <GlobalBondRecommendedAccordion rows={recommended} onIssuerSelect={onIssuerSelect} />
             )}
           </div>
           <Button
@@ -94,10 +93,10 @@ export function GlobalBondTab({
           </h2>
           <div className="flex w-full flex-col gap-2">
             <TopPickHeading />
-            {TOP_PICK_ROWS.length === 0 ? (
+            {topPicks.length === 0 ? (
               <CatalogSectionEmpty title={t.products.states.noGlobalBonds} />
             ) : (
-              <GlobalBondTopPickTable onIssuerSelect={onIssuerSelect} />
+              <GlobalBondTopPickTable rows={topPicks} onIssuerSelect={onIssuerSelect} />
             )}
           </div>
           <div className="flex w-full flex-col gap-4">
@@ -109,10 +108,10 @@ export function GlobalBondTab({
                 {t.products.common.updatedAt("25 August 2026 - 09.00")}
               </span>
             </div>
-            {RECOMMENDED_ISSUER_ROWS.length === 0 ? (
+            {recommended.length === 0 ? (
               <CatalogSectionEmpty title={t.products.states.noGlobalBonds} />
             ) : (
-              <GlobalBondRecommendedTable onIssuerSelect={onIssuerSelect} />
+              <GlobalBondRecommendedTable rows={recommended} onIssuerSelect={onIssuerSelect} />
             )}
           </div>
           <Button

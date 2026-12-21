@@ -14,8 +14,8 @@ import {
 } from "@/features/catalog/components/ProductCatalogTabbedDetailLayout";
 import {
   getIndexStockBatch,
+  indexHref,
   INDEX_STOCK_PAGE_SIZE,
-  marketIndexHref,
   type MarketIndexPage,
 } from "@/features/catalog/stock/lib/stock-index-data";
 import { stockProductHref } from "@/features/catalog/stock/lib/stock-product-detail-data";
@@ -135,7 +135,9 @@ export function MarketIndexDetail({ slug, onBack }: { slug: string; onBack: () =
           // The strip is about to be torn down with the rest of the page; say
           // so, or it comes back at the default offset mid-click.
           preserveTabStripScroll();
-          navigateWithoutFlicker(() => router.push(marketIndexHref(code, page.market)));
+          const target = page.indices.find((i) => i.code === code);
+          if (!target) return;
+          navigateWithoutFlicker(() => router.push(indexHref(target, page.market)));
         }}
         // Unlike the sector strip's 8–11 long names, a board has 5–6 short
         // index codes, so they stretch to fill the row without shrinking
@@ -148,6 +150,7 @@ export function MarketIndexDetail({ slug, onBack }: { slug: string; onBack: () =
         resetKey={slug}
         initialStocks={page.stocks}
         loadBatch={(offset) => getIndexStockBatch(offset, INDEX_STOCK_PAGE_SIZE, page.market)}
+        members={page.members}
         totalCount={page.totalCount}
         updatedAt={t.stock.latestUpdate(page.updatedAt)}
         onSelect={(row) => router.push(stockProductHref(row.symbol))}

@@ -5,8 +5,9 @@ import {
   FactoryIcon,
   BasketIcon,
   ShirtFoldedIcon,
+  LightbulbIcon,
 } from "@phosphor-icons/react";
-import { TOP_IDEA_THEMES, type TopIdeaSector } from "@/features/catalog/top-idea/lib/top-idea-data";
+import type { TopIdea } from "@/features/catalog/top-idea/lib/top-idea-data";
 import { useT } from "@/i18n/I18nProvider";
 
 const ASSETS = {
@@ -79,7 +80,8 @@ const IND_CLOUDS = [
   },
 ];
 
-function SectorIcon({ sector }: { sector: TopIdeaSector }) {
+/** The sector's icon — a plain one for a sector the portal has no art for. */
+function SectorIcon({ sector }: { sector: string }) {
   const props = { size: 12 as const, color: "#525252" };
   switch (sector) {
     case "Energy":
@@ -92,22 +94,27 @@ function SectorIcon({ sector }: { sector: TopIdeaSector }) {
       return <BasketIcon {...props} />;
     case "Consumer Staples":
       return <ShirtFoldedIcon {...props} />;
+    default:
+      return <LightbulbIcon {...props} />;
   }
 }
 
 const CARD_SHADOW = "0px 4px 6px -1px rgba(0,0,0,0.1),0px 2px 4px -2px rgba(0,0,0,0.1)";
 
 export function TopIdeaCard({
-  sector,
+  idea,
   fullWidth = false,
   onClick,
 }: {
-  sector: TopIdeaSector;
+  idea: TopIdea;
   fullWidth?: boolean;
   onClick?: () => void;
 }) {
   const t = useT();
-  const theme = TOP_IDEA_THEMES[sector];
+  const { theme } = idea;
+  // The backend's artwork replaces the portal's own; without it, the art is
+  // the sector's (none for a sector the portal does not know).
+  const art = idea.imageUrl ? null : idea.sector;
 
   return (
     <div
@@ -150,7 +157,7 @@ export function TopIdeaCard({
         </div>
       </div>
 
-      {sector === "Energy" && (
+      {art === "Energy" && (
         <div
           className="pointer-events-none absolute mix-blend-screen"
           style={{ left: 107.19, top: -23.23, width: 60.284, height: 61.408 }}
@@ -158,7 +165,7 @@ export function TopIdeaCard({
           <Image alt="" fill sizes="61px" className="object-cover" src={ASSETS.energy1} />
         </div>
       )}
-      {sector === "Material" && (
+      {art === "Material" && (
         <div
           className="pointer-events-none absolute"
           style={{ left: 114.08, top: -0.75, width: 63.103, height: 23.21 }}
@@ -167,7 +174,7 @@ export function TopIdeaCard({
           <img alt="" className="absolute inset-0 h-full w-full" src={ASSETS.wall1} />
         </div>
       )}
-      {sector === "Industrials" &&
+      {art === "Industrials" &&
         IND_CLOUDS.map((c, i) => (
           <div
             key={i}
@@ -178,7 +185,7 @@ export function TopIdeaCard({
             <img alt="" className="absolute inset-0 h-full w-full max-w-none" src={c.src} />
           </div>
         ))}
-      {sector === "Consumer Discretionary" && (
+      {art === "Consumer Discretionary" && (
         <div
           className="pointer-events-none absolute"
           style={{ left: 106, top: -3.97, width: 68.696, height: 41.109 }}
@@ -199,7 +206,7 @@ export function TopIdeaCard({
           </div>
         </div>
       )}
-      {sector === "Consumer Staples" && (
+      {art === "Consumer Staples" && (
         <div
           className="pointer-events-none absolute flex items-center justify-center"
           style={{
@@ -225,18 +232,27 @@ export function TopIdeaCard({
         </div>
       )}
 
+      {idea.imageUrl && (
+        // eslint-disable-next-line @next/next/no-img-element -- artwork from the backend; its host is not one next/image is configured for
+        <img
+          alt=""
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          src={idea.imageUrl}
+        />
+      )}
+
       <div className="absolute flex items-center gap-1" style={{ left: 4, top: 2, height: 16 }}>
         <div
           className="flex shrink-0 items-center justify-center"
           style={{ width: 12, height: 12 }}
         >
-          <SectorIcon sector={sector} />
+          <SectorIcon sector={idea.sector} />
         </div>
         <p
           className="whitespace-nowrap"
           style={{ color: "#525252", fontSize: 14, lineHeight: "20px" }}
         >
-          {sector}
+          {idea.sector}
         </p>
       </div>
 
@@ -266,7 +282,7 @@ export function TopIdeaCard({
             className="font-bold"
             style={{ color: "#008236", fontSize: 20, lineHeight: "28px" }}
           >
-            30.5%
+            {idea.maxCoupon}
           </span>
         </div>
       </div>

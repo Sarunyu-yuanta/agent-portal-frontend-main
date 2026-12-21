@@ -9,9 +9,7 @@ import type {
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import type { GlobalBondIssuerId } from "@/features/catalog/global-bond/lib/global-bond-data";
 import type { ThaiStructuredProduct } from "@/features/catalog/structured-product/lib/thai-structured-data";
-import type { TopIdeaSector } from "@/features/catalog/top-idea/lib/top-idea-data";
 import type { StructuredProduct } from "@/features/catalog/structured-product/lib/structured-product-data";
-import type { InvestmentSolutionId } from "@/features/catalog/robo-advisory/lib/investment-solution-data";
 import { useScrollThreshold } from "@/features/catalog/hooks/use-scroll-threshold";
 import { useDragScroll } from "@/features/catalog/hooks/use-drag-scroll";
 import { useProductCatalogLoading } from "@/features/catalog/hooks/use-catalog";
@@ -26,9 +24,9 @@ import { ProductCatalogSearchOverlay } from "./ProductCatalogSearchOverlay";
 export type CatalogNavigation = {
   onProductSelect: (product: StructuredProduct) => void;
   onAllProductsView: () => void;
-  onTopIdeaSelect: (sector: TopIdeaSector) => void;
+  onTopIdeaSelect: (ideaId: string) => void;
   onAllTopIdeasView: () => void;
-  onInvestmentSolutionSelect: (id: InvestmentSolutionId) => void;
+  onInvestmentSolutionSelect: (id: string) => void;
   onFixedIncomeBondSelect: (bond: FixedIncomeBond) => void;
   onGlobalBondIssuerSelect: (issuerId: GlobalBondIssuerId) => void;
   onAllGlobalBondsView: () => void;

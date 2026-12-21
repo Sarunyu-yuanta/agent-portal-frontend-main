@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import { Alert, useIsMobile, type ToastStatus } from "@sarunyu/system-one";
 import { SLIDE_MS, SlideSteps } from "@/components/ui/slide-steps";
@@ -10,8 +10,7 @@ import { maskName } from "@/lib/mask-name";
 import { bookingModeFor, type BookableProduct } from "@/features/orders/lib/bookable-products";
 import type { BookingLead } from "@/features/orders/lib/booking-lead";
 import { cashInCurrency, clientCashThb, formatOrderAmount } from "@/features/orders/lib/order-book";
-import { clientReadiness } from "@/features/orders/lib/order-requirements";
-import { useRequestsFor } from "@/features/orders/hooks/use-order-books";
+import { useFormReadiness } from "@/features/orders/hooks/use-order-books";
 import { BackButton } from "@/features/orders/components/BackButton";
 import { SHEET_PANEL } from "@/features/orders/components/detail-sheet-ui";
 import { evidenceRequired } from "@/features/orders/components/order-evidence";
@@ -110,13 +109,9 @@ export function BookingForm({
     return () => clearTimeout(t);
   }, [clientId]);
 
-  // Built from the request store directly rather than `useClientReadiness`,
-  // which needs a product — and before a lead step picks one there is none.
-  const requests = useRequestsFor(shown?.id ?? "", product?.id ?? "");
-  const readiness = useMemo(
-    () => (shown && product ? clientReadiness(shown, product, requests) : null),
-    [shown, product, requests],
-  );
+  // Not `useClientReadiness`, which needs a product — and before a lead step
+  // picks one there is none.
+  const readiness = useFormReadiness(shown, product);
   const checks = readiness?.items ?? [];
   /** The gate on the amount section — and the one on the booking itself.
    *  Keyed off the live selection, not `shown`: the footer outlives the slide

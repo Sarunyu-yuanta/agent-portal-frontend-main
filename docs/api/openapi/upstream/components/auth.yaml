@@ -6,10 +6,17 @@ TokenRequest:
   properties:
     employeeId:
       type: string
-      description: Employee ID the IC signs in with (the login form's "identifier").
+      description: |-
+        Employee ID the IC signs in with (the login form's "identifier").
+
+        รหัสพนักงานที่ IC ใช้ login (ช่อง "identifier" ในฟอร์ม login)
       example: "100234"
     password:
       type: string
+      description: |-
+        The IC's password. Write-only: never logged, echoed or returned.
+
+        รหัสผ่านของ IC เป็น writeOnly ห้าม log ห้ามส่งกลับใน response หรือ error
       format: password
       writeOnly: true
       example: "********"
@@ -21,21 +28,38 @@ TokenResponse:
   properties:
     accessToken:
       type: string
-      description: Bearer token (JWT or opaque) for subsequent upstream calls.
+      description: |-
+        Bearer token (JWT or opaque) for subsequent upstream calls.
+
+        Bearer token (JWT หรือ opaque ตาม Q-AU-04) ที่ BFF ใช้เรียก upstream ต่อ ไม่ส่งถึง browser
       example: eyJhbGciOi...
     tokenType:
       type: string
+      description: |-
+        Token scheme for the `Authorization` header; always `Bearer`.
+
+        ชนิดของ token สำหรับ header `Authorization` เป็น `Bearer` เสมอ
       enum: [Bearer]
     expiresIn:
       type: integer
-      description: Access-token lifetime, seconds.
+      description: |-
+        Access-token lifetime, seconds.
+
+        อายุของ access token เป็นวินาที (เสนอ 900 = 15 นาที) BFF ใช้กำหนดเวลา refresh
       example: 900
     refreshToken:
       type: string
+      description: |-
+        Token the BFF exchanges for a new token pair at `POST /v1/auth/token/refresh` (rotated on every use). Kept server-side only.
+
+        token ที่ BFF ใช้แลก token ชุดใหม่ที่ `POST /v1/auth/token/refresh` (rotate ทุกครั้งที่ใช้) เก็บที่ฝั่ง server เท่านั้น
       example: def50200a1b2...
     refreshExpiresIn:
       type: integer
-      description: Refresh-token lifetime, seconds.
+      description: |-
+        Refresh-token lifetime, seconds.
+
+        อายุของ refresh token เป็นวินาที (เสนอ 28800 = 8 ชม. หนึ่งวันทำงาน) คือเวลาที่ session ของ BFF หมดอายุ
       example: 28800
 
 RefreshRequest:
@@ -44,6 +68,10 @@ RefreshRequest:
   properties:
     refreshToken:
       type: string
+      description: |-
+        The current refresh token. It is rotated: the response carries a new one and this one stops working.
+
+        refresh token ปัจจุบัน ระบบจะ rotate คือ response ให้ตัวใหม่ และตัวนี้ใช้ไม่ได้อีก
 
 LogoutRequest:
   type: object
@@ -51,7 +79,10 @@ LogoutRequest:
   properties:
     refreshToken:
       type: string
-      description: Revoked together with every access token issued from it.
+      description: |-
+        Revoked together with every access token issued from it.
+
+        refresh token ของ session ที่ logout ถูกเพิกถอนพร้อม access token ทุกตัวที่ออกจากมัน
 
 PasswordResetRequest:
   type: object
@@ -59,6 +90,10 @@ PasswordResetRequest:
   properties:
     email:
       type: string
+      description: |-
+        Work email of the IC asking for a reset link. The response is the same (202) whether or not the email exists.
+
+        อีเมลที่ทำงานของ IC ที่ขอลิงก์รีเซ็ตรหัส ตอบเหมือนกัน (202) เสมอไม่ว่าอีเมลมีจริงหรือไม่
       format: email
       example: ic.user@example.com
 
@@ -68,9 +103,16 @@ PasswordReset:
   properties:
     token:
       type: string
-      description: One-time token from the reset link.
+      description: |-
+        One-time token from the reset link.
+
+        token ใช้ครั้งเดียวจากลิงก์รีเซ็ต (`/reset-password?token=`) มีอายุจำกัด (เสนอ 30 นาที)
     newPassword:
       type: string
+      description: |-
+        The new password; at least 8 characters, the full policy is enforced by the backend (Q-AU-05). Write-only.
+
+        รหัสผ่านใหม่ อย่างน้อย 8 ตัวอักษร นโยบายเต็มอยู่ที่ backend (Q-AU-05) เป็น writeOnly
       format: password
       writeOnly: true
       minLength: 8
@@ -82,45 +124,90 @@ Ic:
   properties:
     icId:
       type: string
+      description: |-
+        Internal id of the IC. The backend scopes all data by it (taken from the token, never from the client); webhook events carry it.
+
+        รหัสภายในของ IC backend ใช้กรองข้อมูลทุกอย่าง (อ่านจาก token ไม่รับจาก client) และ webhook event ระบุค่านี้
       example: IC-000231
     employeeId:
       type: string
+      description: |-
+        Employee ID the IC signs in with.
+
+        รหัสพนักงานที่ IC ใช้ login
       example: "100234"
     displayName:
       type: string
-      description: English display name; what notes, bookings and shares are credited to.
+      description: |-
+        English display name; what notes, bookings and shares are credited to.
+
+        ชื่อที่แสดงภาษาอังกฤษ ใช้ระบุผู้สร้าง Note, การจอง และการแชร์ BFF ใช้คำนวณตัวย่อชื่อ (initials)
       example: Thanakorn Wattana
     displayNameTh:
       type: [string, "null"]
+      description: |-
+        Thai display name; null when HR has none.
+
+        ชื่อที่แสดงภาษาไทย เป็น null ถ้า HR ไม่มีข้อมูล
       example: ธนากร วัฒนา
     email:
       type: string
+      description: |-
+        Work email of the IC; where password-reset links are sent.
+
+        อีเมลที่ทำงานของ IC ใช้ส่งลิงก์รีเซ็ตรหัสผ่าน
       format: email
       example: ic.user@example.com
     role:
       type: object
+      description: |-
+        Job title of the IC (code + name), shown in the account menu.
+
+        ตำแหน่งของ IC (code + ชื่อ) แสดงในเมนูบัญชี
       required: [code, name]
       properties:
         code:
           type: string
+          description: |-
+            Stable role code, e.g. `SENIOR_RM`.
+
+            รหัสตำแหน่งที่คงที่ เช่น `SENIOR_RM`
           example: SENIOR_RM
         name:
           type: string
+          description: |-
+            Role name for display, e.g. "Senior RM".
+
+            ชื่อตำแหน่งสำหรับแสดงผล เช่น "Senior RM"
           example: Senior RM
     branch:
       type: object
       required: [code, name]
-      description: Branch and desk code a booking is placed under.
+      description: |-
+        Branch and desk code a booking is placed under.
+
+        สาขาและรหัส desk ที่ใช้ลงการจอง
       properties:
         code:
           type: string
+          description: |-
+            Branch / desk code, e.g. `BGN1A01`.
+
+            รหัสสาขา/desk เช่น `BGN1A01`
           example: BGN1A01
         name:
           type: string
+          description: |-
+            Branch name for display, e.g. "Bangna Branch".
+
+            ชื่อสาขาสำหรับแสดงผล เช่น "Bangna Branch"
           example: Bangna Branch
     permissions:
       type: array
-      description: Permission codes the portal uses to show/hide features (to be agreed).
+      description: |-
+        Permission codes the portal uses to show/hide features (to be agreed).
+
+        รหัสสิทธิ์ที่ Portal ใช้ซ่อน/แสดง feature (รอตกลงรายการ Q-AU-06)
       items:
         type: string
       example: [CLIENT_READ, ORDER_BOOK]

@@ -165,7 +165,10 @@ clientKyc:
     tags: [Clients]
     operationId: getClientKycView
     summary: Full Profile → KYC tab
-    description: Upstream `GET /v1/clients/{id}/profile` + `/kyc` + `/v1/clients/{id}` (risk profile).
+    description: >-
+      Upstream `GET /v1/clients/{id}/profile` + `/kyc` + `/v1/clients/{id}` (risk profile), in
+      parallel. A 404 / 403 from `/v1/clients/{id}` or `/profile` is the whole call's; a 404 from
+      `/kyc` (no KYC record yet) is not an error — the response leaves `kyc` out and `forms` empty.
     parameters:
       - $ref: "../../common/parameters.yaml#/ClientId"
       - $ref: "../../common/parameters.yaml#/XRequestId"
@@ -245,6 +248,10 @@ clientAssets:
       - $ref: "../../common/parameters.yaml#/XRequestId"
       - name: view
         in: query
+        description: |-
+          How to group positions: `account` (default) = by sub-account; `product` = by asset class.
+
+          วิธีจัดกลุ่ม position: `account` (default) = ตามบัญชีย่อย; `product` = ตามประเภทสินทรัพย์
         schema:
           type: string
           enum: [account, product]
@@ -378,6 +385,10 @@ kycAlerts:
       - $ref: "../../common/parameters.yaml#/XRequestId"
       - name: dueWithinDays
         in: query
+        description: |-
+          Include KYC reviews due from today up to N days ahead (default 30); overdue ones are always included.
+
+          รวม KYC ที่ครบกำหนดตั้งแต่วันนี้ถึงอีก N วัน (default 30) และรวมที่เลยกำหนดแล้วเสมอ
         schema:
           type: integer
           minimum: 0
@@ -430,6 +441,10 @@ productHoldings:
       - $ref: "../../common/parameters.yaml#/XRequestId"
       - name: assetClass
         in: query
+        description: |-
+          Asset class whose products to list (the selected Product-tab section).
+
+          ประเภทสินทรัพย์ที่ต้องการรายการสินค้า (ส่วนที่เลือกในแท็บ Product)
         required: true
         schema:
           $ref: "../components/schemas.yaml#/AssetClass"

@@ -12,7 +12,7 @@ import {
   ArrowLeftIcon,
 } from "@phosphor-icons/react";
 import { ClientRemindersTab } from "@/features/client-profile/components/ClientRemindersTab";
-import { kycExpiryLabel } from "@/features/client-profile/lib/client-detail-data";
+import { clientKycExpiry, kycExpiryLabel } from "@/features/client-profile/lib/client-detail-data";
 import { useNotes } from "@/features/notes/store/notes-context";
 import { ErrorState } from "@/components/ui/empty-state";
 import { useNoteEditModal } from "@/features/calendar/hooks/use-note-edit-modal";
@@ -72,7 +72,7 @@ export function ClientDetailPanel({
   const [remindersOpen, setRemindersOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const { data: callLogs } = useClientCallLogs(client.id);
-  const kycLine = kycExpiryLabel(client.id, t, locale);
+  const kycLine = kycExpiryLabel(clientKycExpiry(client), t, locale);
   const clients = useClients();
   const { notes, isLoading: notesLoading, error: notesError, retry: retryNotes } = useNotes();
   const { openNote, modal: noteModal } = useNoteEditModal({ clients, pinnedClientId: client.id });
@@ -94,6 +94,7 @@ export function ClientDetailPanel({
   }, [client.id]);
 
   const holdingDetail = useHoldingDetail(
+    client.id,
     detail.data?.viewMode ?? "account",
     detail.data?.item ?? null,
   );
@@ -377,7 +378,6 @@ export function ClientDetailPanel({
         >
           <ClientAssetSidebarContent
             clientId={client.id}
-            client={client}
             onItemClick={(item, viewMode) => detail.open({ item, viewMode })}
             onLiabilitiesOpen={(amount, detailData) =>
               liabilities.open({ amount, detail: detailData })

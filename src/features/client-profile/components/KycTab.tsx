@@ -18,8 +18,8 @@ import {
   MapPinIcon,
   AlarmIcon,
 } from "@phosphor-icons/react";
-import type { ClientProfile } from "@/types/client";
-import { formatKycDate, kycExpiry } from "@/features/client-profile/lib/client-detail-data";
+import type { ClientKyc } from "@/features/clients/api/clients.api";
+import { formatKycDate, kycExpiryOf } from "@/features/client-profile/lib/client-detail-data";
 import { useLocale, useT } from "@/i18n/I18nProvider";
 import type { Client } from "@/types/client";
 import { ImportantForms } from "./ImportantForms";
@@ -32,16 +32,11 @@ function countdownLabel(daysLeft: number, t: Dictionary): string {
   return m.dueIn(daysLeft);
 }
 
-export function KycTab({
-  client,
-  profile,
-}: {
-  client: Client;
-  profile: ClientProfile | undefined;
-}) {
+export function KycTab({ client, kyc }: { client: Client; kyc: ClientKyc | null }) {
   const locale = useLocale();
   const t = useT();
-  const expiry = kycExpiry(client.id);
+  const profile = kyc?.profile;
+  const expiry = kycExpiryOf(kyc?.nextReview ?? null);
   // No profile on file is said as such — never filled from a template.
   const NA = t.common.noData;
   const k = t.client.kyc;
@@ -201,7 +196,7 @@ export function KycTab({
                   {
                     icon: <HourglassIcon size={15} weight="fill" />,
                     label: k.age,
-                    value: profile ? k.ageYears(profile.age) : NA,
+                    value: profile?.age != null ? k.ageYears(profile.age) : NA,
                   },
                   {
                     icon: <UsersThreeIcon size={15} weight="fill" />,
@@ -233,13 +228,13 @@ export function KycTab({
                     icon: <PhoneIcon size={15} weight="fill" />,
                     label: k.phone,
                     value: profile?.phone ?? NA,
-                    href: profile ? `tel:${profile.phone}` : undefined,
+                    href: profile?.phone ? `tel:${profile.phone}` : undefined,
                   },
                   {
                     icon: <EnvelopeSimpleIcon size={15} weight="fill" />,
                     label: k.email,
                     value: profile?.email ?? NA,
-                    href: profile ? `mailto:${profile.email}` : undefined,
+                    href: profile?.email ? `mailto:${profile.email}` : undefined,
                   },
                   ...(profile?.lineId
                     ? [
@@ -284,7 +279,7 @@ export function KycTab({
           </div>
         </div>
 
-        <ImportantForms />
+        <ImportantForms forms={kyc?.forms ?? []} />
       </div>
       {/* end grid */}
     </div>
