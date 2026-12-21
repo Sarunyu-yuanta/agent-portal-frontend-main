@@ -6,6 +6,8 @@ import { mockCampaigns } from "@/mocks/campaign-mock-data";
 import { maskName } from "@/lib/mask-name";
 import type { Dictionary } from "@/i18n/dictionaries/th";
 import { useT } from "@/i18n/I18nProvider";
+import { env } from "@/config/env";
+import { rememberedPageTitle, usePageTitlesVersion } from "./page-titles";
 import {
   crossSectionTrail,
   navVisitSnapshot,
@@ -50,8 +52,22 @@ import { ROUTES } from "@/lib/routes";
 export type Crumb = { label: string; href?: string };
 export type BreadcrumbContext = { clients: Client[]; isPrivate: boolean };
 
-/** Labels live in the dictionary, keyed by the same section. */
-type LabelContext = BreadcrumbContext & { t: Dictionary };
+/**
+ * Labels live in the dictionary, keyed by the same section.
+ *
+ * `fixtures`: name a detail page from the bundled fixtures (mock mode). In
+ * http mode the names come from the API, so the breadcrumb reads the title
+ * each page remembered for itself (`page-titles.ts`) and otherwise falls back
+ * to the generic name — never a fixture's, which may not be that page's.
+ */
+type LabelContext = BreadcrumbContext & {
+  t: Dictionary;
+  fixtures: boolean;
+  remembered: (pathname: string) => string | null;
+};
+
+const FIXTURES = env.apiMode !== "http";
+const NOTHING_REMEMBERED = () => null;
 
 const SECTION_ROOT: Record<NavSectionKey, { path: string }> = {
   "command-center": { path: ROUTES.commandCenter },
@@ -96,8 +112,13 @@ export function usePageBreadcrumb(pathname: string, ctx: BreadcrumbContext): Cru
   // Re-read session trail once recordVisit lands — otherwise the first paint
   // after a cross-section jump can stick on the route fallback (House View).
   useSyncExternalStore(subscribeNavVisits, navVisitSnapshot, () => "");
+  // …and once a page has remembered its title (http mode).
+  usePageTitlesVersion();
   const t = useT();
-  return breadcrumbFor(pathname, { ...ctx, t }, hydrated);
+  // Session memory only after hydration, so the server and the first client
+  // render agree.
+  const remembered = hydrated ? rememberedPageTitle : NOTHING_REMEMBERED;
+  return breadcrumbFor(pathname, { ...ctx, t, fixtures: FIXTURES, remembered }, hydrated);
 }
 
 /**
@@ -282,9 +303,16 @@ function labelFor(pathname: string, ctx: LabelContext): string | null {
     return maskName(found?.name ?? t.shell.breadcrumb.fallback.client, ctx.isPrivate);
   }
 
+  if (!ctx.fixtures) {
+    const remembered = ctx.remembered(pathname);
+    if (remembered) return remembered;
+  }
+
   const insight = /^\/insights\/([^/]+)/.exec(pathname);
   if (insight) {
-    const strategy = mockHouseViewStrategies.find((s) => s.id === insight[1]);
+    const strategy = ctx.fixtures
+      ? mockHouseViewStrategies.find((s) => s.id === insight[1])
+      : undefined;
     return strategy?.name ?? t.shell.breadcrumb.fallback.insight;
   }
 
@@ -296,7 +324,7 @@ function labelFor(pathname: string, ctx: LabelContext): string | null {
     return found?.title ?? t.shell.breadcrumb.fallback.campaign;
   }
 
-  return catalogLabel(pathname, t);
+  return catalogLabel(pathname, t, ctx.fixtures);
 }
 
 const PRODUCT = /^\/product-catalog\/product\/(.+)$/;
@@ -313,19 +341,23 @@ const STOCK_SECTOR = /^\/product-catalog\/stock\/([^/]+)$/;
 const STOCK_SECTOR_STATIC = new Set(["dr", "etf"]);
 const TRENDING_GROUP = /^\/product-catalog\/product-trending\/(.+)$/;
 
-function catalogLabel(pathname: string, t: Dictionary): string | null {
+function catalogLabel(pathname: string, t: Dictionary, fixtures: boolean): string | null {
   const fallback = t.shell.breadcrumb.fallback;
+  // A page's own data from the fixtures — mock mode only (see `LabelContext`).
+  const look = <T>(read: () => T | undefined | null): T | undefined =>
+    fixtures ? (read() ?? undefined) : undefined;
   const segment = (re: RegExp) => {
     const found = re.exec(pathname);
     return found ? decodeURIComponent(found[1]) : null;
   };
 
   const trendingGroupId = segment(TRENDING_GROUP);
-  if (trendingGroupId) return getTrendingGroup(trendingGroupId)?.title ?? fallback.productTrending;
+  if (trendingGroupId)
+    return look(() => getTrendingGroup(trendingGroupId))?.title ?? fallback.productTrending;
 
   const productId = segment(PRODUCT);
   if (productId) {
-    return findProductById(productId)?.underlying ?? fallback.structuredProduct;
+    return look(() => findProductById(productId))?.underlying ?? fallback.structuredProduct;
   }
   if (pathname === "/product-catalog/product") {
     return t.shell.breadcrumb.allStructuredProducts;
@@ -333,30 +365,33 @@ function catalogLabel(pathname: string, t: Dictionary): string | null {
 
   const ideaId = segment(TOP_IDEA);
   // A sector-named link from before the id resolves too, as the route does.
-  if (ideaId) return (findTopIdea(ideaId) ?? findTopIdea(topIdeaIdFor(ideaId)))?.theme ?? ideaId;
+  if (ideaId)
+    return look(() => findTopIdea(ideaId) ?? findTopIdea(topIdeaIdFor(ideaId)))?.theme ?? ideaId;
   if (pathname === "/product-catalog/top-idea") return t.shell.breadcrumb.topIdea;
 
   const solutionId = segment(SOLUTION);
   if (solutionId) {
-    const solution = getInvestmentSolution(solutionId);
+    const solution = look(() => getInvestmentSolution(solutionId));
     return solution?.name ?? fallback.investmentSolution;
   }
 
   const bondId = segment(FI_BOND);
-  if (bondId) return getFixedIncomeBond(bondId)?.symbol ?? fallback.fixedIncome;
+  if (bondId) return look(() => getFixedIncomeBond(bondId))?.symbol ?? fallback.fixedIncome;
 
   const companyId = segment(FI_COMPANY);
   if (companyId) {
-    return resolveFixedIncomeCompany(companyId)?.fullName ?? companyId;
+    return look(() => resolveFixedIncomeCompany(companyId))?.fullName ?? companyId;
   }
 
   const issuerId = segment(GLOBAL_BOND);
-  if (issuerId) return getGlobalBondIssuer(issuerId)?.title ?? fallback.globalBond;
+  if (issuerId) return look(() => getGlobalBondIssuer(issuerId))?.title ?? fallback.globalBond;
   if (pathname === "/product-catalog/global-bond") return t.shell.breadcrumb.allOverseasBonds;
 
   const thaiId = segment(THAI);
   if (thaiId) {
-    const product = getThaiStructuredProduct(thaiId) ?? findThaiStructuredByTheme(thaiId);
+    const product = look(
+      () => getThaiStructuredProduct(thaiId) ?? findThaiStructuredByTheme(thaiId),
+    );
     // Matches the detail page's own heading, which names the underlyings.
     return product
       ? [product.bbg1, product.bbg2, product.bbg3].filter(Boolean).join(" - ")
@@ -372,15 +407,15 @@ function catalogLabel(pathname: string, t: Dictionary): string | null {
   if (MUTUAL_FUND_INSIGHTS.test(pathname)) return t.insights.allResearch;
 
   const fundId = segment(MUTUAL_FUND);
-  if (fundId) return getMutualFundSymbol(fundId) ?? fallback.mutualFund;
+  if (fundId) return look(() => getMutualFundSymbol(fundId)) ?? fallback.mutualFund;
 
   const stockSectorId = segment(STOCK_SECTOR);
   if (stockSectorId && !STOCK_SECTOR_STATIC.has(stockSectorId)) {
     const decoded = decodeURIComponent(stockSectorId);
     return (
-      getMarketIndexPage(decoded)?.index.code ??
-      getIndustrySectorPage(decoded)?.sector.name ??
-      getStockProductDetail(decoded)?.symbol ??
+      look(() => getMarketIndexPage(decoded))?.index.code ??
+      look(() => getIndustrySectorPage(decoded))?.sector.name ??
+      look(() => getStockProductDetail(decoded))?.symbol ??
       fallback.industrySector
     );
   }

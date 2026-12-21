@@ -14,6 +14,9 @@ import { useSendProposal } from "@/features/orders/hooks/use-send-proposal";
 import { ORDER_BOOKING_ENABLED } from "@/config/feature-flags";
 import { CatalogSectionEmpty } from "@/features/catalog/components/ProductCatalogEmpty";
 import { useT } from "@/i18n/I18nProvider";
+import { recommendedUpdatedAt } from "@/features/catalog/api/bonds.api";
+
+const MOCK_UPDATED_AT = { long: "25 August 2026 - 09.00", short: "25 Aug 2026 - 09.00" };
 
 function TopPickHeading() {
   const t = useT();
@@ -38,6 +41,8 @@ export function GlobalBondTab({
   const labels = t.products.globalBond.tab;
   const { data: topPicks } = useGlobalBondTopPicks();
   const { data: recommended } = useRecommendedIssuers();
+  // The latest issuer's update in http mode; the fixture's fixed time in mock mode.
+  const updated = recommendedUpdatedAt(recommended) ?? MOCK_UPDATED_AT;
   const booking = useQuotaBooking();
   // Its own stack: the page mounts no toaster of its own, and a send has to be
   // able to report. See `useSendProposal`.
@@ -66,7 +71,7 @@ export function GlobalBondTab({
                 {labels.recommended}
               </h3>
               <span className="shrink-0 text-xs leading-[20px] whitespace-nowrap text-neutral-500">
-                {t.products.common.updatedAt("25 Aug 2026 - 09.00")}
+                {t.products.common.updatedAt(updated.short)}
               </span>
             </div>
             {recommended.length === 0 ? (
@@ -105,7 +110,7 @@ export function GlobalBondTab({
                 {labels.recommended}
               </h3>
               <span className="shrink-0 text-sm leading-[24px] whitespace-nowrap text-neutral-500">
-                {t.products.common.updatedAt("25 August 2026 - 09.00")}
+                {t.products.common.updatedAt(updated.long)}
               </span>
             </div>
             {recommended.length === 0 ? (

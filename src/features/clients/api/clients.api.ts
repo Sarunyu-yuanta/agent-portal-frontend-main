@@ -7,7 +7,13 @@
 import { z } from "zod";
 import { defineEndpoint } from "@/lib/api/endpoint";
 import { apiFetch } from "@/lib/api/http";
-import type { Client, ClientContact, ClientStatus, RiskProfile } from "@/types/client";
+import type {
+  AccountIdentity,
+  Client,
+  ClientContact,
+  ClientStatus,
+  RiskProfile,
+} from "@/types/client";
 import { mockClientDetails, mockClients, mockKYCData } from "@/mocks/mock-data";
 import { getAccountIdentities, getClientProfile } from "@/mocks/client-profiles";
 import { displayPhone } from "./client-kyc.api";
@@ -134,12 +140,35 @@ export const kycRecordsEndpoint = defineEndpoint("kyc-records", {
   mock: () => mockKYCData,
 });
 
+const identityListSchema = z.object({
+  data: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      nameTh: z.string().nullish(),
+      accountNo: z.string(),
+    }),
+  ),
+});
+
 /**
  * Account number and Thai name for every client whose bookings this IC can
  * see — including other desks' clients that share a basket.
  */
 export const accountIdentitiesEndpoint = defineEndpoint("account-identities", {
   mock: () => getAccountIdentities(),
+  // The IC's own book, from the client list (`accountNo`, `nameTh`). Another
+  // desk's client sharing a basket is not in it and reads "—" (decision log
+  // 2026-12-21); the rows that show one carry their own `clientName`.
+  http: async (signal): Promise<Record<string, AccountIdentity>> => {
+    const { data } = await apiFetch("/clients", { schema: identityListSchema, signal });
+    return Object.fromEntries(
+      data.map((row) => [
+        row.id,
+        { accountNo: row.accountNo || "—", nameTh: row.nameTh ?? row.name },
+      ]),
+    );
+  },
 });
 
 // The Overview tab is wired to the BFF — see the module.

@@ -7,6 +7,7 @@ import { useStructuredProduct } from "@/features/catalog/hooks/use-catalog";
 import { useSectionBack } from "@/features/shell/hooks/use-section-back";
 import { CatalogNotFound } from "@/features/catalog/components/CatalogNotFound";
 import { useT } from "@/i18n/I18nProvider";
+import { useRememberPageTitle } from "@/features/shell/lib/page-titles";
 
 /**
  * Resolving the product is this route's job, so the loading state belongs here
@@ -27,6 +28,8 @@ export default function StructuredProductDetailPage({
   const { data: product, isLoading } = useStructuredProduct(decodeURIComponent(id));
   // Called unconditionally — the early returns below must not skip a hook.
   const goBack = useSectionBack();
+  // The breadcrumb names this page from its own data (http mode).
+  useRememberPageTitle(product?.underlying);
 
   if (isLoading) {
     return <StructuredProductDetailSkeleton />;

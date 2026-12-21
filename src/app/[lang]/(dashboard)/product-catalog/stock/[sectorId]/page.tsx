@@ -12,6 +12,7 @@ import {
 import { useSectionBack } from "@/features/shell/hooks/use-section-back";
 import { useT } from "@/i18n/I18nProvider";
 import { CatalogNotFound } from "@/features/catalog/components/CatalogNotFound";
+import { useRememberPageTitle } from "@/features/shell/lib/page-titles";
 
 const STOCK_STATIC_ROUTES = new Set(["dr", "etf"]);
 
@@ -28,6 +29,10 @@ export default function StockCatalogDetailPage({
   const index = useMarketIndexPage(sectorId);
   const sector = useIndustrySectorPage(sectorId);
   const quote = useStockProductDetail(sectorId);
+  // The breadcrumb names this page from its own data (http mode).
+  useRememberPageTitle(
+    index.data?.index.code ?? sector.data?.sector.name ?? quote.data?.symbol ?? undefined,
+  );
 
   // The in-catalog not-found (back to the catalog, dashboard chrome kept) — the
   // same one the other catalog detail routes use, not the root 404 page.

@@ -242,7 +242,13 @@ describe("Global bonds: BFF ↔ catalogue fixture", () => {
 
   it("lists the recommended issuers as the fixture does", async () => {
     const fe = await loadFe();
-    expect(await fe.recommendedIssuersEndpoint.fetch([])).toEqual(RECOMMENDED_ISSUER_ROWS);
+    const rows = await fe.recommendedIssuersEndpoint.fetch([]);
+    // Each row also carries its issuer's update time (decision log 2026-12-21).
+    expect(rows.map(({ asOf: _, ...row }) => row)).toEqual(RECOMMENDED_ISSUER_ROWS);
+    expect(rows.every((r) => typeof r.asOf === "string")).toBe(true);
+    expect(fe.recommendedUpdatedAt(rows)).toMatchObject({
+      long: expect.stringMatching(/ - \d\d\.\d\d$/),
+    });
   });
 
   it("lists the issuers' own bonds, Top pick the ones marked", async () => {

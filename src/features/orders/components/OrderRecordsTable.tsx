@@ -56,7 +56,7 @@ import { TABLE_EMPTY_MIN_HEIGHT, TableEmptyOverlay } from "@/components/ui/empty
 import { formatLogTime } from "@/features/orders/lib/order-book";
 import { ProposalChip } from "./ProposalChip";
 import { BookingReceipt, OfferReceipt } from "./RecordReceipts";
-import { findBookableProduct } from "@/features/orders/lib/bookable-products";
+import { canOpenReceipt } from "@/features/orders/hooks/use-bookable-products";
 import { useDeskRecords } from "@/features/orders/hooks/use-records";
 import { orderRecordsEndpoint } from "@/features/orders/api/records.api";
 import type { DeskQuery, DeskRow, DeskSortKey } from "@/features/orders/lib/record-rows";
@@ -146,7 +146,7 @@ export function OrderRecordsTable({
   const isEmpty = !isLoading && result.total === 0;
   /** A receipt needs its product; one that is gone gets a toast, not a dead click. */
   const openIfProduct = (productId: string, open: () => void) => {
-    if (findBookableProduct(productId)) open();
+    if (canOpenReceipt(productId)) open();
     else notice(t.states.notFoundProduct, "warning");
   };
 
@@ -354,6 +354,7 @@ export function OrderRecordsTable({
           productId={openedOffer.productId}
           offer={openedOffer.offer}
           onClose={() => setOpenedOffer(null)}
+          onNotice={notice}
         />
       )}
       <Toaster items={toasts} onRemove={removeToast} />

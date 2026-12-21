@@ -9,6 +9,7 @@ import { useGlobalBondIssuer } from "@/features/catalog/hooks/use-catalog";
 import { useSectionBack } from "@/features/shell/hooks/use-section-back";
 import { CatalogNotFound } from "@/features/catalog/components/CatalogNotFound";
 import { useT } from "@/i18n/I18nProvider";
+import { useRememberPageTitle } from "@/features/shell/lib/page-titles";
 
 /**
  * Loading lives with the lookup — see the note in `product/[id]/page.tsx`.
@@ -25,6 +26,8 @@ export default function GlobalBondDetailPage({
   const { data: page, isLoading } = useGlobalBondIssuer(decodeURIComponent(issuerId));
   // Called unconditionally — the early returns below must not skip a hook.
   const goBack = useSectionBack();
+  // The breadcrumb names this page from its own data (http mode).
+  useRememberPageTitle(page?.issuer.title);
 
   if (isLoading) {
     return <GlobalBondDetailSkeleton />;

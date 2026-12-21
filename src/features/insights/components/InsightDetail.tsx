@@ -13,6 +13,7 @@ import { NotFoundState } from "@/components/ui/empty-state";
 import { useInsightArticle } from "@/features/insights/hooks/use-insights";
 import { useFundInsightStrategyIds } from "@/features/catalog/hooks/use-catalog";
 import { ROUTES } from "@/lib/routes";
+import { useRememberPageTitle } from "@/features/shell/lib/page-titles";
 
 export function InsightDetail({ id }: { id: string }) {
   // The article, its analysts, products and edition in one read — the
@@ -21,6 +22,8 @@ export function InsightDetail({ id }: { id: string }) {
   // Which articles are fund insights (`GET /insights/fund-insights` in http mode).
   const { data: fundInsightIds, isLoading: idsLoading } = useFundInsightStrategyIds();
   const isLoading = articleLoading || idsLoading;
+  // The breadcrumb names this page from its own data (http mode).
+  useRememberPageTitle(article?.strategy.name);
   // Called before the early return below — a missing strategy must not skip a hook.
   const goBack = useSectionBack();
   const router = useLocalizedRouter();

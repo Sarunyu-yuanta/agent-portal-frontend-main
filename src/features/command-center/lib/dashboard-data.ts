@@ -25,7 +25,6 @@ import type { Dictionary } from "@/i18n/dictionaries/th";
  * pointing those at real endpoints lights this page up with them.
  */
 
-import { mockHouseViewStrategies } from "@/mocks/mock-data";
 import { maskName } from "@/lib/mask-name";
 import {
   addDays,
@@ -46,7 +45,6 @@ import {
   REMINDER_BUCKETS,
   type ReminderBucket,
 } from "@/features/calendar/lib/reminder-buckets";
-import { getRelatedProducts } from "@/features/insights/lib/house-view-data";
 import { clientKycExpiry, kycExpiryLabel } from "@/features/client-profile/lib/client-detail-data";
 import type { MarketCalendarFeed } from "@/features/calendar/lib/market-feed";
 import { lastCheckpointCrossed } from "@/features/shell/hooks/use-kyc-notification-feed";
@@ -432,46 +430,3 @@ export const KYC_INLINE_DAYS = 14;
  * the row height; the two are kept in step by hand.
  */
 export const RISK_ALERT_ROWS_BEFORE_SCROLL = 5;
-
-// ── House view, and what it points at ───────────────────────────────────────
-
-export type SpotlightProduct = { id: string; name: string; sub: string; href: string };
-
-/**
- * The newest house view, plus the catalog entries it implies.
- *
- * `getRelatedProducts` has mapped an asset class to real products since the
- * Insights detail page was built — this is the first surface to use it outside
- * that page, which is the join the Dashboard exists to make: the view an RM has
- * to talk about, and the thing they can actually sell off the back of it.
- *
- * `[0]` because the dataset is authored newest-first, the same order the
- * Insights list groups it in.
- */
-export function houseViewSpotlight() {
-  const strategy = mockHouseViewStrategies[0];
-  const related = getRelatedProducts(strategy);
-
-  const products: SpotlightProduct[] = [
-    ...related.structured.map((p) => ({
-      id: `structured:${p.id}`,
-      name: p.productName,
-      sub: `${p.coupon} · ${p.tenor}`,
-      href: `/product-catalog/product/${p.id}`,
-    })),
-    ...related.fixedIncome.map((b) => ({
-      id: `bond:${b.id}`,
-      name: b.symbol,
-      sub: `YTM ${b.ytm} · ${b.tenor}`,
-      href: `/product-catalog/fixed-income/bond/${b.id}`,
-    })),
-    ...related.globalBond.map((g) => ({
-      id: `global:${g.id}`,
-      name: g.title,
-      sub: `${g.estimatedYield} · ${g.currency}`,
-      href: `/product-catalog/global-bond/${g.id}`,
-    })),
-  ];
-
-  return { strategy, products };
-}

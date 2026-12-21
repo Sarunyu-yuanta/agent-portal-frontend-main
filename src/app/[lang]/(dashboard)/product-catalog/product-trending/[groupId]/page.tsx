@@ -20,6 +20,7 @@ import { useSectionBack } from "@/features/shell/hooks/use-section-back";
 import { CatalogNotFound } from "@/features/catalog/components/CatalogNotFound";
 import { useT } from "@/i18n/I18nProvider";
 import { thaiStructuredPath } from "@/lib/routes";
+import { useRememberPageTitle } from "@/features/shell/lib/page-titles";
 
 export default function ProductTrendingGroupPage({
   params,
@@ -37,6 +38,8 @@ export default function ProductTrendingGroupPage({
   // Arrives in the order the card was showing; changing it here stays here.
   const sort = normalizeTrendingSort(searchParams.get(TRENDING_SORT_PARAM));
   const goBack = useSectionBack();
+  // The breadcrumb names this page from its own data (http mode).
+  useRememberPageTitle(group?.title);
   const select = useTrendingSelect({
     onMutualFundSelect: (fundId) =>
       router.push(`/product-catalog/mutual-fund/${encodeURIComponent(fundId)}`),

@@ -10,6 +10,10 @@
  *   fixture's own label — they disagree for 110003, 110005, 110006
  * - a client with no KYC record (110008) has no risk profile and no important forms
  *   (mock mode shows the profile's label and the shared six forms)
+ *
+ * Account identities (account number + Thai name on Orders screens) come from the
+ * client list in http mode and must match mock mode for every client in the book;
+ * another desk's client is not in the list (decision log 2026-12-21).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetServerEnvForTests } from "@/server/env";
@@ -17,6 +21,7 @@ import { resetSessionStoreForTests } from "@/server/bff/session";
 import * as sessionRoute from "@/app/api/v1/session/route";
 import * as kycRoute from "@/app/api/v1/clients/[clientId]/kyc/route";
 import * as callLogsRoute from "@/app/api/v1/clients/[clientId]/call-logs/route";
+import * as clientsRoute from "@/app/api/v1/clients/route";
 import { expectContract } from "@/server/testing/contract";
 
 let cookie = "";
@@ -27,6 +32,7 @@ type Route = {
   GET: (r: Request, c: { params: Promise<Record<string, string>> }) => Promise<Response>;
 };
 const ROUTES: [RegExp, Route, string?][] = [
+  [/^\/api\/v1\/clients$/, clientsRoute as Route],
   [/^\/api\/v1\/clients\/([^/]+)\/kyc$/, kycRoute as Route, "clientId"],
   [/^\/api\/v1\/clients\/([^/]+)\/call-logs$/, callLogsRoute as Route, "clientId"],
 ];
@@ -157,5 +163,17 @@ describe("Clients round 1 — KYC tab and Call Log in http mode", () => {
       page,
     );
     expect(page.page.nextCursor).toEqual(expect.any(String));
+  });
+});
+
+describe("account identities in http mode", () => {
+  it("match mock mode for every client in the book", async () => {
+    const api = await signIn();
+    const identities = await api.accountIdentitiesEndpoint.fetch([]);
+    expect(requested).toEqual(["/api/v1/clients"]);
+    const { getAccountIdentities } = await import("@/mocks/client-profiles");
+    const mock = getAccountIdentities();
+    expect(Object.keys(identities).sort()).toEqual(mockClients.map((c) => c.id).sort());
+    for (const id of Object.keys(identities)) expect(identities[id], id).toEqual(mock[id]);
   });
 });

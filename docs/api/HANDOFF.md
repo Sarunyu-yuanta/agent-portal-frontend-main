@@ -520,18 +520,49 @@ Changelog patch ทุก contract
 ตรวจบน dev server: "ซื้อ (Front-end Fee) · ขาย (Back-end Fee) · จัดการ (Management Fee)"; tax planner แก้แล้วในโหมด http (Catalog);
 การ์ดกองทุนรอ Q-PC-10 ข้อ 18 ทุกรายการยังรอ design/endpoint (จงใจไม่ใส่ใน contract) ข้อ 21 ลบหน้าแล้ว (ผู้ใช้เลือก)
 
-11. **BFF จริง** เป็น Next.js Route Handlers (Next.js 16.2.6: อ่าน `node_modules/next/dist/docs/` ก่อนเขียน)
+**กลุ่ม 1 รอบ 1 — เก็บตกโหมด http ✅ (2026-12-21):**
+
+- Breadcrumb: หน้า detail จำชื่อตัวเองหลังโหลดข้อมูล (`src/features/shell/lib/page-titles.ts`, `useRememberPageTitle`) โหมด http breadcrumb อ่านชื่อนั้น
+  ทั้งขั้นปัจจุบันและขั้นก่อนหน้าใน trail ถ้ายังไม่โหลดแสดงชื่อกลาง (`fallback`) ไม่ใช้ชื่อจาก fixture อีก โหมด mock อ่าน fixture เหมือนเดิม
+  หน้าที่จำชื่อ: บทความ, structured, Top Idea, Investment Solution, หุ้นกู้/บริษัท, Global bond issuer, Thai structured, กองทุน, หุ้น/ดัชนี/sector, Recommended group
+  (แคมเปญยังอ่าน fixture เพราะ Promotion ยังไม่อยู่ใน contract)
+- เลขบัญชี/ชื่อไทยบนหน้าจอ Orders (`accountIdentitiesEndpoint`) โหมด http อ่าน `/clients` (Decision log ของ Clients)
+- เวลา "อัปเดต" ของตาราง Recommended แท็บ Global Bond โหมด http = `updatedAt` ล่าสุดของ issuer (Decision log ของ Catalog)
+- แถว KYC ใน order requirements: โหมด http มาจาก `GET /order-readiness` อยู่แล้ว (fixture ใช้เฉพาะโหมด mock) — ไม่ต้องแก้
+- ลบ `houseViewSpotlight` (ไม่มีใครเรียก); ข้อ 11–14 ทำเครื่องหมาย ✅
+- Test: `page-breadcrumbs.test.ts` (3), account identities ใน `clients-kyc.wiring.test.ts`, recommended issuers ใน `catalog-bonds.wiring.test.ts`; `npm run check` ผ่าน (278 test)
+- เทียบใน browser สองโหมด (คลิกเข้าบทความ, หุ้นกู้ → บริษัท, Top Idea, Investment Solution, Global bond, กองทุน, เปิดหน้า detail ตรง ๆ, แท็บ Global Bond, Order Management):
+  breadcrumb ทุกขั้นเหมือนกัน เวลาและเลขบัญชีเหมือนกัน
+- ยังเหลือในกลุ่ม 1: `bookable-products` ของ Orders และ `TOP_PICKS` (ค้นหา/สินค้ายอดนิยม/related products ฝั่ง fixture)
+
+**กลุ่ม 1 รอบ 2 — สินค้าที่ Order Management จองได้ ✅ (2026-12-21):**
+
+- `src/features/orders/api/bookable-products.api.ts`: `bookableProductEndpoint` (สินค้าตาม id) และ `bookableProductsEndpoint` (สินค้าทั้ง desk)
+  โหมด http อ่าน endpoint ของ Catalog ตาม desk (structured / Thai structured / fixed income / global bond) แล้วแปลงด้วย converter ตัวเดียวกับ fixture
+  Global Bond ใช้ `bookableGlobalBondsEndpoint` ใหม่ใน `bonds.api.ts` (issuer list + bond list จับคู่ด้วย `issuerId`)
+- Hook `src/features/orders/hooks/use-bookable-products.ts`: `useBookableProduct`, `useBookableShelves(enabled)`, `canOpenReceipt`
+  - picker "สร้าง Order" (`CreateOrderButton`): โหมด http โหลดสินค้าทุก desk ตอนเปิด dialog ระหว่างโหลดแสดง "กำลังโหลด…" และกดเลือก desk ไม่ได้
+  - ใบรายการ (`RecordReceipts`): อ่านสินค้าผ่าน hook ถ้าสินค้าไม่อยู่ใน catalogue แล้ว ปิดใบและแจ้ง `notFoundProduct` (โหมด mock แจ้งตอนคลิกเหมือนเดิม)
+  - `OrderRecordsTable` / `AllOrdersPanel`: เช็กว่าเปิดแถวได้ด้วย `canOpenReceipt` (Decision log ของ Orders)
+- `TOP_PICKS`: ตรวจแล้วใช้เฉพาะโหมด mock (ค้นหา, สินค้ายอดนิยม, related products ของหุ้น/บทความ, house view มีทาง http ของตัวเองแล้ว) — ไม่ต้องแก้
+- Test: `src/server/testing/orders-bookable.wiring.test.ts` (ทุก desk เทียบ fixture ทั้งลำดับและทีละสินค้า + หาตาม id)
+  ยกเว้น field ที่ Catalog โหมด http เขียนต่างอยู่แล้ว (Global Structured: tenor, request size, confirmed, underlying names/sectors; Fixed Income: tenor)
+  `npm run check` ผ่าน (283 test)
+- เทียบใน browser สองโหมด: picker ทุก desk (จำนวนและรายการ) และใบรายการจาก Order Management (trade, booking Global Structured, คำสั่งซื้อ Global Bond) เหมือนกัน
+- กลุ่ม 1 ครบแล้ว
+
+11. ✅ (เฟส A 2026-12-15) **BFF จริง** เป็น Next.js Route Handlers (Next.js 16.2.6: อ่าน `node_modules/next/dist/docs/` ก่อนเขียน)
     เริ่มจาก `/api/v1/session` และ `/api/v1/clients`
-12. **Webhook receiver** `POST /api/v1/webhooks/backend`:
+12. ✅ (เฟส A) **Webhook receiver** `POST /api/v1/webhooks/backend`:
     - ตรวจ HMAC
     - dedupe ด้วย `eventId`
     - เทียบ `resource.version`
-13. **SSE** `GET /api/v1/events`:
+13. ✅ (เฟส A, ยกเว้น Redis pub/sub ที่รอ Q-OR-16) **SSE** `GET /api/v1/events`:
     - heartbeat
     - replay ด้วย `Last-Event-ID`
     - `resync`
     - Redis pub/sub ถ้ามีหลาย instance (Q-OR-16)
-14. **สลับ FE จาก mock ไปเรียก BFF** ทีละโดเมน:
+14. ✅ (2026-12-21 ทุกโดเมนใน contract) **สลับ FE จาก mock ไปเรียก BFF** ทีละโดเมน:
     - `orders-context.tsx` (`placeOrder`, `cancelBooking`, `sendRequirementRequest`, `sendProposal`)
     - `clientsEndpoint`
     - `catalog.api.ts`

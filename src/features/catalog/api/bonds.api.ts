@@ -40,12 +40,15 @@ import {
   DETAIL_RECOMMENDED_CARDS,
   RECOMMENDED_ISSUER_ROWS,
   TOP_PICK_ROWS,
+  allBookableGlobalBonds,
   getGlobalBondIssuer,
+  globalBondToBookableProduct,
   type DetailRecommendedCard,
   type GlobalBondIssuer,
   type GlobalBondRow,
   type RecommendedIssuerRow,
 } from "@/features/catalog/global-bond/lib/global-bond-data";
+import type { StructuredProduct } from "@/features/catalog/structured-product/lib/structured-product-data";
 
 // ── Schema (Upstream bond records, passed through by the BFF) ────────────────
 
@@ -484,7 +487,28 @@ const toRecommendedRow = (i: ApiGlobalIssuer, index: number): RecommendedIssuerR
   fitch: rated(i.ratings.fitch),
   estimatedYield: rangeText(i.yieldRange),
   alt: index % 2 === 0,
+  asOf: i.updatedAt,
 });
+
+const EN_MONTHS_SHORT = monthNames("en", "short");
+
+/**
+ * The Recommended table's "updated" time — its most recently updated issuer, in
+ * the feed's English form ("25 August 2026 - 09.00" / "25 Aug 2026 - 09.00").
+ * `null` when no row carries one (mock mode keeps its fixed time).
+ */
+export function recommendedUpdatedAt(
+  rows: RecommendedIssuerRow[],
+): { long: string; short: string } | null {
+  const latest = rows.reduce<string | null>(
+    (max, r) => (r.asOf && (!max || Date.parse(r.asOf) > Date.parse(max)) ? r.asOf : max),
+    null,
+  );
+  if (!latest) return null;
+  const at = bangkok(latest);
+  const short = `${at.getUTCDate()} ${EN_MONTHS_SHORT[at.getUTCMonth()]} ${at.getUTCFullYear()} - ${hhmm(at, ".")}`;
+  return { long: feedStamp(latest), short };
+}
 
 /** The cards' own artwork per issuer — the portal's; any other issuer shows its logo. */
 const CARD_ART = new Map(DETAIL_RECOMMENDED_CARDS.map((c) => [c.id, c]));
@@ -571,5 +595,30 @@ export const globalBondIssuerEndpoint = defineEndpoint("global-bond-issuer", {
       issuer: toGlobalBondIssuer(view.issuer, view.bonds),
       recommended: view.recommendedIssuers.slice(0, RECOMMENDED_CARDS).map(toRecommendedCard),
     };
+  },
+});
+
+/**
+ * Every global bond Order Management can book, in the shape the order machinery
+ * reads a product in — each issuer's own bonds, issuer by issuer. http mode
+ * joins the issuer list with the bond list on `issuerId`.
+ */
+export const bookableGlobalBondsEndpoint = defineEndpoint("bookable-global-bonds", {
+  mock: (): StructuredProduct[] => allBookableGlobalBonds(),
+  http: async (signal): Promise<StructuredProduct[]> => {
+    const [issuers, bonds] = await Promise.all([
+      apiFetch("/catalog/global-bond-issuers", {
+        schema: z.object({ data: z.array(globalIssuerSchema) }),
+        signal,
+      }),
+      readAll("/catalog/global-bonds", globalBondSchema, {}, signal),
+    ]);
+    return issuers.data.flatMap((i) => {
+      const issuer = toGlobalBondIssuer(
+        i,
+        bonds.filter((b) => b.issuerId === i.issuerId),
+      );
+      return issuer.bonds.map((row) => globalBondToBookableProduct(issuer, row));
+    });
   },
 });

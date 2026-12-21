@@ -49,7 +49,7 @@ import {
 } from "@/features/orders/lib/all-orders";
 import { useAllRecords, useAllRecordsCount } from "@/features/orders/hooks/use-records";
 import { BookingReceipt, OfferReceipt } from "./RecordReceipts";
-import { findBookableProduct } from "@/features/orders/lib/bookable-products";
+import { canOpenReceipt } from "@/features/orders/hooks/use-bookable-products";
 import { CreateOrderButton } from "./CreateOrderButton";
 import { FilterGroup } from "./FilterGroup";
 import { formatLogTime, formatOrderAmount } from "@/features/orders/lib/order-book";
@@ -131,7 +131,7 @@ export function AllOrdersPanel({ clientId }: { clientId?: string } = {}) {
   /** A booking or offer whose product is gone has no receipt to open — say so
    *  rather than letting the click do nothing. */
   const openRow = (r: AllRow) => {
-    if ((r.kind === "booking" || r.kind === "offer") && !findBookableProduct(r.productId)) {
+    if ((r.kind === "booking" || r.kind === "offer") && !canOpenReceipt(r.productId)) {
       notice(t.states.notFoundProduct, "warning");
       return;
     }
@@ -359,6 +359,7 @@ export function AllOrdersPanel({ clientId }: { clientId?: string } = {}) {
           productId={opened.productId}
           offer={opened.offer}
           onClose={() => setOpened(null)}
+          onNotice={notice}
         />
       )}
       <Toaster items={toasts} onRemove={removeToast} />

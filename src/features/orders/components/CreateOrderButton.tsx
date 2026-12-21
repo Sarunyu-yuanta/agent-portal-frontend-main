@@ -27,13 +27,10 @@ import { Button, SearchInput, useIsMobile } from "@sarunyu/system-one";
 import { CaretRightIcon, PaperPlaneTiltIcon, PlusIcon } from "@phosphor-icons/react";
 import { ORDER_BOOKING_ENABLED } from "@/config/feature-flags";
 import { MUTUAL_FUND_CATALOG } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
-import {
-  bookableProductsForDesk,
-  type BookableProduct,
-  type Desk,
-} from "@/features/orders/lib/bookable-products";
+import type { BookableProduct, Desk } from "@/features/orders/lib/bookable-products";
 import { offeredProductId, type OfferedAsset } from "@/features/orders/lib/offered-products";
 import { useMinTicketLabels, useUnbookableIds } from "@/features/orders/hooks/use-order-books";
+import { useBookableShelves } from "@/features/orders/hooks/use-bookable-products";
 import { BackButton } from "./BackButton";
 import { OrderBookingModal } from "./OrderBookingModal";
 import type { ProposalSubject } from "./SendProposalDialog";
@@ -160,6 +157,8 @@ export function CreateOrderButton({ fixed, clientId }: { fixed?: CreateFor; clie
   const isMobile = useIsMobile();
   const closed = useUnbookableIds();
   const minimums = useMinTicketLabels();
+  /** Each desk's products — read while the dialog is open (http mode); `undefined` while loading. */
+  const shelf = useBookableShelves(picking);
   /**
    * Only what can still be booked. A product that is full, or whose order has
    * gone, is not something to start an order on — it was listed greyed out at
@@ -167,13 +166,16 @@ export function CreateOrderButton({ fixed, clientId }: { fixed?: CreateFor; clie
    *
    * A product with no book yet has had nothing booked on it, so it is open.
    */
-  const itemsFor = (a: Asset): PickItem[] =>
+  const itemsFor = (a: Asset): PickItem[] | undefined =>
     a === "Mutual Fund"
       ? FUND_ITEMS
-      : bookableProductsForDesk(a)
-          .filter((p) => !closed.has(p.id))
+      : shelf(a)
+          ?.filter((p) => !closed.has(p.id))
           .map((p) => bookableItem(p, t, minimums?.get(p.id)));
-  const items = listAsset ? itemsFor(listAsset) : [];
+  const listed = listAsset ? itemsFor(listAsset) : [];
+  /** The chosen desk's products have not arrived yet (http mode only). */
+  const listLoading = listed === undefined;
+  const items = listed ?? [];
 
   const query = search.trim().toLowerCase();
   const shown = query
@@ -249,12 +251,13 @@ export function CreateOrderButton({ fixed, clientId }: { fixed?: CreateFor; clie
       </p>
       <div className="flex flex-col gap-2">
         {assets.map(({ asset: a, label }) => {
-          const count = itemsFor(a).length;
+          const loaded = itemsFor(a);
+          const count = loaded?.length ?? 0;
           return (
             <button
               key={a}
               type="button"
-              disabled={count === 0}
+              disabled={!loaded || count === 0}
               onClick={() => {
                 setShownAsset(a);
                 setChosenAsset(a);
@@ -268,11 +271,13 @@ export function CreateOrderButton({ fixed, clientId }: { fixed?: CreateFor; clie
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-body-sm font-semibold text-foreground">{label}</span>
                 <span className="text-label text-muted-foreground">
-                  {count > 0
-                    ? mode === "order"
-                      ? t.orders.create.openCount(count)
-                      : t.orders.create.availableCount(count)
-                    : t.orders.create.noneOpen}
+                  {!loaded
+                    ? t.common.loading
+                    : count > 0
+                      ? mode === "order"
+                        ? t.orders.create.openCount(count)
+                        : t.orders.create.availableCount(count)
+                      : t.orders.create.noneOpen}
                 </span>
               </span>
               <CaretRightIcon size={14} className="shrink-0 text-muted-foreground" />
@@ -305,13 +310,17 @@ export function CreateOrderButton({ fixed, clientId }: { fixed?: CreateFor; clie
           className="w-full"
         />
         <p className="text-label font-semibold text-muted-foreground">
-          {t.orders.create.pickProduct(shown.length)}
+          {listLoading ? t.common.loading : t.orders.create.pickProduct(shown.length)}
         </p>
       </div>
       <div className="flex flex-col gap-2 px-4 pt-1 md:px-6">
         {shown.length === 0 ? (
           <p className="py-8 text-center text-body-sm text-muted-foreground">
-            {query ? t.orders.create.noProductMatch : t.orders.create.noneOpenNow}
+            {listLoading
+              ? t.common.loading
+              : query
+                ? t.orders.create.noProductMatch
+                : t.orders.create.noneOpenNow}
           </p>
         ) : (
           shown.map((item) => (

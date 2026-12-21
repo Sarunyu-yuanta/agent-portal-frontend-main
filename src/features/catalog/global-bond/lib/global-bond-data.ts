@@ -96,6 +96,8 @@ export type RecommendedIssuerRow = {
   fitch: string;
   estimatedYield: string;
   alt: boolean;
+  /** When the issuer's figures were last updated (ISO). http mode only — mock mode's table prints a fixed time. */
+  asOf?: string;
 };
 
 export const RECOMMENDED_ISSUER_ROWS: RecommendedIssuerRow[] = RECOMMENDED_ISSUERS.map((id, i) => {

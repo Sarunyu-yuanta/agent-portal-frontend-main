@@ -9,6 +9,7 @@ import type { StructuredProduct } from "@/features/catalog/structured-product/li
 import { useInvestmentSolution } from "@/features/catalog/hooks/use-catalog";
 import { useSectionBack } from "@/features/shell/hooks/use-section-back";
 import { useT } from "@/i18n/I18nProvider";
+import { useRememberPageTitle } from "@/features/shell/lib/page-titles";
 
 /**
  * Loading lives with the lookup — see the note in `product/[id]/page.tsx`.
@@ -24,6 +25,8 @@ export default function InvestmentSolutionDetailPage({
   const router = useLocalizedRouter();
   const { data: page, isLoading } = useInvestmentSolution(id);
   const goBack = useSectionBack();
+  // The breadcrumb names this page from its own data (http mode).
+  useRememberPageTitle(page?.solution.name);
 
   if (isLoading) {
     return <InvestmentSolutionDetailSkeleton />;

@@ -20,6 +20,7 @@ import { TopIdeaDetailSkeleton } from "@/features/catalog/components/ProductDeta
 import { CatalogSectionEmpty } from "@/features/catalog/components/ProductCatalogEmpty";
 import { CatalogNotFound } from "@/features/catalog/components/CatalogNotFound";
 import { useT } from "@/i18n/I18nProvider";
+import { useRememberPageTitle } from "@/features/shell/lib/page-titles";
 
 const ASSETS = {
   detailWave: "/products/top-idea/top-idea-detail-wave.svg",
@@ -317,6 +318,8 @@ export function TopIdeaDetail({
 }) {
   const t = useT();
   const { data: page, isLoading } = useTopIdea(ideaId);
+  // The breadcrumb names this page from its own data (http mode).
+  useRememberPageTitle(page?.idea.theme);
 
   useEffect(() => {
     const main = document.querySelector("main");
