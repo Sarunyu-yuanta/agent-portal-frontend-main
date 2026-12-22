@@ -55,6 +55,8 @@ Auth/Session, Clients, Orders (รวม webhook + SSE), Product Catalog, Insigh
 - `90d1dc7` docs(api): requirement, contract, OpenAPI และ Swagger UI
 - `19b32f7` feat(bff): BFF route handlers, mock upstream และโหมด http ทุกโดเมน (push แล้ว)
 - `8f55bd7` feat(http): กลุ่ม 1 รอบ 1–2 (breadcrumb, account identities, สินค้าที่จองได้) — commit แล้ว ยังไม่ push
+- `39eafba` docs(api): อัปเดตสถานะ commit ใน HANDOFF — ยังไม่ push
+- `70e8b5f` feat(catalog,insights): ปุ่ม PDF ของบทความ, ข้อ 18 (ตัวกรอง DR/ETF, แท็บช่วงเวลากองทุน, prospectus, ซ่อนตัวกรอง Top Idea) และข้อ 19 (Q-PC-10) — ยังไม่ push
 
 ## 3. งานที่เหลือ
 
@@ -572,7 +574,7 @@ Changelog patch ทุก contract
     - แถว prospectus: เปิด `PROSPECTUS` จาก `FundDetail.documents`
     - ✅ (Catalog รอบ 5b) ปุ่ม Factsheet/Term Sheet ของ Global bond: ดาวน์โหลดจาก `documents` ในโหมด http
     - ปุ่มตัวกรองของ Top Idea / Investment Solution: ซ่อนไว้จนกว่าจะมี design
-19. **บั๊ก UI กองทุน:**
+19. ✅ (2026-12-22) **บั๊ก UI กองทุน:**
     - ✅ (2026-12-22) `%` บนการ์ดคือผลตอบแทน 1 ปีตามหัวข้อ "1-year performance" (Q-PC-10 ผู้ใช้ตอบ, R-PC-05) ไม่แก้ UI
       แก้ fixture `mutual-funds.json`: `changePct` ของ 8 กองเป็นตัวเลขแบบ 1 ปี, `changeAbs` ของ 3 กองเป็นค่ารายวัน, UGISFX-N 1Y ในหน้ารายละเอียด = +6.47%
     - ✅ (2026-12-21) sublabel ค่าธรรมเนียมเป็น "(Front-end Fee)" ทั้งสามตัว: ขาย = "(Back-end Fee)", จัดการ = "(Management Fee)" ทั้งสองโหมด
