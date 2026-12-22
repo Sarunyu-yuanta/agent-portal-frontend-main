@@ -412,10 +412,19 @@ export function useIndustrySectorPage(slug: string): Resource<IndustrySectorPage
 const NO_LISTED: ListedProductListing = { rows: [], total: 0, updatedAt: "" };
 
 /** Every DR or ETF, for the `/stock/dr` · `/stock/etf` card grid. */
-export function useListedProducts(kind: StockCrossSellKind): Resource<ListedProductListing> {
-  return useEndpoint(listedProductsEndpoint, [kind], {
+/**
+ * A DR / ETF page's cards for its filter. A new filter keeps the cards on
+ * screen until its list arrives, rather than dropping back to the skeleton.
+ */
+export function useListedProducts(
+  kind: StockCrossSellKind,
+  issuerIds: readonly string[],
+  countries: readonly string[],
+): Resource<ListedProductListing> {
+  return useEndpoint(listedProductsEndpoint, [kind, issuerIds.join(","), countries.join(",")], {
     fallback: NO_LISTED,
     pollMs: MARKET_POLL_MS,
+    keepPrevious: true,
   });
 }
 

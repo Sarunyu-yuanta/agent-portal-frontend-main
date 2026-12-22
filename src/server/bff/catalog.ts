@@ -446,7 +446,7 @@ export function listSectorConstituents(
   });
 }
 
-const LISTED_PRODUCT_PARAMS = ["issuer", "country", "limit", "cursor"] as const;
+const LISTED_PRODUCT_PARAMS = ["issuerId", "country", "limit", "cursor"] as const;
 
 /** `GET /depositary-receipts` and `GET /etfs` → the same paths under `/v1`. */
 export function listListedProducts(

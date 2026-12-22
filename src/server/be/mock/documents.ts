@@ -15,6 +15,7 @@ import { requireAccessToken } from "./auth";
 import { structuredProductDocuments } from "./catalog";
 import { advisoryDocuments } from "./catalog-advisory";
 import { bondDocuments } from "./catalog-bonds";
+import { fundFileRefs } from "./catalog-funds";
 import { PDF } from "./document-refs";
 import { houseViewDocuments, researchDocuments } from "./insights";
 import { ok, problem, type MockRoutes } from "./router";
@@ -138,6 +139,7 @@ function findDocument(id: string): DocumentRef | undefined {
     [
       ...structuredProductDocuments(),
       ...bondDocuments(),
+      ...fundFileRefs(),
       ...advisoryDocuments(),
       ...houseViewDocuments(),
       ...researchDocuments(),

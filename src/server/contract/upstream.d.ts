@@ -1264,7 +1264,7 @@ export interface paths {
     };
     /**
      * DR list (/stock/dr)
-     * @description Today DR and ETF pages show the same list and the filter does nothing. Tier **Poll 30 s**.
+     * @description Tier **Poll 30 s**.
      */
     get: operations["listDepositaryReceipts"];
     put?: never;
@@ -5534,6 +5534,8 @@ export interface components {
      * @enum {string}
      */
     FundRiskLevel: "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "8+";
+    /** @enum {string} */
+    ReturnPeriod: "1W" | "1M" | "3M" | "6M" | "YTD" | "1Y" | "3Y" | "5Y" | "SI";
     /** @description Close values, oldest first, for the small line on a card (≈ 30 points). Numbers — display only. */
     Sparkline: number[];
     /** @enum {string} */
@@ -5613,11 +5615,30 @@ export interface components {
        */
       navChangePct: components["schemas"]["Percent"];
       /**
-       * @description The figure the top-performer card shows (today mislabelled as the day's change — Q-PC-10). Percent; null if the fund is younger than a year.
+       * @description Return over the past year, percent (signed) — the figure under the "1-year performance" header of the fund cards (Q-PC-10). Null if the fund is younger than a year.
        *
-       *     ผลตอบแทนย้อนหลัง 1 ปี (เปอร์เซ็นต์) ที่การ์ดกองทุนเด่นแสดง (ตอนนี้ label เขียนว่าเปลี่ยนแปลงรายวัน — Q-PC-10) เป็น null ถ้ากองทุนอายุไม่ถึง 1 ปี
+       *     ผลตอบแทนย้อนหลัง 1 ปี (เปอร์เซ็นต์ ติดลบได้) ตัวเลขใต้หัวข้อ "1-year performance" ของการ์ดกองทุน (Q-PC-10) เป็น null ถ้ากองทุนอายุไม่ถึง 1 ปี
        */
       return1yPct: components["schemas"]["Percent"] | null;
+      /**
+       * @description Returns for the period tabs on the top-performer and theme pages (1W, 1M, 3M, 6M, YTD, 1Y — one row each). The selected tab's figure is shown on the card and the list is ordered by it, best first. The 1D tab uses `navChangePct`.
+       *
+       *     ผลตอบแทนสำหรับแท็บช่วงเวลาในหน้ากองทุนเด่นและหน้าธีม (1W, 1M, 3M, 6M, YTD, 1Y ช่วงละหนึ่งแถว) การ์ดแสดงตัวเลขของแท็บที่เลือก และเรียงรายการจากมากไปน้อยตามตัวเลขนั้น แท็บ 1D ใช้ `navChangePct`
+       */
+      periodReturns: {
+        /**
+         * @description Look-back period (1W, 1M, 3M, 6M, YTD, 1Y on a card).
+         *
+         *     ช่วงย้อนหลัง (บนการ์ดใช้ 1W, 1M, 3M, 6M, YTD, 1Y)
+         */
+        period: components["schemas"]["ReturnPeriod"];
+        /**
+         * @description Return over the period, percent (signed). Null if the fund is younger than the period.
+         *
+         *     ผลตอบแทนในช่วงนั้น หน่วยเป็นเปอร์เซ็นต์ (ติดลบได้) เป็น null ถ้ากองทุนอายุไม่ถึง
+         */
+        returnPct: number | null;
+      }[];
       /**
        * @description Recent NAV values for the small line chart on the card.
        *
@@ -5692,8 +5713,6 @@ export interface components {
        */
       page: components["schemas"]["CountedPageInfo"];
     };
-    /** @enum {string} */
-    ReturnPeriod: "1W" | "1M" | "3M" | "6M" | "YTD" | "1Y" | "3Y" | "5Y" | "SI";
     WeightedItem: {
       /**
        * @description Name of the item (holding, asset class or allocation bucket).
@@ -5929,6 +5948,15 @@ export interface components {
          */
         settlementDays: number;
       };
+      /**
+       * @description The fund's files. The detail page links the `PROSPECTUS` one ("View prospectus" row,
+       *     opened in a new tab); no prospectus = the row says there is none. Empty when the fund
+       *     has no files.
+       *
+       *     เอกสารของกองทุน หน้ารายละเอียดลิงก์ไฟล์ `PROSPECTUS` (แถว "ดูหนังสือชี้ชวน" เปิดในแท็บใหม่)
+       *     ถ้าไม่มี prospectus แถวนั้นแสดงว่าไม่มีข้อมูล เป็น array ว่างถ้ากองทุนไม่มีไฟล์
+       */
+      documents: components["schemas"]["DocumentRef"][];
     };
     NavHistory: {
       /**
@@ -6891,9 +6919,16 @@ export interface components {
     };
     ListedProduct: components["schemas"]["Quote"] & {
       /**
-       * @description DR issuer / ETF manager (filter).
+       * @description Id of the DR issuer / ETF manager — the value the `issuerId` filter takes.
        *
-       *     ผู้ออก DR / บลจ. ผู้บริหาร ETF (ใช้ในตัวกรอง)
+       *     รหัสผู้ออก DR / ผู้บริหาร ETF — ค่าที่ตัวกรอง `issuerId` ใช้
+       * @example yuanta
+       */
+      issuerId: string;
+      /**
+       * @description DR issuer / ETF manager, display name.
+       *
+       *     ชื่อผู้ออก DR / บลจ. ผู้บริหาร ETF สำหรับแสดง
        */
       issuer: string;
       /**
@@ -6923,6 +6958,38 @@ export interface components {
        *     เวลาที่ระบบต้นทางอัปเดตราคาล่าสุด (ข้อความ "อัปเดตล่าสุด" ของหน้า)
        */
       asOf: components["schemas"]["AsOf"];
+      /**
+       * @description The filter's choices: every issuer and underlying country in the whole market (DRs or ETFs), whatever filter was sent — so the sheet can offer, and keep, any of them.
+       *
+       *     ตัวเลือกของตัวกรอง: ผู้ออกและประเทศอ้างอิงทุกรายในตลาดนั้น (DR หรือ ETF) ไม่ขึ้นกับตัวกรองที่ส่งมา เพื่อให้หน้าจอแสดงและคงตัวเลือกไว้ได้ทุกตัว
+       */
+      facets: {
+        /**
+         * @description Issuers / managers, by name A–Z.
+         *
+         *     ผู้ออก / ผู้บริหาร เรียงตามชื่อ A–Z
+         */
+        issuers: {
+          /**
+           * @description Value for the `issuerId` filter.
+           *
+           *     ค่าที่ใช้กับตัวกรอง `issuerId`
+           */
+          issuerId: string;
+          /**
+           * @description Display name.
+           *
+           *     ชื่อสำหรับแสดง
+           */
+          name: string;
+        }[];
+        /**
+         * @description Underlying countries, ISO 3166 alpha-2 (the portal names and flags them).
+         *
+         *     ประเทศอ้างอิง รหัส ISO 3166 alpha-2 (หน้าจอแปลงเป็นชื่อและธงเอง)
+         */
+        countries: string[];
+      };
     };
     /** @enum {string} */
     AdvisoryRiskTier: "LOW" | "LOW_MEDIUM" | "MEDIUM" | "HIGH" | "SUPER_HIGH";
@@ -13593,17 +13660,17 @@ export interface operations {
     parameters: {
       query?: {
         /**
-         * @description Only DRs from this issuer (filter).
+         * @description Only DRs from these issuers — `issuerId` values from `facets.issuers`, comma-separated (any of them matches).
          *
-         *     เฉพาะ DR ของผู้ออกรายนี้ (ตัวกรอง)
+         *     เฉพาะ DR ของผู้ออกเหล่านี้ — ค่า `issuerId` จาก `facets.issuers` คั่นด้วยจุลภาค (ตรงกับตัวใดตัวหนึ่งก็ได้)
          */
-        issuer?: string;
+        issuerId?: string[];
         /**
-         * @description Only DRs whose underlying is in this market, ISO 3166 alpha-2 (filter).
+         * @description Only DRs whose underlying market is one of these countries — ISO 3166 alpha-2 codes, comma-separated.
          *
-         *     เฉพาะ DR ที่สินทรัพย์อ้างอิงอยู่ในตลาดนี้ รหัส ISO 3166 alpha-2 (ตัวกรอง)
+         *     เฉพาะ DR ที่ตลาดอ้างอิงอยู่ในประเทศเหล่านี้ — รหัส ISO 3166 alpha-2 คั่นด้วยจุลภาค
          */
-        country?: string;
+        country?: string[];
         /**
          * @description Page size.
          *
@@ -13651,17 +13718,17 @@ export interface operations {
     parameters: {
       query?: {
         /**
-         * @description Only ETFs from this manager (filter).
+         * @description Only ETFs from these managers — `issuerId` values from `facets.issuers`, comma-separated (any of them matches).
          *
-         *     เฉพาะ ETF ของผู้บริหารรายนี้ (ตัวกรอง)
+         *     เฉพาะ ETF ของผู้บริหารเหล่านี้ — ค่า `issuerId` จาก `facets.issuers` คั่นด้วยจุลภาค (ตรงกับตัวใดตัวหนึ่งก็ได้)
          */
-        issuer?: string;
+        issuerId?: string[];
         /**
-         * @description Only ETFs whose underlying market is this country, ISO 3166 alpha-2 (filter).
+         * @description Only ETFs whose underlying market is one of these countries — ISO 3166 alpha-2 codes, comma-separated.
          *
-         *     เฉพาะ ETF ที่ตลาดอ้างอิงอยู่ในประเทศนี้ รหัส ISO 3166 alpha-2 (ตัวกรอง)
+         *     เฉพาะ ETF ที่ตลาดอ้างอิงอยู่ในประเทศเหล่านี้ — รหัส ISO 3166 alpha-2 คั่นด้วยจุลภาค
          */
-        country?: string;
+        country?: string[];
         /**
          * @description Page size.
          *

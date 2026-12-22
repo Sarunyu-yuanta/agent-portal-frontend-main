@@ -43,15 +43,23 @@ function FeeCell({ label, sublabel, value }: { label: string; sublabel: string; 
   );
 }
 
-function FundInfoRow({ label, value, link }: { label: string; value: ReactNode; link?: boolean }) {
+/** @param href Makes the value a link, opened in a new tab (the prospectus). */
+function FundInfoRow({ label, value, href }: { label: string; value: ReactNode; href?: string }) {
   return (
     <div className="flex w-full border-b border-black/10 last:border-b-0">
       <div className="flex min-h-12 flex-1 items-center px-4 py-3.5">
         <span className="text-sm leading-[24px] text-neutral-900">{label}</span>
       </div>
       <div className="flex min-h-12 flex-1 items-center px-4 py-3.5">
-        {link ? (
-          <span className="text-sm leading-[24px] text-brand-600">{value}</span>
+        {href ? (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm leading-[24px] text-brand-600"
+          >
+            {value}
+          </a>
         ) : (
           <span className="text-sm leading-[24px] text-neutral-600">{value}</span>
         )}
@@ -230,18 +238,23 @@ export function OverviewContent({ fund }: { fund: MutualFundDetailData }) {
         <div className="overflow-hidden rounded-lg border border-black/10">
           <FundInfoRow
             label={t.fund.detail.info.prospectus}
-            link
+            href={fund.fundInfo.prospectusUrl}
             value={
-              <span className="inline-flex items-center gap-0.5">
-                <Image
-                  src={MF_ASSETS.filePdfIcon}
-                  alt=""
-                  width={20}
-                  height={20}
-                  className="size-5 shrink-0"
-                />
-                {t.fund.detail.info.viewProspectus}
-              </span>
+              // The backend sent no prospectus for this fund.
+              !fund.fundInfo.prospectusUrl ? (
+                t.common.noData
+              ) : (
+                <span className="inline-flex items-center gap-0.5">
+                  <Image
+                    src={MF_ASSETS.filePdfIcon}
+                    alt=""
+                    width={20}
+                    height={20}
+                    className="size-5 shrink-0"
+                  />
+                  {t.fund.detail.info.viewProspectus}
+                </span>
+              )
             }
           />
           <FundInfoRow label={t.fund.detail.info.name} value={fund.name} />

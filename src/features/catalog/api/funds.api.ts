@@ -14,6 +14,7 @@ import { z } from "zod";
 import { defineEndpoint } from "@/lib/api/endpoint";
 import { ApiError } from "@/lib/api/errors";
 import { apiFetch } from "@/lib/api/http";
+import { documentHref } from "@/lib/api/documents";
 import { formatDate } from "@/i18n/format";
 import th from "@/i18n/dictionaries/th";
 import en from "@/i18n/dictionaries/en";
@@ -61,7 +62,9 @@ export const fundSchema = z.object({
   currency: z.string(),
   navDate: z.string(),
   navChange: z.string(),
+  navChangePct: z.number(),
   return1yPct: z.number().nullable(),
+  periodReturns: z.array(z.object({ period: z.string(), returnPct: z.number().nullable() })),
   sparkline: z.array(z.number()),
   tags: z.array(z.string()),
   category: z.string(),
@@ -113,8 +116,14 @@ const fundDetailSchema = fundSchema.extend({
     redemptionCutoff: z.string(),
     settlementDays: z.number(),
   }),
+  documents: z.array(z.object({ documentId: z.string(), kind: z.string() })),
 });
 type ApiFundDetail = z.infer<typeof fundDetailSchema>;
+
+function prospectusHref(documents: ApiFundDetail["documents"]): string | undefined {
+  const doc = documents.find((d) => d.kind === "PROSPECTUS");
+  return doc && documentHref(doc.documentId, "inline");
+}
 
 const navHistorySchema = z.object({
   fundId: z.string(),
@@ -149,6 +158,16 @@ export function toMutualFund(f: ApiFund): MutualFund {
     changeAbs: change === 0 ? "0.0000" : signed(change, 4),
     // The card's figure is the 1-year return (Q-PC-10); "—" for a fund younger than a year.
     changePct: f.return1yPct === null ? "—" : `${signed(f.return1yPct, 2)}%`,
+    // The period tabs: 1D is the day's change, the rest the backend's returns.
+    periodReturns: {
+      "1D": `${signed(f.navChangePct, 2)}%`,
+      ...Object.fromEntries(
+        f.periodReturns.map((r) => [
+          r.period,
+          r.returnPct === null ? "—" : `${signed(r.returnPct, 2)}%`,
+        ]),
+      ),
+    },
     isPick: f.tags.includes("PICK"),
     isView: f.tags.includes("VIEW"),
     isHighlight: f.tags.includes("HIGHLIGHT"),
@@ -223,8 +242,8 @@ export function toMutualFundDetail(f: ApiFundDetail, lang: Locale): MutualFundDe
       maximum: feePct(row.maxPct),
     })),
     fundInfo: {
-      // The prospectus link comes with product documents (contract item 20).
-      prospectusUrl: "#",
+      // The fund's prospectus, opened in a new tab; none = the row says so.
+      prospectusUrl: prospectusHref(f.documents),
       managementCompany: f.amc.name,
       fundType: f.facts.fundType,
       taxBenefit: f.taxSavingType ? v.taxBenefit(f.taxSavingType) : v.no,

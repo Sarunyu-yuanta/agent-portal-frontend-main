@@ -827,9 +827,15 @@ describe("mock backend — market data (Catalog)", () => {
       const us = (await call({ method: "GET", path, accessToken, query: { country: "us" } }))
         .body as typeof all;
       expect(us.data.every((p) => p.country === "US")).toBe(true);
-      const none = (await call({ method: "GET", path, accessToken, query: { issuer: "KTB" } }))
-        .body as typeof all;
+      const several = (
+        await call({ method: "GET", path, accessToken, query: { country: "TW,VN" } })
+      ).body as typeof all;
+      expect(new Set(several.data.map((p) => p.country))).toEqual(new Set(["TW", "VN"]));
+      const none = (await call({ method: "GET", path, accessToken, query: { issuerId: "ktb" } }))
+        .body as typeof all & { facets: { countries: string[] } };
       expect(none.data).toEqual([]);
+      // The choices cover the whole market, whatever was filtered.
+      expect(none.facets.countries).toEqual(["SG", "TW", "US", "VN"]);
     }
   });
 });

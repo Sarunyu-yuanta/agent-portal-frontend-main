@@ -3,7 +3,7 @@
 import { useEffect, type CSSProperties } from "react";
 import Image from "next/image";
 import { Button } from "@sarunyu/system-one";
-import { ArrowLeftIcon, FunnelSimpleIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { StructuredProductCard } from "@/features/catalog/structured-product/components/StructuredProductCard";
 import { type InvestmentSolution } from "@/features/catalog/robo-advisory/lib/investment-solution-data";
 import { type StructuredProduct } from "@/features/catalog/structured-product/lib/structured-product-data";
@@ -406,37 +406,12 @@ export function InvestmentSolutionDetail({
 
         <div className="relative z-10 w-full rounded-t-[24px] bg-white pt-4 pb-10 md:max-lg:px-8 md:max-lg:pt-4 lg:pt-6">
           <div className="mx-auto flex w-full max-w-[1280px] flex-col items-center gap-2 px-4 md:px-8 md:max-lg:px-0 lg:px-20">
-            <div className="flex w-full items-center gap-3">
+            <div className="flex min-h-8 w-full items-center gap-3">
               <p className="min-w-0 flex-1 text-sm leading-[24px] text-neutral-600 lg:text-base lg:leading-[24px]">
                 {t.products.common.items(products.length)}
               </p>
-              {/* Mobile filter */}
-              <Button
-                variant="outline-black"
-                size="icon-sm"
-                aria-label={t.products.common.filter}
-                className="shrink-0 md:hidden"
-              >
-                <FunnelSimpleIcon size={18} />
-              </Button>
-              {/* Tablet filter — icon only 32px Figma 23025:51744 */}
-              <Button
-                variant="outline-black"
-                size="icon-sm"
-                aria-label={t.products.common.filter}
-                className="hidden size-8 shrink-0 md:max-lg:flex"
-              >
-                <FunnelSimpleIcon size={18} />
-              </Button>
-              {/* Desktop filter */}
-              <Button
-                variant="outline-black"
-                size="sm"
-                leftIcon={<FunnelSimpleIcon size={18} />}
-                className="hidden shrink-0 lg:inline-flex"
-              >
-                {t.products.common.filter}
-              </Button>
+              {/* Filter button hidden until it has a design (HANDOFF item 18). The row keeps
+                  its height (min-h-8, the button's) so the layout does not move. */}
             </div>
             <p className="w-full text-micro leading-[18px] text-neutral-500 lg:text-xs lg:leading-[20px]">
               <span className="lg:hidden">

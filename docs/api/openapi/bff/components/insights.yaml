@@ -22,7 +22,7 @@ StrategyView:
 
         ฉบับที่บทความนี้อยู่ (`strategy.editionId`) ใช้แสดงช่วงเวลาในหัวข้อ "บทวิเคราะห์อื่นในช่วง …"
         เป็น null ถ้าโหลดฉบับไม่ได้ (ตอนนั้น `samePeriod` จะอยู่ใน `unavailable`)
-      required: [id, period, periodStart, periodEnd]
+      required: [id, period, periodStart, periodEnd, pdf]
       properties:
         id:
           type: string
@@ -48,6 +48,14 @@ StrategyView:
             Last day the edition covers.
 
             วันสุดท้ายที่ฉบับนี้ครอบคลุม
+        pdf:
+          $ref: "../../common/schemas.yaml#/DocumentRef"
+          description: |-
+            The edition's full PDF — the article page's "View full PDF" (an article has no PDF of
+            its own; it is one strategy of the edition). Same file as the edition list's `pdf`.
+
+            ไฟล์ PDF ทั้งฉบับ — ปุ่ม "ดู PDF ฉบับเต็ม" ในหน้าบทความ (บทความไม่มี PDF ของตัวเอง เป็นกลยุทธ์หนึ่งในฉบับ)
+            ไฟล์เดียวกับ `pdf` ในรายการฉบับ
     analysts:
       type: array
       description: |-

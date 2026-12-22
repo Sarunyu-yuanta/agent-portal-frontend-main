@@ -7,8 +7,10 @@ import { useId, useMemo } from "react";
 import {
   fundHasHighlightTag,
   fundHasViewTag,
+  fundPeriodReturn,
   getNavHistory,
   navSparkline,
+  type MobilePerformancePeriod,
   type MutualFund,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import {
@@ -221,7 +223,14 @@ function ListCardPercentPill({ changePct }: { changePct: string }) {
 }
 
 /** Figma 39889:667997 — price row (gain vs neutral abs). */
-function ListCardPriceChange({ fund }: { fund: MutualFund }) {
+function ListCardPriceChange({
+  fund,
+  period,
+}: {
+  fund: MutualFund;
+  period?: MobilePerformancePeriod;
+}) {
+  const pct = period ? fundPeriodReturn(fund, period) : fund.changePct;
   // A missing change reads as no change rather than crashing the card.
   const changeAbs = fund.changeAbs ?? "0.0000";
   const absNeutral = changeAbs === "0.0000";
@@ -241,7 +250,7 @@ function ListCardPriceChange({ fund }: { fund: MutualFund }) {
           <span className="h-4 flex-1 text-right text-xs leading-[20px] text-neutral-600">
             {changeAbs}
           </span>
-          <ListCardPercentPill changePct={fund.changePct} />
+          <ListCardPercentPill changePct={pct} />
         </div>
       ) : (
         <div
@@ -253,7 +262,7 @@ function ListCardPriceChange({ fund }: { fund: MutualFund }) {
             <span>{negative ? "-" : "+"}</span>
             <span>{absValue}</span>
           </span>
-          <ListCardPercentPill changePct={fund.changePct} />
+          <ListCardPercentPill changePct={pct} />
         </div>
       )}
     </div>
@@ -350,11 +359,14 @@ export function MutualFundListCard({
   onSelect,
   showView = true,
   showHighlight = true,
+  period,
 }: {
   fund: MutualFund;
   onSelect?: (fundId: string) => void;
   showView?: boolean;
   showHighlight?: boolean;
+  /** The page's period tab — the pill shows the fund's return over it. */
+  period?: MobilePerformancePeriod;
 }) {
   const t = useT();
   const href = mutualFundDetailHref(fund.id);
@@ -368,7 +380,7 @@ export function MutualFundListCard({
           <p className="line-clamp-2 text-xs leading-[20px] text-neutral-600">{fund.name}</p>
         </div>
         <Sparkline fund={fund} />
-        <ListCardPriceChange fund={fund} />
+        <ListCardPriceChange fund={fund} period={period} />
       </div>
       <div className="flex h-5 w-full items-center gap-1">
         <div className="flex h-5 shrink-0 flex-col items-start">
@@ -424,11 +436,14 @@ export function MutualFundListCardMobile({
   onSelect,
   showView = true,
   showHighlight = true,
+  period,
 }: {
   fund: MutualFund;
   onSelect?: (fundId: string) => void;
   showView?: boolean;
   showHighlight?: boolean;
+  /** The page's period tab — the pill shows the fund's return over it. */
+  period?: MobilePerformancePeriod;
 }) {
   const t = useT();
   const href = mutualFundDetailHref(fund.id);
@@ -442,7 +457,7 @@ export function MutualFundListCardMobile({
           <p className="line-clamp-2 text-xs leading-[20px] text-neutral-600">{fund.name}</p>
         </div>
         <Sparkline fund={fund} />
-        <ListCardPriceChange fund={fund} />
+        <ListCardPriceChange fund={fund} period={period} />
       </div>
       <div className="flex w-full items-center gap-1">
         <div className="flex h-5 shrink-0 flex-col items-start">

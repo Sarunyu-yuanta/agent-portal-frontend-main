@@ -227,7 +227,12 @@ const strategyViewSchema = z.object({
     ),
   }),
   edition: z
-    .object({ period: periodSchema, periodStart: z.string(), periodEnd: z.string() })
+    .object({
+      period: periodSchema,
+      periodStart: z.string(),
+      periodEnd: z.string(),
+      pdf: z.object({ documentId: z.string(), fileName: z.string() }),
+    })
     .nullable(),
   analysts: z.array(analystSchema),
   relatedProducts: z.object({
@@ -266,8 +271,13 @@ export const insightArticleEndpoint = defineEndpoint("insight-article", {
     };
     const s = view.strategy;
     const r = view.relatedProducts;
+    // "ดู PDF ฉบับเต็ม": the edition's PDF, as the edition list's group button downloads it.
+    const pdf = view.edition?.pdf && {
+      href: documentHref(view.edition.pdf.documentId),
+      fileName: view.edition.pdf.fileName,
+    };
     return {
-      strategy: toStrategy(s, edition),
+      strategy: toStrategy(s, edition, pdf),
       detail: {
         date: articleDate(s.publishedDate),
         subtitle: s.subtitle,

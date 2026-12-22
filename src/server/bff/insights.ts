@@ -115,6 +115,7 @@ export async function getStrategyView(
           period: edition.period,
           periodStart: edition.periodStart,
           periodEnd: edition.periodEnd,
+          pdf: edition.pdf,
         }
       : null,
     analysts: (values.analysts as Up<"Analyst">[] | undefined) ?? [],

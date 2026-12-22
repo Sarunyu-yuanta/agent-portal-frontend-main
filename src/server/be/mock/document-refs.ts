@@ -1,6 +1,6 @@
 /**
  * The mock backend's `DocumentRef`s — one id scheme for every product file,
- * `doc-<sp|fi|gb|ap>-<product / plan id>-<kind>`, so `documents.ts` can serve any of them.
+ * `doc-<sp|fi|gb|ap|mf>-<product / plan / fund id>-<kind>`, so `documents.ts` can serve any of them.
  */
 
 import type { Up } from "@/server/contract";
@@ -22,8 +22,11 @@ const PACKAGE: [kind: Kind, prefix: string, ext: "pdf" | "xlsx", megabytes: numb
   ["SUBSCRIPTION_FORM", "Subscription_Form", "xlsx", 0.1],
 ];
 
-export const documentId = (scope: "sp" | "fi" | "gb" | "ap", productId: string, kind: Kind) =>
-  `doc-${scope}-${productId}-${kind.toLowerCase()}`;
+export const documentId = (
+  scope: "sp" | "fi" | "gb" | "ap" | "mf",
+  productId: string,
+  kind: Kind,
+) => `doc-${scope}-${productId}-${kind.toLowerCase()}`;
 
 /** `underlying` as the card writes it ("KO - WMT"); the files are named after it ("KO-WMT"). */
 export function packageDocuments(productId: string, underlying: string): DocumentRef[] {
@@ -49,6 +52,19 @@ export function globalBondDocuments(bondId: string, name: string): DocumentRef[]
     mediaType: PDF,
     sizeBytes: 524288,
   }));
+}
+
+/** A fund's prospectus — the detail page's "ดูหนังสือชี้ชวน" row. */
+export function fundDocuments(fundId: string, symbol: string): DocumentRef[] {
+  return [
+    {
+      documentId: documentId("mf", fundId, "PROSPECTUS"),
+      kind: "PROSPECTUS",
+      fileName: `${symbol.replace(/[^A-Za-z0-9.-]+/g, "_")}_Prospectus.pdf`,
+      mediaType: PDF,
+      sizeBytes: 2097152,
+    },
+  ];
 }
 
 /** An advisory plan's sheet files — its factsheet and risk disclosure. */

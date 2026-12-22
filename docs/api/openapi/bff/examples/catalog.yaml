@@ -277,6 +277,13 @@ fundThemeView:
         navChange: "0.0548"
         navChangePct: 0.53
         return1yPct: 6.47
+        periodReturns:
+          - { period: "1W", returnPct: 0.01 }
+          - { period: "1M", returnPct: 2.82 }
+          - { period: "3M", returnPct: 3.75 }
+          - { period: "6M", returnPct: 6.96 }
+          - { period: "YTD", returnPct: 6.34 }
+          - { period: "1Y", returnPct: 6.47 }
         sparkline:
           - 9.69
           - 9.81

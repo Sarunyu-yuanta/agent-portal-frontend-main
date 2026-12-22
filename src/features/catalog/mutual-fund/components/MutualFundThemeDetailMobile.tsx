@@ -25,6 +25,7 @@ import {
   type MutualFund,
   type MutualFundTheme,
   type MutualFundThemeId,
+  sortByPeriodReturn,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import { useT } from "@/i18n/I18nProvider";
 
@@ -152,7 +153,8 @@ export function MutualFundThemeDetailMobile({
   const bothOrNeitherTag = viewActive === highlightActive;
   const showViewTag = bothOrNeitherTag || viewActive;
   const showHighlightTag = bothOrNeitherTag || highlightActive;
-  const tagFunds = filterFundsByTag(funds, viewActive, highlightActive);
+  // Ordered by the period tab's return, best first; the cards show that return.
+  const tagFunds = sortByPeriodReturn(filterFundsByTag(funds, viewActive, highlightActive), period);
   const listCountLabel = t.fund.list.count(tagFunds.length);
 
   return (
@@ -200,6 +202,7 @@ export function MutualFundThemeDetailMobile({
                 <div key={`${fund.id}-${index}`}>
                   {index > 0 ? <div className="mx-3 h-px bg-black/10" /> : null}
                   <MutualFundListCardMobile
+                    period={period}
                     fund={fund}
                     onSelect={onFundSelect}
                     showView={showViewTag && fundHasViewTag(fund)}

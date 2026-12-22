@@ -36,6 +36,12 @@ export type MutualFund = {
   isHighlight?: boolean;
   /** The card's small NAV line, oldest first — from the backend; the catalogue works it out from the NAV history. */
   sparkline?: number[];
+  /**
+   * The period tabs' figures ("+2.82%", "—" when the fund is too young) — from
+   * the backend; the catalogue reads them off the fund's detail
+   * (`fundPeriodReturn`).
+   */
+  periodReturns?: Partial<Record<MobilePerformancePeriod, string>>;
 };
 
 export type MutualFundCategory = {
@@ -108,8 +114,12 @@ export type MutualFundDividend = {
   amountPerUnit: string;
 };
 
+/** The sample file every fixture fund's prospectus row opens (mock mode). */
+const MOCK_PROSPECTUS_URL = "/mock-reports/sample-report.pdf";
+
 export type MutualFundInfo = {
-  prospectusUrl: string;
+  /** The prospectus, opened in a new tab; absent when the fund has none. */
+  prospectusUrl?: string;
   managementCompany: string;
   fundType: string;
   taxBenefit: string;
@@ -315,6 +325,36 @@ export function getMobileGroupFunds(groupId: MobileFundGroupId): MutualFund[] {
 export const MOBILE_PERFORMANCE_PERIODS = ["1D", "1W", "1M", "3M", "6M", "YTD", "1Y"] as const;
 
 export type MobilePerformancePeriod = (typeof MOBILE_PERFORMANCE_PERIODS)[number];
+
+const signedPct = (value: number) => `${value < 0 ? "-" : "+"}${Math.abs(value).toFixed(2)}%`;
+
+/**
+ * A card's figure for a period tab: the backend's (`periodReturns`), or — for
+ * a catalogue fund — the fund's own detail page returns, and the day's change
+ * for 1D, worked out the way the mock backend's `navChangePct` is.
+ */
+export function fundPeriodReturn(fund: MutualFund, period: MobilePerformancePeriod): string {
+  if (fund.periodReturns) return fund.periodReturns[period] ?? "—";
+  if (period === "1D") {
+    const nav = Number(fund.price.replace(/[+%,]/g, ""));
+    const change = Number(fund.changeAbs.replace(/[+%,]/g, ""));
+    const previous = nav - change;
+    return signedPct(previous > 0 ? Number(((change / previous) * 100).toFixed(2)) : 0);
+  }
+  return getMutualFund(fund.id)?.historicalReturns.find((r) => r.period === period)?.value ?? "—";
+}
+
+const returnValue = (text: string) => {
+  const value = parseFloat(text);
+  return Number.isFinite(value) ? value : -Infinity;
+};
+
+/** Best return over the period first; a fund with no figure last. Stable. */
+export function sortByPeriodReturn(funds: MutualFund[], period: MobilePerformancePeriod) {
+  return [...funds].sort(
+    (a, b) => returnValue(fundPeriodReturn(b, period)) - returnValue(fundPeriodReturn(a, period)),
+  );
+}
 
 export function normalizeMutualFundCategoryId(value: string): MutualFundCategoryId {
   if (value === "global-fixed-income") return "fixed-income";
@@ -936,7 +976,7 @@ function defaultDetailFields(fund: MutualFund): MutualFundDetailFields {
       },
     ],
     fundInfo: {
-      prospectusUrl: "#",
+      prospectusUrl: MOCK_PROSPECTUS_URL,
       managementCompany: amcLabel,
       fundType: categoryLabel,
       taxBenefit: taxType ? `มี (${taxType})` : "ไม่มี",

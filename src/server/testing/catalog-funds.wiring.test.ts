@@ -20,7 +20,9 @@
  * (the fixture writes "31 Mar 2026" and "1 ก.ค 63"); a foreign fund's currency
  * policy follows its `PARTIAL` hedge; the one hand-written fund (UGISFX-N)
  * takes its tags, policy rows, AMC and returns from its record, where the
- * fixture contradicts itself; the fee table drops ".00" on every row.
+ * fixture contradicts itself; the fee table drops ".00" on every row; the
+ * prospectus row opens the fund's own `PROSPECTUS` document (the fixture opens
+ * one sample file).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetServerEnvForTests } from "@/server/env";
@@ -50,6 +52,8 @@ import {
   type MobileFundGroupId,
   type MutualFund,
   type MutualFundDetail,
+  fundPeriodReturn,
+  MOBILE_PERFORMANCE_PERIODS,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import {
   EMPTY_FILTER_STATE,
@@ -136,6 +140,10 @@ function expected(f: MutualFund): MutualFund {
     isView: fundHasViewTag(f),
     isHighlight: f.isPick,
     sparkline: navSparkline(getNavHistory(f.id)) ?? [],
+    // Every period tab's figure, as mock mode works it out (`fundPeriodReturn`).
+    periodReturns: Object.fromEntries(
+      MOBILE_PERFORMANCE_PERIODS.map((period) => [period, fundPeriodReturn(f, period)]),
+    ),
   };
 }
 
@@ -321,10 +329,11 @@ describe("Mutual funds: BFF ↔ catalogue fixture", () => {
         dividendHistory,
         topHoldings,
         assetAllocation,
-        fundInfo: { registrationDate: _r, currencyPolicy: _p, ...info },
+        fundInfo: { registrationDate: _r, currencyPolicy: _p, prospectusUrl: _u, ...info },
         isView: _iv,
         isHighlight: _ih,
         sparkline: _s,
+        periodReturns: _pr,
         ...rest
       } = d;
       const plain = ({ label, percent }: { label: string; percent: number }) => ({
@@ -348,6 +357,9 @@ describe("Mutual funds: BFF ↔ catalogue fixture", () => {
         comparable({ ...RECORD.get(f.id)!, ...fixture } as MutualFundDetail),
       );
       expect(http.nav).toBe(fixture.nav);
+      expect(http.fundInfo.prospectusUrl).toBe(
+        `/api/v1/documents/doc-mf-${f.id}-prospectus?disposition=inline`,
+      );
       expect(http.navDate).toBe("ราคาหน่วยลงทุน (NAV) ณ 8 ก.ค. 2569");
       expect(http.dividend).toEqual(http.dividendHistory[0]);
       if (fixture.fundInfo.foreignInvestment === "ไม่มี") {
@@ -361,7 +373,7 @@ describe("Mutual funds: BFF ↔ catalogue fixture", () => {
     const th = (await fe.mutualFundEndpoint.fetch(["mf-ugisfx-n", "th"]))!;
     expect(th).toMatchObject({
       nav: "10.3316",
-      changePct: "+0.53%",
+      changePct: "+6.47%",
       fxRisk: "ความเสี่ยง FX: ป้องกันบางส่วน",
       acceptsCreditCard: true,
       fees: { frontEnd: "0.00%", backEnd: "1.00%", management: "0.75%" },

@@ -426,6 +426,13 @@ fundPage:
         navChange: "0.0548"
         navChangePct: 0.53
         return1yPct: 6.47
+        periodReturns:
+          - { period: "1W", returnPct: 0.01 }
+          - { period: "1M", returnPct: 2.82 }
+          - { period: "3M", returnPct: 3.75 }
+          - { period: "6M", returnPct: 6.96 }
+          - { period: "YTD", returnPct: 6.34 }
+          - { period: "1Y", returnPct: 6.47 }
         sparkline: [9.69, 9.81, 9.95, 10.02, 10.11, 10.3208]
         tags: [PICK]
         category: GLOBAL_FIXED_INCOME
@@ -449,6 +456,13 @@ fundDetail:
     navChange: "0.0548"
     navChangePct: 0.53
     return1yPct: 6.47
+    periodReturns:
+      - { period: "1W", returnPct: 0.01 }
+      - { period: "1M", returnPct: 2.82 }
+      - { period: "3M", returnPct: 3.75 }
+      - { period: "6M", returnPct: 6.96 }
+      - { period: "YTD", returnPct: 6.34 }
+      - { period: "1Y", returnPct: 6.47 }
     sparkline: [9.69, 9.81, 9.95, 10.02, 10.11, 10.3208]
     tags: [PICK]
     category: GLOBAL_FIXED_INCOME
@@ -488,6 +502,12 @@ fundDetail:
       purchaseCutoff: "15:30"
       redemptionCutoff: "15:30"
       settlementDays: 3
+    documents:
+      - documentId: doc-mf-mf-ugisfx-n-prospectus
+        kind: PROSPECTUS
+        fileName: UGISFX-N_Prospectus.pdf
+        mediaType: application/pdf
+        sizeBytes: 2097152
 
 navHistory:
   summary: NAV history (trimmed)
@@ -792,11 +812,15 @@ listedProductPage:
           change: "0.04",
           changePct: 2.13,
           sparkline: [1.86, 1.88, 1.92],
+          issuerId: yuanta,
           issuer: Yuanta,
           country: CN,
         }
     page: { nextCursor: null, total: 1 }
     asOf: "2026-12-14T03:30:00Z"
+    facets:
+      issuers: [{ issuerId: yuanta, name: Yuanta }]
+      countries: [CN, US]
 
 advisoryPlans:
   summary: Robo plans for client 110001

@@ -103,7 +103,9 @@ const CATALOG_EXCEPTIONS = {
     "underlyingSectors",
   ],
   fixedIncome: ["tenor", "maturity", "documents"],
-  mutualFund: ["isHighlight", "isView", "sparkline"],
+  // `periodReturns`: sent by the backend; mock mode works the same figures out
+  // on demand (`fundPeriodReturn`, checked in catalog-funds.wiring.test.ts).
+  mutualFund: ["isHighlight", "isView", "sparkline", "periodReturns"],
   globalBond: ["bonds"],
 } as const satisfies Record<string, readonly string[]>;
 
@@ -159,6 +161,11 @@ describe("Insights round 1 — the article page in http mode", () => {
     const mock = await mockApi();
     const api = await signIn();
     const ids = mock.houseViewStrategiesEndpoint.peek([])!.map((s) => s.id);
+    // "ดู PDF ฉบับเต็ม" downloads the article's edition PDF — the same file the
+    // edition list's group button downloads.
+    const listPdf = new Map(
+      (await api.houseViewStrategiesEndpoint.fetch([])).map((s) => [s.id, s.pdf]),
+    );
     for (const lang of ["th", "en"] as const) {
       for (const id of ids) {
         const want = mock.insightArticleEndpoint.peek([id, lang])!;
@@ -171,6 +178,8 @@ describe("Insights round 1 — the article page in http mode", () => {
         if (want.strategy.period === "monthly") expect(gotDate, label).toBe(wantDate);
         else expect(gotDate, label).toMatch(/^\d{2} \S+ 2026$/);
         expect(got.analysts, label).toEqual(want.analysts);
+        expect(got.strategy.pdf, label).toEqual(listPdf.get(id));
+        expect(got.strategy.pdf, label).toBeDefined();
         expect(got.samePeriod.map(shown), label).toEqual(want.samePeriod.map(shown));
         // The same products, kind by kind; each written the way Catalog's own
         // http mode writes it — so only the Catalog's agreed exceptions differ.
@@ -212,6 +221,13 @@ describe("Insights round 1 — the article page in http mode", () => {
       period: "MONTHLY",
       periodStart: "2026-07-01",
       periodEnd: "2026-07-31",
+      pdf: {
+        documentId: "doc-hv-hv-2026-07",
+        kind: "HOUSE_VIEW",
+        fileName: "House-View-Monthly-กรกฎาคม-2569.pdf",
+        mediaType: "application/pdf",
+        sizeBytes: 1258291,
+      },
     });
     expect(view.unavailable).toEqual([]);
     const list = await (await fetch("/api/v1/insights/house-view-editions")).json();

@@ -25,6 +25,7 @@ import {
   MOBILE_PERFORMANCE_PERIODS,
   type MobileFundGroupId,
   type MobilePerformancePeriod,
+  sortByPeriodReturn,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import { useT } from "@/i18n/I18nProvider";
 
@@ -132,7 +133,11 @@ export function MutualFundTopPerformersPage({
   const bothOrNeitherTag = viewActive === highlightActive;
   const showViewTag = bothOrNeitherTag || viewActive;
   const showHighlightTag = bothOrNeitherTag || highlightActive;
-  const tagFunds = searchFunds(filterFundsByTag(funds, viewActive, highlightActive), query);
+  // Ordered by the period tab's return, best first; the cards show that return.
+  const tagFunds = sortByPeriodReturn(
+    searchFunds(filterFundsByTag(funds, viewActive, highlightActive), query),
+    period,
+  );
   const listCountLabel = t.fund.list.count(tagFunds.length);
 
   return (
@@ -229,6 +234,7 @@ export function MutualFundTopPerformersPage({
                     {tagFunds.map((fund, index) => (
                       <div key={`${fund.id}-${index}`} className="min-w-0">
                         <MutualFundListCard
+                          period={period}
                           fund={fund}
                           onSelect={onFundSelect}
                           showView={showViewTag && fundHasViewTag(fund)}

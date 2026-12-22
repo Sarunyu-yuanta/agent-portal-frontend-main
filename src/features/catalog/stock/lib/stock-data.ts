@@ -308,7 +308,13 @@ export const STOCK_CROSS_SELL_DETAIL_ROWS: CrossSellRow[] = crossSellRows("DR", 
 /** A single selectable chip in the DR/ETF "Filter" sheet (Figma
  *  "Modal/filer_Market", node 23051:51385 family) — an issuer/broker logo or
  *  a country flag, plus the label shown beside it. */
-export type FilterChipOption = { id: string; label: string; icon: string };
+export type FilterChipOption = {
+  /** An issuer's `issuerId`, or a country's ISO 3166 alpha-2 code — what the filter sends. */
+  id: string;
+  label: string;
+  /** Absent for an issuer or country the backend sends that the portal has no logo / flag for. */
+  icon?: string;
+};
 
 /** Broker logos exported from the Figma filter modal (node 23219:23978). */
 export const STOCK_FILTER_ISSUERS: FilterChipOption[] = [
@@ -328,27 +334,60 @@ export const STOCK_FILTER_ISSUERS: FilterChipOption[] = [
  *  on the SET), the ETF filter includes it, exactly as node 23228:41356 vs.
  *  23228:38758 show. */
 const STOCK_FILTER_COUNTRIES_BASE: FilterChipOption[] = [
-  { id: "us", label: "US", icon: "/products/stock/filters/flag-us.svg" },
-  { id: "taiwan", label: "Taiwan", icon: "/products/stock/filters/flag-taiwan.svg" },
-  { id: "china", label: "China", icon: "/products/stock/filters/flag-china.svg" },
-  { id: "japan", label: "Japan", icon: "/products/stock/filters/flag-japan.svg" },
-  { id: "vietnam", label: "Vietnam", icon: "/products/stock/filters/flag-vietnam.svg" },
-  { id: "hong-kong", label: "Hong Kong", icon: "/products/stock/filters/flag-hongkong.svg" },
-  { id: "singapore", label: "Singapore", icon: "/products/stock/filters/flag-singapore.svg" },
-  { id: "india", label: "India", icon: "/products/stock/filters/flag-india.svg" },
-  { id: "europe", label: "Europe", icon: "/products/stock/filters/flag-europe.svg" },
-  { id: "denmark", label: "Denmark", icon: "/products/stock/filters/flag-denmark.svg" },
-  { id: "france", label: "France", icon: "/products/stock/filters/flag-france.svg" },
-  { id: "italy", label: "Italy", icon: "/products/stock/filters/flag-italy.svg" },
-  { id: "netherlands", label: "Netherlands", icon: "/products/stock/filters/flag-netherlands.svg" },
+  { id: "US", label: "US", icon: "/products/stock/filters/flag-us.svg" },
+  { id: "TW", label: "Taiwan", icon: "/products/stock/filters/flag-taiwan.svg" },
+  { id: "CN", label: "China", icon: "/products/stock/filters/flag-china.svg" },
+  { id: "JP", label: "Japan", icon: "/products/stock/filters/flag-japan.svg" },
+  { id: "VN", label: "Vietnam", icon: "/products/stock/filters/flag-vietnam.svg" },
+  { id: "HK", label: "Hong Kong", icon: "/products/stock/filters/flag-hongkong.svg" },
+  { id: "SG", label: "Singapore", icon: "/products/stock/filters/flag-singapore.svg" },
+  { id: "IN", label: "India", icon: "/products/stock/filters/flag-india.svg" },
+  { id: "EU", label: "Europe", icon: "/products/stock/filters/flag-europe.svg" },
+  { id: "DK", label: "Denmark", icon: "/products/stock/filters/flag-denmark.svg" },
+  { id: "FR", label: "France", icon: "/products/stock/filters/flag-france.svg" },
+  { id: "IT", label: "Italy", icon: "/products/stock/filters/flag-italy.svg" },
+  { id: "NL", label: "Netherlands", icon: "/products/stock/filters/flag-netherlands.svg" },
 ];
 const STOCK_FILTER_COUNTRIES_THAILAND: FilterChipOption = {
-  id: "thailand",
+  id: "TH",
   label: "Thailand",
   icon: "/products/stock/filters/flag-thailand.svg",
 };
 
 export type StockCrossSellKind = "dr" | "etf";
+
+/** Every DR / ETF card in the fixture is Yuanta's ("#YUANTA"). */
+export const CROSS_SELL_ISSUER = { issuerId: "yuanta", name: "Yuanta" } as const;
+
+/** Underlying market of each fixture DR, from its name (ISO 3166 alpha-2). */
+export const CROSS_SELL_COUNTRY: Record<string, string> = {
+  TAIWAN19: "TW",
+  GOLD19: "US",
+  FPTV19: "VN",
+  SIA19: "SG",
+  QQQM19: "US",
+  PFIZER19: "US",
+  DISNEY19: "US",
+  NINTENDO19: "JP",
+};
+
+/** A backend issuer as a chip — the portal's logo when it has one. */
+export function issuerFilterOption(issuerId: string, name: string): FilterChipOption {
+  const known = STOCK_FILTER_ISSUERS.find((o) => o.id === issuerId);
+  return { id: issuerId, label: name, ...(known?.icon && { icon: known.icon }) };
+}
+
+/** A backend country code as a chip — the portal's name and flag when it has them. */
+export function countryFilterOption(code: string): FilterChipOption {
+  return (
+    [STOCK_FILTER_COUNTRIES_THAILAND, ...STOCK_FILTER_COUNTRIES_BASE].find(
+      (o) => o.id === code,
+    ) ?? {
+      id: code,
+      label: code,
+    }
+  );
+}
 
 /** Title and description are UI copy — `t.stock.crossSell.kinds[kind]`. */
 export type StockCrossSellDetailConfig = {
@@ -368,8 +407,6 @@ export type StockCrossSellDetailConfig = {
   heroImageBlend?: "screen";
   showIssuerFilter: boolean;
   countries: FilterChipOption[];
-  defaultIssuerIds: string[];
-  defaultCountryIds: string[];
 };
 
 /** Per-product copy/gradient/filter config for the DR and ETF detail pages —
@@ -380,8 +417,6 @@ export const STOCK_CROSS_SELL_DETAIL: Record<StockCrossSellKind, StockCrossSellD
     heroImage: "/products/stock/cross-sell-hero-dr.png",
     showIssuerFilter: true,
     countries: STOCK_FILTER_COUNTRIES_BASE,
-    defaultIssuerIds: ["ktb", "bls"],
-    defaultCountryIds: ["china"],
   },
   etf: {
     gradient: "linear-gradient(180deg, #f6bb43 0%, #ff4d00 320%)",
@@ -389,8 +424,6 @@ export const STOCK_CROSS_SELL_DETAIL: Record<StockCrossSellKind, StockCrossSellD
     heroImageBlend: "screen",
     showIssuerFilter: false,
     countries: [STOCK_FILTER_COUNTRIES_THAILAND, ...STOCK_FILTER_COUNTRIES_BASE],
-    defaultIssuerIds: [],
-    defaultCountryIds: ["china"],
   },
 };
 

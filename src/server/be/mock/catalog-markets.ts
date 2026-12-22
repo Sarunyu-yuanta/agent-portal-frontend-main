@@ -16,6 +16,8 @@
 import type { Up } from "@/server/contract";
 import {
   MARKET_CATALOG,
+  CROSS_SELL_COUNTRY,
+  CROSS_SELL_ISSUER,
   STOCK_CROSS_SELL_DETAIL_ROWS,
   STOCK_DR_ROWS,
   STOCK_ETF_ROWS,
@@ -205,38 +207,42 @@ function constituents<H>(board: Board<H>, ctx: MockContext) {
 
 // ── DRs and ETFs ────────────────────────────────────────────────────────────
 
-/** Underlying market of each DR in the fixture, from its name. */
-const DR_COUNTRY: Record<string, string> = {
-  TAIWAN19: "TW",
-  GOLD19: "US",
-  FPTV19: "VN",
-  SIA19: "SG",
-  QQQM19: "US",
-  PFIZER19: "US",
-  DISNEY19: "US",
-  NINTENDO19: "JP",
-};
-
 /**
  * The DR / ETF pages' cards. The fixture backs both pages with the same rows
  * (the design reuses the DR cards on the ETF page), so both lists hold them.
  */
 const LISTED: ListedProduct[] = uniqueBySymbol(STOCK_CROSS_SELL_DETAIL_ROWS).map((row) => ({
   ...listedQuote(row, "th"),
-  issuer: "Yuanta",
-  country: DR_COUNTRY[row.symbol] ?? "US",
+  issuerId: CROSS_SELL_ISSUER.issuerId,
+  issuer: CROSS_SELL_ISSUER.name,
+  country: CROSS_SELL_COUNTRY[row.symbol] ?? "US",
 }));
+
+/** `a,b` → `["a", "b"]`; absent or empty → no filter. */
+const listQuery = (value: unknown) =>
+  value === undefined || value === null || value === ""
+    ? undefined
+    : String(value)
+        .split(",")
+        .map((v) => v.trim())
+        .filter(Boolean);
 
 function listed(ctx: MockContext) {
   requireAccessToken(ctx);
-  const issuer = ctx.query?.issuer === undefined ? undefined : String(ctx.query.issuer);
-  const country = ctx.query?.country === undefined ? undefined : String(ctx.query.country);
+  const issuers = listQuery(ctx.query?.issuerId);
+  const countries = listQuery(ctx.query?.country)?.map((c) => c.toUpperCase());
   const rows = LISTED.filter(
     (p) =>
-      (!issuer || p.issuer.toLowerCase() === issuer.toLowerCase()) &&
-      (!country || p.country === country.toUpperCase()),
+      (!issuers || issuers.includes(p.issuerId)) && (!countries || countries.includes(p.country)),
   );
-  return ok({ ...cursorPage(rows, ctx.query, ctx.requestId), asOf: AS_OF.th });
+  // The choices cover the whole market, whatever was filtered.
+  const facets = {
+    issuers: [...new Map(LISTED.map((p) => [p.issuerId, p.issuer])).entries()]
+      .map(([issuerId, name]) => ({ issuerId, name }))
+      .sort((x, y) => x.name.localeCompare(y.name)),
+    countries: [...new Set(LISTED.map((p) => p.country))].sort(),
+  };
+  return ok({ ...cursorPage(rows, ctx.query, ctx.requestId), asOf: AS_OF.th, facets });
 }
 
 // ── Routes ──────────────────────────────────────────────────────────────────

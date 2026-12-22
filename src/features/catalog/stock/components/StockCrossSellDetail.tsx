@@ -41,34 +41,44 @@ export function StockCrossSellDetail({
   onBack: () => void;
 }) {
   const { data: config, isLoading } = useStockCrossSellDetail(kind);
-  const listing = useListedProducts(kind);
+  // The filter lives here, above the skeleton, so a new list loading never
+  // resets it; one per kind, starting with nothing picked (every card).
+  const [filters, setFilters] = useState<Partial<Record<StockCrossSellKind, Filter>>>({});
+  const filter = filters[kind] ?? NO_FILTER;
+  const listing = useListedProducts(kind, filter.issuerIds, filter.countryIds);
 
   useCatalogDetailScrollTop([kind]);
 
   if (isLoading || listing.isLoading || !config) return <StockCrossSellDetailSkeleton />;
 
-  // Keyed so the filter state below is seeded from this kind's loaded config,
-  // not from whatever was on hand before it arrived.
   return (
     <StockCrossSellDetailBody
-      key={kind}
       kind={kind}
       config={config}
       listing={listing.data}
+      filter={filter}
+      onFilterChange={(next) => setFilters((all) => ({ ...all, [kind]: next }))}
       onBack={onBack}
     />
   );
 }
 
+type Filter = { issuerIds: string[]; countryIds: string[] };
+const NO_FILTER: Filter = { issuerIds: [], countryIds: [] };
+
 function StockCrossSellDetailBody({
   kind,
   config,
   listing,
+  filter,
+  onFilterChange,
   onBack,
 }: {
   kind: StockCrossSellKind;
   config: StockCrossSellDetailConfig;
   listing: ListedProductListing;
+  filter: Filter;
+  onFilterChange: (next: Filter) => void;
   onBack: () => void;
 }) {
   const t = useT();
@@ -76,8 +86,7 @@ function StockCrossSellDetailBody({
   const { rows } = listing;
 
   const [filterOpen, setFilterOpen] = useState(false);
-  const [issuerIds, setIssuerIds] = useState<string[]>(config.defaultIssuerIds);
-  const [countryIds, setCountryIds] = useState<string[]>(config.defaultCountryIds);
+  const { issuerIds, countryIds } = filter;
 
   const filterCount = issuerIds.length + countryIds.length;
 
@@ -183,14 +192,13 @@ function StockCrossSellDetailBody({
       {filterOpen && (
         <StockCrossSellFilterModal
           showIssuerFilter={config.showIssuerFilter}
-          issuers={STOCK_FILTER_ISSUERS}
-          countries={config.countries}
+          issuers={listing.options?.issuers ?? STOCK_FILTER_ISSUERS}
+          countries={listing.options?.countries ?? config.countries}
           initialIssuerIds={issuerIds}
           initialCountryIds={countryIds}
           onClose={() => setFilterOpen(false)}
           onConfirm={(nextIssuers, nextCountries) => {
-            setIssuerIds(nextIssuers);
-            setCountryIds(nextCountries);
+            onFilterChange({ issuerIds: nextIssuers, countryIds: nextCountries });
             setFilterOpen(false);
           }}
         />

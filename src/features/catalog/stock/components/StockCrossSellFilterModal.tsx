@@ -32,7 +32,9 @@ function FilterChip({
       }`}
     >
       <span className="relative size-6 shrink-0 overflow-hidden rounded-full bg-neutral-100">
-        <Image src={option.icon} alt="" fill sizes="24px" className="object-cover" />
+        {option.icon && (
+          <Image src={option.icon} alt="" fill sizes="24px" className="object-cover" />
+        )}
       </span>
       <span className="truncate">{option.label}</span>
     </button>
@@ -47,9 +49,8 @@ function FilterChip({
  * last-confirmed selection — the X / backdrop can then discard in-progress
  * changes just by unmounting, and Clear All only resets the draft.
  *
- * This is a faithful, fully interactive recreation of the Figma control —
- * the DR/ETF asset cards it filters carry no issuer/country field yet, so
- * selecting chips here doesn't (yet) narrow the list below.
+ * Confirming narrows the list below: http mode sends the picks as
+ * `issuerId` / `country` (any of each matches); mock mode filters the fixture.
  */
 export function StockCrossSellFilterModal({
   showIssuerFilter,

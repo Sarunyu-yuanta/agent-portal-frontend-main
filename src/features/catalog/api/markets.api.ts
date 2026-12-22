@@ -20,6 +20,11 @@ import {
   MARKET_CATALOG,
   MARKET_LATEST_UPDATE,
   STOCK_CROSS_SELL_DETAIL_ROWS,
+  CROSS_SELL_COUNTRY,
+  CROSS_SELL_ISSUER,
+  countryFilterOption,
+  issuerFilterOption,
+  type FilterChipOption,
   type CrossSellRow,
   type MarketCatalog,
   type MarketId,
@@ -107,9 +112,15 @@ const constituentPageSchema = z.object({
 });
 
 const listedPageSchema = z.object({
-  data: z.array(quoteSchema.extend({ issuer: z.string(), country: z.string() })),
+  data: z.array(
+    quoteSchema.extend({ issuerId: z.string(), issuer: z.string(), country: z.string() }),
+  ),
   page: pageSchema,
   asOf: z.string(),
+  facets: z.object({
+    issuers: z.array(z.object({ issuerId: z.string(), name: z.string() })),
+    countries: z.array(z.string()),
+  }),
 });
 
 // ── Numbers → the screens' text ──────────────────────────────────────────────
@@ -356,7 +367,12 @@ export type ListedProductListing = {
   /** The "N Lists" figure. */
   total: number;
   updatedAt: string;
+  /** The filter's choices — the backend's (http mode); mock mode offers the design's lists. */
+  options?: { issuers: FilterChipOption[]; countries: FilterChipOption[] };
 };
+
+/** `"a,b"` → `["a", "b"]` — the filter travels as one string so it can key the cache. */
+const picks = (joined: string) => (joined ? joined.split(",") : []);
 
 const LISTED_PATH: Record<StockCrossSellKind, string> = {
   dr: "/depositary-receipts",
@@ -364,37 +380,68 @@ const LISTED_PATH: Record<StockCrossSellKind, string> = {
 };
 
 /**
- * Every DR or ETF, for the page's card grid. The page's issuer / country
- * filter is not sent (it picks several of each; the contract takes one) — the
- * list is the whole market, as in mock mode.
+ * Every DR or ETF that passes the page's filter, for its card grid.
+ *
+ * @param issuerIds Comma-joined `issuerId`s; empty = every issuer.
+ * @param countries Comma-joined ISO 3166 alpha-2 codes; empty = every country.
  */
 export const listedProductsEndpoint = defineEndpoint("listed-products", {
-  // The design's grid for both kinds: the 10 fixture cards twice, under its "100 Lists".
-  mock: (_kind: StockCrossSellKind): ListedProductListing => {
+  mock: (_kind: StockCrossSellKind, issuerIds: string, countries: string): ListedProductListing => {
     const rows = STOCK_CROSS_SELL_DETAIL_ROWS;
-    return {
-      rows: [...rows, ...rows],
-      total: rows.length === 0 ? 0 : 100,
-      updatedAt: MARKET_LATEST_UPDATE,
-    };
+    const issuers = picks(issuerIds);
+    const codes = picks(countries);
+    // No filter: the design's grid for both kinds — the 10 fixture cards twice, under its "100 Lists".
+    if (issuers.length === 0 && codes.length === 0) {
+      return {
+        rows: [...rows, ...rows],
+        total: rows.length === 0 ? 0 : 100,
+        updatedAt: MARKET_LATEST_UPDATE,
+      };
+    }
+    const shown = rows.filter(
+      (r) =>
+        (issuers.length === 0 || issuers.includes(CROSS_SELL_ISSUER.issuerId)) &&
+        (codes.length === 0 || codes.includes(CROSS_SELL_COUNTRY[r.symbol] ?? "US")),
+    );
+    return { rows: shown, total: shown.length, updatedAt: MARKET_LATEST_UPDATE };
   },
-  http: async (signal, kind: StockCrossSellKind): Promise<ListedProductListing> => {
+  http: async (
+    signal,
+    kind: StockCrossSellKind,
+    issuerIds: string,
+    countries: string,
+  ): Promise<ListedProductListing> => {
     const rows: CrossSellRow[] = [];
     let cursor: string | undefined;
     let total: number | undefined;
     let asOf = "";
+    let facets: z.infer<typeof listedPageSchema>["facets"] | undefined;
     for (;;) {
       const page = await apiFetch(LISTED_PATH[kind], {
-        query: { limit: 200, cursor },
+        query: {
+          limit: 200,
+          cursor,
+          ...(issuerIds && { issuerId: issuerIds }),
+          ...(countries && { country: countries }),
+        },
         schema: listedPageSchema,
         signal,
       });
       rows.push(...page.data.map(crossSellRow));
       total ??= page.page.total;
       asOf ||= page.asOf;
+      facets ??= page.facets;
       if (!page.page.nextCursor) break;
       cursor = page.page.nextCursor;
     }
-    return { rows, total: total ?? rows.length, updatedAt: catalogStamp(asOf) };
+    return {
+      rows,
+      total: total ?? rows.length,
+      updatedAt: catalogStamp(asOf),
+      options: facets && {
+        issuers: facets.issuers.map((i) => issuerFilterOption(i.issuerId, i.name)),
+        countries: facets.countries.map(countryFilterOption),
+      },
+    };
   },
 });

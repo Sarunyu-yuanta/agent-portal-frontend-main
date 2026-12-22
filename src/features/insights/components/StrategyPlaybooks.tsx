@@ -18,6 +18,7 @@ import { useT } from "@/i18n/I18nProvider";
 import type { Dictionary } from "@/i18n/dictionaries/th";
 import type { HouseViewStrategy } from "@/types/research";
 import { useInsightStrategies } from "@/features/insights/hooks/use-insights";
+import { downloadEditionPdf } from "@/features/insights/lib/house-view-pdf";
 
 // ─── Types & constants ────────────────────────────────────────────────────────
 
@@ -47,9 +48,6 @@ export function normalizeAssetFilter(value: string | null | undefined): AssetCla
 
 const GRID_LIMIT = 4;
 
-/** Same placeholder the Research tab serves — the app has no real report files. */
-const FULL_REPORT_PDF_URL = "/mock-reports/sample-report.pdf";
-
 type PeriodGroup = { period: string; periodLabel: string; items: HouseViewStrategy[] };
 type ModalGroup = PeriodGroup | null;
 
@@ -72,11 +70,6 @@ function groupByPeriodLabel(strategies: HouseViewStrategy[]): PeriodGroup[] {
   }));
 }
 
-/** English on purpose — it also names the downloaded file. */
-function periodBadgeLabel(period: string) {
-  return period === "monthly" ? "Monthly" : "Weekly";
-}
-
 function periodName(t: Dictionary, period: string) {
   return period === "monthly"
     ? t.research.houseView.period.monthly
@@ -87,19 +80,8 @@ function modalTitle(t: Dictionary, group: PeriodGroup) {
   return t.research.houseView.modalTitle(periodName(t, group.period), group.periodLabel);
 }
 
-/** `House-View-Weekly-22–26-มิถุนายน-2569.pdf` — one file per period group. */
-function reportFileName(group: PeriodGroup) {
-  const label = group.periodLabel.trim().replace(/\s+/g, "-");
-  return `House-View-${periodBadgeLabel(group.period)}-${label}.pdf`;
-}
-
 function downloadFullReport(group: PeriodGroup) {
-  // http mode: the edition's own PDF, through the BFF. Mock mode: a sample file.
-  const pdf = group.items[0]?.pdf;
-  const a = document.createElement("a");
-  a.href = pdf?.href ?? FULL_REPORT_PDF_URL;
-  a.download = pdf?.fileName ?? reportFileName(group);
-  a.click();
+  downloadEditionPdf({ ...group, pdf: group.items[0]?.pdf });
 }
 
 /** Shared by the period header and both "ดูทั้งหมด" surfaces. */

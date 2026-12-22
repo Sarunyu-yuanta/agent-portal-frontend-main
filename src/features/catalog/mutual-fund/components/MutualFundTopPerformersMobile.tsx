@@ -18,6 +18,7 @@ import {
   MOBILE_FUND_GROUPS,
   type MobileFundGroupId,
   type MobilePerformancePeriod,
+  sortByPeriodReturn,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import { useFundGroupGrid } from "@/features/catalog/hooks/use-catalog";
 import { useHasLoaded } from "@/lib/api/resource";
@@ -102,7 +103,11 @@ export function MutualFundTopPerformersMobile({
   const bothOrNeitherTag = viewActive === highlightActive;
   const showViewTag = bothOrNeitherTag || viewActive;
   const showHighlightTag = bothOrNeitherTag || highlightActive;
-  const tagFunds = searchFunds(filterFundsByTag(funds, viewActive, highlightActive), query);
+  // Ordered by the period tab's return, best first; the cards show that return.
+  const tagFunds = sortByPeriodReturn(
+    searchFunds(filterFundsByTag(funds, viewActive, highlightActive), query),
+    period,
+  );
   const listCountLabel = t.fund.list.count(tagFunds.length);
 
   return (
@@ -165,6 +170,7 @@ export function MutualFundTopPerformersMobile({
                 <div key={`${fund.id}-${index}`}>
                   {index > 0 ? <div className="mx-3 h-px bg-black/10" /> : null}
                   <MutualFundListCardMobile
+                    period={period}
                     fund={fund}
                     onSelect={onFundSelect}
                     showView={showViewTag && fundHasViewTag(fund)}

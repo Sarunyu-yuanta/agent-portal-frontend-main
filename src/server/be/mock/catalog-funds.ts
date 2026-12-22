@@ -39,6 +39,7 @@ import {
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import { monthNames } from "@/i18n/format";
 import { requireAccessToken } from "./auth";
+import { fundDocuments } from "./document-refs";
 import { cursorPage, ok, problem, type MockContext, type MockRoutes } from "./router";
 
 type Fund = Up<"FundSummary">;
@@ -61,6 +62,9 @@ function category(fundId: string): FundCategory {
 const num = (text: string) => Number(text.replace(/[+%]/g, ""));
 
 const decimal = (value: number, places: number) => value.toFixed(places);
+
+/** The period tabs a card's figures are sent for. */
+const CARD_PERIODS = ["1W", "1M", "3M", "6M", "YTD", "1Y"] as const;
 
 function fundSummary(f: MutualFund): Fund {
   const nav = num(f.price);
@@ -86,6 +90,11 @@ function fundSummary(f: MutualFund): Fund {
     navChangePct: previous > 0 ? Number(((change / previous) * 100).toFixed(2)) : 0,
     // The card's figure (Q-PC-10).
     return1yPct: num(f.changePct),
+    // The period tabs: the fund's detail page returns (the 1D tab is `navChangePct`).
+    periodReturns: CARD_PERIODS.map((period) => {
+      const value = getMutualFund(f.id)?.historicalReturns.find((r) => r.period === period)?.value;
+      return { period, returnPct: value === undefined ? null : num(value) };
+    }),
     sparkline: navSparkline(getNavHistory(f.id)) ?? [],
     tags,
     category: category(f.id),
@@ -254,7 +263,13 @@ function fundDetail(summary: Fund): FundDetail | null {
       redemptionCutoff: cutoff(d.tradingInfo.redemptionCutoff),
       settlementDays: Number(/T\+(\d+)/.exec(d.tradingInfo.settlementDays)?.[1] ?? 3),
     },
+    documents: fundDocuments(summary.fundId, summary.symbol),
   };
+}
+
+/** Every fund's files — what `documents.ts` serves. */
+export function fundFileRefs(): Up<"DocumentRef">[] {
+  return allFunds().flatMap((f) => fundDocuments(f.fundId, f.symbol));
 }
 
 // ── Query helpers ────────────────────────────────────────────────────────────

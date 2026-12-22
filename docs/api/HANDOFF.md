@@ -88,18 +88,8 @@ Auth/Session, Clients, Orders (รวม webhook + SSE), Product Catalog, Insigh
    | Orders          | 21         |
    | Product Catalog | 18         |
 
-6. **แจ้ง Backend เรื่อง breaking change ของรอบ 0.2.0:**
-   - Catalog list เปลี่ยนจาก `cursor` เป็น `offset` และ `page.total` บังคับ (`CountedPageInfo`)
-   - หุ้นกู้ไทย: `issuerId` เป็น array และ `couponMin`/`couponMax` เปลี่ยนเป็น `couponBand`
-   - field บังคับใหม่:
-     - `Booking.accountNo`
-     - `GlobalBond.updatedAt`
-     - `GlobalBondIssuer.fullName`
-     - `FundTheme.heroTitle`
-     - `CorporateAction.record`
-   - BFF `/clients` ส่งทั้ง book (ไม่มี `limit`/`cursor`/`sort`)
-   - Call log ฝั่ง BFF เปลี่ยน `id` เป็น `callId`
-   - BFF overview ย้าย `contact` ไปอยู่ใน `client`
+6. ~~แจ้ง Backend เรื่อง breaking change ของรอบ 0.2.0~~ — ไม่ต้องทำ (2026-12-21): Backend ยังไม่ได้อ่านร่างแรก จึงไม่มีใครเขียนตาม 0.1.0
+   ให้ Backend เริ่มจาก contract ฉบับปัจจุบัน คอลัมน์ "Breaking?" ใน Changelog ก่อนส่งให้ Backend ครั้งแรกจึงเป็นประวัติภายในเท่านั้น
 7. **ประชุม review → sign-off** (ตาราง Sign-off ท้ายทุกไฟล์) เมื่อได้คำตอบให้แก้ OpenAPI ตามคำตอบ แล้วขึ้น changelog
 
 ### 3.3 Domain ที่ผู้ใช้สั่งว่า "ยังไม่ต้องทำ"
@@ -503,12 +493,12 @@ Changelog patch ทุก contract
   แท็บ Mutual Fund; หน้า Insights กองทุนหน้า 1–2; บทความ s26 / s1): ข้อความเหมือนโหมด mock ทุกตัวอักษร ต่างเฉพาะ: ลิงก์ PDF ชี้ไฟล์ของแต่ละรายงาน
   (เปิดได้จริง 200 `application/pdf` inline, id ที่ไม่มีได้ 404), รายการ top performers ในแท็บ Mutual Fund เรียงตามผลตอบแทน (ข้อยกเว้น Catalog 2026-12-18),
   tenor ของการ์ด structured/หุ้นกู้ในบทความ (ข้อยกเว้น Catalog เดิม); ไม่มี error ใน console
-- ยังเหลือ (ใช้ fixture): breadcrumb ของบทความ, `houseViewSpotlight` (เหมือนรอบ 1); ปุ่ม "ดู PDF ฉบับเต็ม" ในหน้าบทความยังไม่ทำงาน (เป็นมาก่อน)
+- ยังเหลือ (ใช้ fixture): breadcrumb ของบทความ, `houseViewSpotlight` (เหมือนรอบ 1); ปุ่ม "ดู PDF ฉบับเต็ม" ในหน้าบทความยังไม่ทำงาน (เป็นมาก่อน — ทำแล้ว 2026-12-21)
 - รอบถัดไป: ทุกโดเมนในข้อ 14 มีรอบ http แล้ว ที่เหลือคือข้อ 18 (ปุ่ม/ตัวกรองที่ยังไม่ทำงาน), 19 (บั๊ก UI กองทุน), 21 หรือเริ่ม 3.2 กับ Backend
 
 **ข้อ 19 บั๊ก UI กองทุน (2026-12-21):** แก้ sublabel ค่าธรรมเนียม (`backEndFee`, `managementFeeType` ในพจนานุกรม th/en, `OverviewContent.tsx`)
 ตรวจบน dev server: "ซื้อ (Front-end Fee) · ขาย (Back-end Fee) · จัดการ (Management Fee)"; tax planner แก้แล้วในโหมด http (Catalog);
-การ์ดกองทุนรอ Q-PC-10 ข้อ 18 ทุกรายการยังรอ design/endpoint (จงใจไม่ใส่ใน contract) ข้อ 21 ลบหน้าแล้ว (ผู้ใช้เลือก)
+การ์ดกองทุน = ผลตอบแทน 1 ปี (Q-PC-10 ตอบแล้ว 2026-12-22) ข้อ 18 ทุกรายการยังรอ design/endpoint (จงใจไม่ใส่ใน contract) ข้อ 21 ลบหน้าแล้ว (ผู้ใช้เลือก)
 
 **กลุ่ม 1 รอบ 1 — เก็บตกโหมด http ✅ (2026-12-21):**
 
@@ -541,6 +531,14 @@ Changelog patch ทุก contract
 - เทียบใน browser สองโหมด: picker ทุก desk (จำนวนและรายการ) และใบรายการจาก Order Management (trade, booking Global Structured, คำสั่งซื้อ Global Bond) เหมือนกัน
 - กลุ่ม 1 ครบแล้ว
 
+**ปุ่ม "ดู PDF ฉบับเต็ม" ในหน้าบทความ ✅ (2026-12-21):**
+
+- ปุ่มเดิมเป็น `onClick={() => {}}` ตอนนี้ดาวน์โหลด PDF ของฉบับที่บทความอยู่ (บทความไม่มี PDF ของตัวเอง ฉบับละหนึ่ง PDF ตาม R-IN-01)
+- Contract Insights BFF 0.3.0: `StrategyView.edition.pdf` (`DocumentRef`, required) BFF ส่งต่อ `pdf` ของ upstream edition
+- FE: `src/features/insights/lib/house-view-pdf.ts` (`downloadEditionPdf`) ใช้ร่วมกับปุ่ม "Download PDF" ที่หัวกลุ่ม โหมด http ไป `/api/v1/documents/{documentId}`
+  โหมด mock ไฟล์ตัวอย่าง ชื่อไฟล์เดียวกับหัวกลุ่ม (หน้าจอไม่เปลี่ยน)
+- Test: `insights.wiring.test.ts` ทุกบทความ PDF ตรงกับของฉบับในรายการ + shape ของ `edition`
+
 11. ✅ (เฟส A 2026-12-15) **BFF จริง** เป็น Next.js Route Handlers (Next.js 16.2.6: อ่าน `node_modules/next/dist/docs/` ก่อนเขียน)
     เริ่มจาก `/api/v1/session` และ `/api/v1/clients`
 12. ✅ (เฟส A) **Webhook receiver** `POST /api/v1/webhooks/backend`:
@@ -568,14 +566,15 @@ Changelog patch ทุก contract
 16. ✅ (รอบ 5) **Global bond:** `GB_MIN_TICKET`/`globalBondQuotaUsd` เป็นค่าที่ FE คิดเอง ให้ใช้ `OrderBookCard` แทน
 17. ✅ (Catalog รอบ 2) **Top Idea:** route ตรวจกับชุด 5 sector คงที่ และรูปการ์ดผูกกับ sector ถ้า Backend ส่ง `ideaId` ใหม่มาจะขึ้น not found
     และ `TopIdea` ยังไม่มีรูป
-18. **ปุ่มหรือตัวกรองที่ยังไม่ทำงาน** (จงใจไม่ใส่ใน contract):
-    - ตัวกรอง DR/ETF: ตอนทำจริงต้องให้ issuer/country เลือกได้หลายค่า และต้องมี endpoint ให้ตัวเลือก
-    - แท็บช่วงเวลาของกองทุน
-    - แถว prospectus
+18. ✅ (2026-12-21) **ปุ่มหรือตัวกรองที่ยังไม่ทำงาน** (ผู้ใช้เลือกทางของแต่ละข้อ, Decision log ของ Catalog 0.7.0):
+    - ตัวกรอง DR/ETF: `issuerId` / `country` หลายค่า (ISO) + `facets` ตัวเลือกจาก API ในโหมด http ค่าเริ่มต้นไม่เลือกอะไร
+    - แท็บช่วงเวลาของกองทุน: การ์ดแสดงผลตอบแทนตามช่วงและเรียงใหม่ (`FundSummary.periodReturns`)
+    - แถว prospectus: เปิด `PROSPECTUS` จาก `FundDetail.documents`
     - ✅ (Catalog รอบ 5b) ปุ่ม Factsheet/Term Sheet ของ Global bond: ดาวน์โหลดจาก `documents` ในโหมด http
-    - ปุ่มตัวกรองของ Top Idea / Investment Solution
+    - ปุ่มตัวกรองของ Top Idea / Investment Solution: ซ่อนไว้จนกว่าจะมี design
 19. **บั๊ก UI กองทุน:**
-    - การ์ดบอกว่าเป็นค่ารายวัน แต่ตัวเลขคือผลตอบแทน 1 ปี (R-PC-05) — รอ Q-PC-10 (BA/PO เลือกช่วงและ design ของ label) ยังไม่แก้
+    - ✅ (2026-12-22) `%` บนการ์ดคือผลตอบแทน 1 ปีตามหัวข้อ "1-year performance" (Q-PC-10 ผู้ใช้ตอบ, R-PC-05) ไม่แก้ UI
+      แก้ fixture `mutual-funds.json`: `changePct` ของ 8 กองเป็นตัวเลขแบบ 1 ปี, `changeAbs` ของ 3 กองเป็นค่ารายวัน, UGISFX-N 1Y ในหน้ารายละเอียด = +6.47%
     - ✅ (2026-12-21) sublabel ค่าธรรมเนียมเป็น "(Front-end Fee)" ทั้งสามตัว: ขาย = "(Back-end Fee)", จัดการ = "(Management Fee)" ทั้งสองโหมด
       (แก้บั๊กโดยตั้งใจ หน้ารายละเอียดกองทุนจึงต่างจากเดิมแค่สองบรรทัดนี้)
     - ✅ (Catalog รอบ http กองทุน) tax planner hard-code 30% และใช้กองทุนชุดเดียวกันทุกประเภท: โหมด http ใช้ `/catalog/tax-saving-rules`

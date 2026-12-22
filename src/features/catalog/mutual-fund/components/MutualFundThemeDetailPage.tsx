@@ -41,6 +41,7 @@ import {
   type MutualFund,
   type MutualFundTheme,
   type MutualFundThemeId,
+  sortByPeriodReturn,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import { useT } from "@/i18n/I18nProvider";
 
@@ -136,7 +137,8 @@ export function MutualFundThemeDetailPage({
   const bothOrNeitherTag = viewActive === highlightActive;
   const showViewTag = bothOrNeitherTag || viewActive;
   const showHighlightTag = bothOrNeitherTag || highlightActive;
-  const tagFunds = filterFundsByTag(funds, viewActive, highlightActive);
+  // Ordered by the period tab's return, best first; the cards show that return.
+  const tagFunds = sortByPeriodReturn(filterFundsByTag(funds, viewActive, highlightActive), period);
   const listCountLabel = t.fund.list.count(tagFunds.length);
   // Two levels. First load (the fund universe the page hangs off): the whole
   // page is skeleton, theme tabs included. After that, switching theme only
@@ -230,6 +232,7 @@ export function MutualFundThemeDetailPage({
                 {tagFunds.map((fund, index) => (
                   <div key={`${fund.id}-${index}`} className="min-w-0">
                     <MutualFundListCard
+                      period={period}
                       fund={fund}
                       onSelect={onFundSelect}
                       showView={showViewTag && fundHasViewTag(fund)}

@@ -1416,25 +1416,34 @@ depositaryReceipts:
       - Market data
     operationId: listDepositaryReceipts
     summary: DR list (/stock/dr)
-    description: Today DR and ETF pages show the same list and the filter does nothing. Tier **Poll 30 s**.
+    description: Tier **Poll 30 s**.
     parameters:
       - $ref: ../../common/parameters.yaml#/XRequestId
-      - name: issuer
+      - name: issuerId
         in: query
+        style: form
+        explode: false
         schema:
-          type: string
+          type: array
+          items:
+            type: string
         description: |-
-          Only DRs from this issuer (filter).
+          Only DRs from these issuers — `issuerId` values from `facets.issuers`, comma-separated (any of them matches).
 
-          เฉพาะ DR ของผู้ออกรายนี้ (ตัวกรอง)
+          เฉพาะ DR ของผู้ออกเหล่านี้ — ค่า `issuerId` จาก `facets.issuers` คั่นด้วยจุลภาค (ตรงกับตัวใดตัวหนึ่งก็ได้)
       - name: country
         in: query
+        style: form
+        explode: false
         schema:
-          type: string
+          type: array
+          items:
+            type: string
+            pattern: "^[A-Z]{2}$"
         description: |-
-          Only DRs whose underlying is in this market, ISO 3166 alpha-2 (filter).
+          Only DRs whose underlying market is one of these countries — ISO 3166 alpha-2 codes, comma-separated.
 
-          เฉพาะ DR ที่สินทรัพย์อ้างอิงอยู่ในตลาดนี้ รหัส ISO 3166 alpha-2 (ตัวกรอง)
+          เฉพาะ DR ที่ตลาดอ้างอิงอยู่ในประเทศเหล่านี้ — รหัส ISO 3166 alpha-2 คั่นด้วยจุลภาค
       - $ref: ../../common/parameters.yaml#/Limit
       - $ref: ../../common/parameters.yaml#/Cursor
     responses:
@@ -1462,22 +1471,31 @@ etfs:
     description: Tier **Poll 30 s**.
     parameters:
       - $ref: ../../common/parameters.yaml#/XRequestId
-      - name: issuer
+      - name: issuerId
         in: query
+        style: form
+        explode: false
         schema:
-          type: string
+          type: array
+          items:
+            type: string
         description: |-
-          Only ETFs from this manager (filter).
+          Only ETFs from these managers — `issuerId` values from `facets.issuers`, comma-separated (any of them matches).
 
-          เฉพาะ ETF ของผู้บริหารรายนี้ (ตัวกรอง)
+          เฉพาะ ETF ของผู้บริหารเหล่านี้ — ค่า `issuerId` จาก `facets.issuers` คั่นด้วยจุลภาค (ตรงกับตัวใดตัวหนึ่งก็ได้)
       - name: country
         in: query
+        style: form
+        explode: false
         schema:
-          type: string
+          type: array
+          items:
+            type: string
+            pattern: "^[A-Z]{2}$"
         description: |-
-          Only ETFs whose underlying market is this country, ISO 3166 alpha-2 (filter).
+          Only ETFs whose underlying market is one of these countries — ISO 3166 alpha-2 codes, comma-separated.
 
-          เฉพาะ ETF ที่ตลาดอ้างอิงอยู่ในประเทศนี้ รหัส ISO 3166 alpha-2 (ตัวกรอง)
+          เฉพาะ ETF ที่ตลาดอ้างอิงอยู่ในประเทศเหล่านี้ — รหัส ISO 3166 alpha-2 คั่นด้วยจุลภาค
       - $ref: ../../common/parameters.yaml#/Limit
       - $ref: ../../common/parameters.yaml#/Cursor
     responses:

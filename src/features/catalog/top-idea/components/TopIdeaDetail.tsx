@@ -9,7 +9,6 @@ import {
   FactoryIcon,
   BasketIcon,
   ShirtFoldedIcon,
-  FunnelSimpleIcon,
   LightbulbIcon,
 } from "@phosphor-icons/react";
 import { StructuredProductCard } from "@/features/catalog/structured-product/components/StructuredProductCard";
@@ -355,26 +354,12 @@ export function TopIdeaDetail({
 
       <div className="relative z-10 w-full rounded-t-[24px] bg-white pt-4 pb-10 lg:pt-6">
         <div className="mx-auto flex w-full max-w-[1280px] flex-col items-center gap-2 px-4 md:px-8 lg:px-20">
-          <div className="flex w-full items-center gap-3">
+          <div className="flex min-h-8 w-full items-center gap-3">
             <p className="min-w-0 flex-1 text-sm leading-[24px] text-neutral-600 lg:text-base lg:leading-[24px]">
               {t.products.common.items(products.length)}
             </p>
-            <Button
-              variant="outline-black"
-              size="icon-sm"
-              aria-label={t.products.common.filter}
-              className="shrink-0 md:hidden"
-            >
-              <FunnelSimpleIcon size={18} />
-            </Button>
-            <Button
-              variant="outline-black"
-              size="sm"
-              leftIcon={<FunnelSimpleIcon size={18} />}
-              className="hidden shrink-0 md:inline-flex"
-            >
-              {t.products.common.filter}
-            </Button>
+            {/* Filter button hidden until it has a design (HANDOFF item 18). The row keeps
+                its height (min-h-8, the button's) so the layout does not move. */}
           </div>
           <p className="w-full text-micro leading-[18px] text-neutral-500 lg:text-xs lg:leading-[20px]">
             <span className="lg:hidden">{t.products.common.updatedAt(idea.updatedAt.short)}</span>

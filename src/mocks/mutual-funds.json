@@ -22,7 +22,7 @@
         "price": "10.3316",
         "currency": "THB",
         "changeAbs": "+0.0548",
-        "changePct": "+0.53%",
+        "changePct": "+6.47%",
         "isPick": true
       },
       {
@@ -44,7 +44,7 @@
         "price": "35.9007",
         "currency": "THB",
         "changeAbs": "+0.0052",
-        "changePct": "+0.71%",
+        "changePct": "+24.36%",
         "isPick": false
       },
       {
@@ -55,7 +55,7 @@
         "price": "11.2540",
         "currency": "THB",
         "changeAbs": "0.0000",
-        "changePct": "+0.71%",
+        "changePct": "+11.82%",
         "isPick": false
       },
       {
@@ -66,7 +66,7 @@
         "price": "14.5998",
         "currency": "THB",
         "changeAbs": "+0.1250",
-        "changePct": "+0.71%",
+        "changePct": "+18.45%",
         "isPick": false
       },
       {
@@ -77,7 +77,7 @@
         "price": "18.3851",
         "currency": "THB",
         "changeAbs": "+0.0850",
-        "changePct": "+0.71%",
+        "changePct": "+21.07%",
         "isPick": false
       },
       {
@@ -88,7 +88,7 @@
         "price": "11.2540",
         "currency": "THB",
         "changeAbs": "0.0000",
-        "changePct": "+0.71%",
+        "changePct": "+4.63%",
         "isPick": false
       },
       {
@@ -98,7 +98,7 @@
         "risk": 8,
         "price": "7.0963",
         "currency": "THB",
-        "changeAbs": "+3.5563",
+        "changeAbs": "+0.0420",
         "changePct": "+100.71%",
         "isPick": false
       },
@@ -109,7 +109,7 @@
         "risk": 7,
         "price": "11.2540",
         "currency": "THB",
-        "changeAbs": "+9.7956",
+        "changeAbs": "+0.1150",
         "changePct": "+73.71%",
         "isPick": false
       },
@@ -120,7 +120,7 @@
         "risk": 6,
         "price": "15.9930",
         "currency": "THB",
-        "changeAbs": "+6.4401",
+        "changeAbs": "+0.0960",
         "changePct": "+67.71%",
         "isPick": false
       }
@@ -169,7 +169,7 @@
         "price": "11.2540",
         "currency": "THB",
         "changeAbs": "+0.0548",
-        "changePct": "+0.71%",
+        "changePct": "+14.28%",
         "isPick": true
       },
       {
@@ -180,7 +180,7 @@
         "price": "11.2540",
         "currency": "THB",
         "changeAbs": "+0.0548",
-        "changePct": "+0.71%",
+        "changePct": "+5.94%",
         "isPick": true
       },
       {
@@ -268,7 +268,7 @@
           "price": "11.2540",
           "currency": "THB",
           "changeAbs": "+0.0548",
-          "changePct": "+0.71%",
+          "changePct": "+5.94%",
           "isPick": true,
           "isView": true
         },
@@ -280,7 +280,7 @@
           "price": "11.2540",
           "currency": "THB",
           "changeAbs": "0.0000",
-          "changePct": "+0.71%",
+          "changePct": "+14.28%",
           "isPick": false,
           "isView": true
         },
@@ -292,7 +292,7 @@
           "price": "11.2540",
           "currency": "THB",
           "changeAbs": "+0.0052",
-          "changePct": "+0.71%",
+          "changePct": "+11.82%",
           "isPick": true,
           "isView": false
         }
@@ -495,7 +495,7 @@
         { "period": "3M", "value": "+3.75%" },
         { "period": "6M", "value": "+6.96%" },
         { "period": "YTD", "value": "+6.34%" },
-        { "period": "1Y", "value": "+0.01%" }
+        { "period": "1Y", "value": "+6.47%" }
       ],
       "performanceReturns": [
         { "period": "1W", "return": "+0.32%", "volatility": "-", "maxDrawdown": "-" },
@@ -503,7 +503,7 @@
         { "period": "3M", "return": "+4.39%", "volatility": "-", "maxDrawdown": "-" },
         { "period": "6M", "return": "+6.50%", "volatility": "-", "maxDrawdown": "-" },
         { "period": "YTD", "return": "+6.68%", "volatility": "-", "maxDrawdown": "-" },
-        { "period": "1Y", "return": "+8.89%", "volatility": "+7.73%", "maxDrawdown": "-4.79%" },
+        { "period": "1Y", "return": "+6.47%", "volatility": "+7.73%", "maxDrawdown": "-4.79%" },
         { "period": "3Y", "return": "-", "volatility": "-", "maxDrawdown": "-" },
         { "period": "5Y", "return": "-", "volatility": "-", "maxDrawdown": "-" },
         { "period": "SI", "return": "+1.65%", "volatility": "-", "maxDrawdown": "-" }
@@ -555,7 +555,7 @@
         { "label": "ค่าใช้จ่ายรวมทั้งหมด", "actual": "0.85%", "maximum": "5.35%" }
       ],
       "fundInfo": {
-        "prospectusUrl": "#",
+        "prospectusUrl": "/mock-reports/sample-report.pdf",
         "managementCompany": "UOBAM",
         "fundType": "ตลาดเงินทั่วไป",
         "taxBenefit": "-",

@@ -14,6 +14,7 @@ import { useInsightArticle } from "@/features/insights/hooks/use-insights";
 import { useFundInsightStrategyIds } from "@/features/catalog/hooks/use-catalog";
 import { ROUTES } from "@/lib/routes";
 import { useRememberPageTitle } from "@/features/shell/lib/page-titles";
+import { downloadEditionPdf } from "@/features/insights/lib/house-view-pdf";
 
 export function InsightDetail({ id }: { id: string }) {
   // The article, its analysts, products and edition in one read — the
@@ -79,7 +80,7 @@ export function InsightDetail({ id }: { id: string }) {
         size="lg"
         leftIcon={<FilePdfIcon size={18} />}
         className="shrink-0"
-        onClick={() => {}}
+        onClick={() => downloadEditionPdf(strategy)}
       >
         {d.viewFullPdf}
       </Button>

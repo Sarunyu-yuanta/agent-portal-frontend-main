@@ -29,6 +29,7 @@ import {
   MARKET_CATALOG,
   MARKET_LATEST_UPDATE,
   STOCK_CROSS_SELL_DETAIL_ROWS,
+  countryFilterOption,
   type CrossSellRow,
   type MarketCatalog,
   type MarketIndex,
@@ -98,6 +99,14 @@ async function signIn() {
   await auth.signIn({ identifier: "100234", password: "correct-horse" });
   requested = [];
   return import("@/features/catalog/api/markets.api");
+}
+
+async function mockApi() {
+  vi.stubEnv("NEXT_PUBLIC_API_MODE", "mock");
+  vi.resetModules();
+  const api = await import("@/features/catalog/api/markets.api");
+  vi.stubEnv("NEXT_PUBLIC_API_MODE", "http");
+  return api;
 }
 
 beforeEach(() => {
@@ -300,12 +309,43 @@ describe("DR and ETF pages (GET /depositary-receipts, /etfs)", () => {
       (r) => !seen.has(r.symbol) && !!seen.add(r.symbol),
     );
     for (const kind of ["dr", "etf"] as const) {
-      const http = await api.listedProductsEndpoint.fetch([kind]);
+      const http = await api.listedProductsEndpoint.fetch([kind, "", ""]);
       expect(withoutUndefined(http.rows)).toEqual(
         withoutUndefined(unique.map((r) => crossAsHttp(r, "THB"))),
       );
       expect(http.total).toBe(unique.length);
       expect(http.updatedAt).toBe(MARKET_LATEST_UPDATE);
+      // The filter's choices: every issuer and country the market has.
+      expect(http.options).toEqual({
+        issuers: [{ id: "yuanta", label: "Yuanta", icon: "/brand/yuanta-icon-logo.svg" }],
+        countries: ["SG", "TW", "US", "VN"].map(countryFilterOption),
+      });
+    }
+  });
+
+  it("filters by several issuers and countries the way mock mode does", async () => {
+    const mock = await mockApi();
+    const api = await signIn();
+    const symbols = (rows: { symbol: string }[]) => [...new Set(rows.map((r) => r.symbol))];
+    const cases: [issuers: string, countries: string][] = [
+      ["", "US"],
+      ["", "TW,VN"],
+      ["yuanta", "JP,SG"],
+      ["ktb,bls", ""],
+      ["yuanta,ktb", "CN"],
+    ];
+    for (const kind of ["dr", "etf"] as const) {
+      for (const [issuers, countries] of cases) {
+        const want = mock.listedProductsEndpoint.peek([kind, issuers, countries])!;
+        const got = await api.listedProductsEndpoint.fetch([kind, issuers, countries]);
+        const label = `${kind} ${issuers}|${countries}`;
+        // The fixture repeats cards; the backend lists each once.
+        expect(symbols(got.rows), label).toEqual(symbols(want.rows));
+        expect(got.total, label).toBe(symbols(want.rows).length);
+        expect(requested.at(-1), label).toBe(
+          `/api/v1/${kind === "dr" ? "depositary-receipts" : "etfs"}`,
+        );
+      }
     }
   });
 });

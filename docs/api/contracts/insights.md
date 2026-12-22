@@ -7,7 +7,7 @@
 | Domain           | Insights (House View, Research, นักวิเคราะห์, Insights กองทุน) — อ่านอย่างเดียว                                                                                                                             |
 | Status           | Draft                                                                                                                                                                                                |
 | Upstream version | 0.2.0                                                                                                                                                                                                |
-| BFF version      | 0.2.0                                                                                                                                                                                                |
+| BFF version      | 0.3.0                                                                                                                                                                                                |
 | Requirement      | [requirements/insights.md](../requirements/insights.md)                                                                                                                                              |
 | Swagger UI       | `/api-docs` → tag **Insights** (ทั้ง Upstream และ BFF)                                                                                                                                                 |
 | OpenAPI (ไฟล์)    | `upstream/paths/insights.yaml` · `upstream/components/insights.yaml` · `upstream/examples/insights.yaml` · `bff/paths/insights.yaml` · `bff/components/insights.yaml` · `bff/examples/insights.yaml` |
@@ -97,14 +97,16 @@ sequenceDiagram
 | 2026-12-21 | แถบ Insights กองทุนในแท็บ Mutual Fund คือหน้าแรกของรายการเดียวกัน (8 ใบ) ระหว่างโหลดโหมด http แถบว่างเหมือนธีมและ top performers (Q-IN-10)                                                                                 | fixture 8 ใบเท่ากับหน้าแรกของรายการ 80 ใบพอดี                                                             | FE (รอ BA/PO)   |
 | 2026-12-21 | "บทวิเคราะห์อื่น" ของบทความใน Insights กองทุนกรองด้วย `strategyId` ของ `/insights/fund-insights` ทุกหน้า (`limit=50`) แทน fixture หน้าบทความรอทั้งบทความและรายการนี้ก่อนแสดง (skeleton)                                        | ต่อ fund insights แล้ว (แทนแถว `findMutualFundInsightByDetailId` ข้างบน)                                 | FE              |
 | 2026-12-21 | Mock upstream: หมวดจาก `RESEARCH_CATEGORY_NAMES` (id เป็น slug ภาษาอังกฤษ เช่น `stock-report`), รายงานจาก `MOCK_RESEARCH` (PDF `doc-rr-<id>`), fund insights จากการ์ด 80 ใบที่หน้าเดิมแบ่งหน้า (`fundId` จาก symbol)       | หน้าจอโหมด http เหมือนโหมด mock                                                                         | FE (mock เท่านั้น) |
+| 2026-12-21 | ปุ่ม "ดู PDF ฉบับเต็ม" ในหน้าบทความดาวน์โหลด PDF ของฉบับที่บทความอยู่ (BFF `StrategyView.edition.pdf`) ไฟล์เดียวกับปุ่มที่หัวกลุ่ม โหมด mock ดาวน์โหลดไฟล์ตัวอย่างชื่อเดียวกับหัวกลุ่ม                                                            | บทความไม่มี PDF ของตัวเอง (R-IN-01 ฉบับละหนึ่ง PDF) และปุ่มเดิมไม่ทำงาน                                         | FE              |
 
 ## Changelog
 
-| Version | วันที่        | เปลี่ยนอะไร                                                                                                           | Breaking?                  |
-| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| 0.1.0   | 2026-12-14 | Draft แรก                                                                                                           | –                          |
-| 0.1.1   | 2026-12-17 | ทุก field, parameter และ response header มี `description` ภาษาอังกฤษ + ภาษาไทย (conventions §2) เปลี่ยนเฉพาะคำอธิบาย      | ไม่                         |
-| 0.2.0   | 2026-12-21 | `StrategySection.imageUrl`, `Analyst.photoUrl` รับ path ของ portal ได้ (`uri-reference`) · BFF `StrategyView.edition` | ไม่ (เพิ่ม field / ขยายรูปแบบ) |
+| Version | วันที่        | เปลี่ยนอะไร                                                                                                           | Breaking?                    |
+| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| 0.1.0   | 2026-12-14 | Draft แรก                                                                                                           | –                            |
+| 0.1.1   | 2026-12-17 | ทุก field, parameter และ response header มี `description` ภาษาอังกฤษ + ภาษาไทย (conventions §2) เปลี่ยนเฉพาะคำอธิบาย      | ไม่                           |
+| 0.2.0   | 2026-12-21 | `StrategySection.imageUrl`, `Analyst.photoUrl` รับ path ของ portal ได้ (`uri-reference`) · BFF `StrategyView.edition` | ไม่ (เพิ่ม field / ขยายรูปแบบ)   |
+| 0.3.0   | 2026-12-21 | BFF `StrategyView.edition.pdf` (`DocumentRef`, required) — PDF ของฉบับสำหรับปุ่ม "ดู PDF ฉบับเต็ม"                         | ไม่ (BFF เพิ่ม field ผู้ใช้มีแค่ FE) |
 
 ## Sign-off (Upstream contract)
 
