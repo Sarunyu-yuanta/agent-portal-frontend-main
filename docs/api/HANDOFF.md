@@ -50,23 +50,17 @@ Auth/Session, Clients, Orders (รวม webhook + SSE), Product Catalog, Insigh
 
 ## 2. สถานะ commit
 
-งานทั้งหมดอยู่บน branch `feat/bff`:
+งานทั้งหมดอยู่บน branch `feat/bff` และ **merge เข้า `main` แล้ว (fast-forward, 2026-12-22) push ทั้งสอง branch แล้ว**
+ล่าสุด: `87422d7` Swagger บน production build · `970d4d5` ปิดคำถาม UX 7 ข้อ
 
-- `90d1dc7` docs(api): requirement, contract, OpenAPI และ Swagger UI
-- `19b32f7` feat(bff): BFF route handlers, mock upstream และโหมด http ทุกโดเมน (push แล้ว)
-- `8f55bd7` feat(http): กลุ่ม 1 รอบ 1–2 (breadcrumb, account identities, สินค้าที่จองได้) — commit แล้ว ยังไม่ push
-- `39eafba` docs(api): อัปเดตสถานะ commit ใน HANDOFF — ยังไม่ push
-- `70e8b5f` feat(catalog,insights): ปุ่ม PDF ของบทความ, ข้อ 18 (ตัวกรอง DR/ETF, แท็บช่วงเวลากองทุน, prospectus, ซ่อนตัวกรอง Top Idea) และข้อ 19 (Q-PC-10) — ยังไม่ push
-- `0add134` docs(api): อัปเดตสถานะ commit ใน HANDOFF — ยังไม่ push
-- `05091a1` feat(catalog): เพดานลดหย่อนภาษีตารางเดียว (Q-PC-12), บันทึกการตัดสินใจ SSE instance เดียว / ซ่อนตัวกรอง / ไม่ทำ Confluence-Jira — ยังไม่ push
-- `afc0bd6` docs(api): อัปเดตสถานะ commit ใน HANDOFF — ยังไม่ push
-- `d3125c4` docs(api): เอกสารอยู่ใน git ที่เดียว ไม่ใช้ Confluence และ Jira — ยังไม่ push
+- Vercel production: `API_DOCS_ENABLED=true` (เปิด `/api-docs`) ตั้งแต่ 2026-12-22
+- commit ใหม่หลังจากนี้ทำบน branch แล้วค่อย merge เข้า `main` ตามที่ผู้ใช้สั่ง
 
 ## 3. งานที่เหลือ
 
 ### 3.1 งานเก็บเล็กเก็บน้อย (ทำได้ทันที)
 
-1. **Push** commit ที่ยังไม่ push (ถามผู้ใช้ก่อนทุกครั้ง)
+1. ✅ (2026-12-22) **Push** และ merge เข้า `main` แล้ว — ครั้งต่อไปถามผู้ใช้ก่อนทุกครั้ง
 2. ✅ (2026-12-15) **Sync `docs/api-by-page.md`** กับ endpoint ที่เพิ่มในรอบตรวจ: เติมความต้องการในหน้าที่เกี่ยวข้อง
    และเพิ่ม "ภาคผนวก: หน้า → endpoint ใน contract" ท้ายไฟล์ (ครบ 75 operations ของ BFF) ถ้าเพิ่ม endpoint ต้องเพิ่มในตารางนั้นด้วย
    รายการที่ sync ในรอบนี้:
