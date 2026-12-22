@@ -59,6 +59,8 @@ Auth/Session, Clients, Orders (รวม webhook + SSE), Product Catalog, Insigh
 - `70e8b5f` feat(catalog,insights): ปุ่ม PDF ของบทความ, ข้อ 18 (ตัวกรอง DR/ETF, แท็บช่วงเวลากองทุน, prospectus, ซ่อนตัวกรอง Top Idea) และข้อ 19 (Q-PC-10) — ยังไม่ push
 - `0add134` docs(api): อัปเดตสถานะ commit ใน HANDOFF — ยังไม่ push
 - `05091a1` feat(catalog): เพดานลดหย่อนภาษีตารางเดียว (Q-PC-12), บันทึกการตัดสินใจ SSE instance เดียว / ซ่อนตัวกรอง / ไม่ทำ Confluence-Jira — ยังไม่ push
+- `afc0bd6` docs(api): อัปเดตสถานะ commit ใน HANDOFF — ยังไม่ push
+- `d3125c4` docs(api): เอกสารอยู่ใน git ที่เดียว ไม่ใช้ Confluence และ Jira — ยังไม่ push
 
 ## 3. งานที่เหลือ
 
