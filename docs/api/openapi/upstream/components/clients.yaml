@@ -116,6 +116,7 @@ ClientSummary:
       aum,
       cashBalance,
       plYtdPct,
+      kycNextReviewDue,
       asOf,
     ]
   properties:
@@ -226,6 +227,14 @@ ClientSummary:
 
         สัดส่วนพอร์ตตามประเภทสินทรัพย์ ส่งเฉพาะเมื่อขอด้วย `include=allocation`
       $ref: "#/Allocation"
+    kycNextReviewDue:
+      description: |-
+        Date the client's KYC must be renewed by, however far ahead; null when the client has no KYC record. Drives the countdown pill on the profile header and the client panel (Q-CL-20).
+
+        วันที่ต้องทบทวน KYC ของลูกค้า ไม่ว่าจะอีกนานแค่ไหน เป็น null ถ้าลูกค้ายังไม่มี KYC record ใช้แสดง pill นับถอยหลังบนแถบหัวโปรไฟล์และแผงลูกค้า (Q-CL-20)
+      oneOf:
+        - $ref: "../../common/schemas.yaml#/BusinessDate"
+        - type: "null"
     lastContactAt:
       description: |-
         Last logged contact with the client (call, meeting). Null if never.

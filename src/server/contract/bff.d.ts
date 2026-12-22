@@ -103,7 +103,7 @@ export interface paths {
     };
     /**
      * Client Hub table, Command Center client card, client pickers
-     * @description Upstream: `GET /v1/clients?include=allocation,contact` (+ `GET /v1/kyc-reviews/due` for `kycNextReviewDue`).
+     * @description Upstream: `GET /v1/clients?include=allocation,contact` (`kycNextReviewDue` comes on each row).
      *     Replaces `clientsEndpoint` (src/features/clients/api/clients.api.ts). Tier **Daily**.
      *
      *     **Returns the IC's whole book** (the BFF follows upstream cursors; `page.nextCursor` is always
@@ -1932,9 +1932,9 @@ export interface components {
       };
       /**
        * Format: date
-       * @description Date the client's KYC must be renewed by (from upstream KYC reviews due within 365 days); null when no review is due in that window.
+       * @description Date the client's KYC must be renewed by (upstream `ClientSummary.kycNextReviewDue`, however far ahead); null when the client has no KYC record.
        *
-       *     วันที่ต้องทบทวน KYC (จากรายการ KYC ที่ครบกำหนดภายใน 365 วันของ upstream) เป็น null ถ้าไม่มีกำหนดในช่วงนั้น
+       *     วันที่ต้องทบทวน KYC (`ClientSummary.kycNextReviewDue` ของ upstream ไม่ว่าจะอีกนานแค่ไหน) เป็น null ถ้าลูกค้ายังไม่มี KYC record
        */
       kycNextReviewDue?: string | null;
       /**

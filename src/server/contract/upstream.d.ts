@@ -2364,6 +2364,12 @@ export interface components {
        */
       allocation?: components["schemas"]["Allocation"];
       /**
+       * @description Date the client's KYC must be renewed by, however far ahead; null when the client has no KYC record. Drives the countdown pill on the profile header and the client panel (Q-CL-20).
+       *
+       *     วันที่ต้องทบทวน KYC ของลูกค้า ไม่ว่าจะอีกนานแค่ไหน เป็น null ถ้าลูกค้ายังไม่มี KYC record ใช้แสดง pill นับถอยหลังบนแถบหัวโปรไฟล์และแผงลูกค้า (Q-CL-20)
+       */
+      kycNextReviewDue: components["schemas"]["BusinessDate"] | null;
+      /**
        * @description Last logged contact with the client (call, meeting). Null if never.
        *
        *     เวลาที่ติดต่อลูกค้าครั้งล่าสุด (โทร, พบ) หน้าจอคำนวณ "2 days ago" เอง เป็น null ถ้ายังไม่เคยติดต่อ
@@ -9327,6 +9333,7 @@ export interface operations {
            *             "robo": true,
            *             "definit": false
            *           },
+           *           "kycNextReviewDue": "2027-03-21",
            *           "lastContactAt": "2026-12-12T03:30:00Z",
            *           "asOf": "2026-12-13T17:00:00Z"
            *         }
@@ -9413,6 +9420,7 @@ export interface operations {
            *         "robo": true,
            *         "definit": false
            *       },
+           *       "kycNextReviewDue": "2027-03-21",
            *       "lastContactAt": "2026-12-12T03:30:00Z",
            *       "asOf": "2026-12-13T17:00:00Z"
            *     }

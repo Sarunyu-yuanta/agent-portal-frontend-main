@@ -19,6 +19,7 @@ import { addMonths, todayDateKey } from "@/features/calendar/lib/calendar-grid";
 import { useDayItemModals } from "@/features/calendar/hooks/use-day-item-modals";
 import { StatTiles, type StatTile } from "@/features/command-center/components/StatTiles";
 import { MiniCalendar } from "@/features/command-center/components/MiniCalendar";
+import { CalendarFeedNotice } from "@/features/calendar/components/CalendarFeedNotice";
 import { RemindersPanel } from "@/features/command-center/components/RemindersPanel";
 import {
   NBA_MESSAGE_BOOK,
@@ -160,7 +161,8 @@ function DashboardPageInner() {
   const { data: thisMonthFeed } = useMonthFeed(today);
   const nextMonth = useMemo(() => addMonths(today, 1), [today]);
   const { data: nextMonthFeed } = useMonthFeed(nextMonth);
-  const { data: viewMonthFeed } = useMonthFeed(viewDate);
+  const viewMonthFeedResource = useMonthFeed(viewDate);
+  const viewMonthFeed = viewMonthFeedResource.data;
 
   const queue = useMemo(
     () =>
@@ -378,6 +380,7 @@ function DashboardPageInner() {
               </Card>
 
               <Card variant="default" className="gap-4">
+                <CalendarFeedNotice feed={viewMonthFeedResource} />
                 <MiniCalendar
                   viewDate={viewDate}
                   today={today}

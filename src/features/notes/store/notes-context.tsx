@@ -10,7 +10,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Toaster } from "@sarunyu/system-one";
 import type { Note } from "@/types/note";
+import { useToasts } from "@/hooks/use-toasts";
+import { useT } from "@/i18n/I18nProvider";
 import { useEndpoint } from "@/lib/api/endpoint";
 import { reportError } from "@/lib/report-error";
 import {
@@ -98,14 +101,23 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     notesRef.current = notes;
   });
 
+  // A write that failed stays on screen — the text the IC typed is not thrown
+  // away — and a toast says so, with a way to send it again (Q-NC-10).
+  const { toasts, addToast, removeToast } = useToasts();
+  const t = useT();
   useEffect(() => {
-    sync.whenFailed(() => {
-      // A save failed: the list on screen may no longer be what the backend
-      // holds, and there is no error UI for it yet — show the backend's again.
-      setOverlay(NO_CHANGES);
-      refetch();
+    sync.whenFailed(({ kind, retry: resend }) => {
+      const id = addToast({
+        status: "critical",
+        message: kind === "save" ? t.planner.saveFailedKept : t.states.deleteError,
+        actionLabel: t.states.retry,
+        onActionClick: () => {
+          removeToast(id);
+          resend();
+        },
+      });
     });
-  }, [sync, refetch]);
+  });
 
   const retry = useCallback(() => {
     setOverlay(NO_CHANGES);
@@ -160,6 +172,7 @@ export function NotesProvider({ children }: { children: ReactNode }) {
       value={{ notes, isLoading, error, retry, addNote, editNote, removeNote }}
     >
       {children}
+      <Toaster items={toasts} onRemove={removeToast} />
     </NotesContext.Provider>
   );
 }
@@ -192,6 +205,9 @@ function applyOverlay(seed: Note[], o: Overlay, sync: NoteSync): Note[] {
   ];
 }
 
+/** A write the backend did not take: which kind, and how to send it again. */
+export type NoteSyncFailure = { kind: "save" | "remove"; retry: () => void };
+
 const isEmpty = (note: Note) => !note.title?.trim() && !note.body.trim();
 
 /**
@@ -212,17 +228,17 @@ export class NoteSync {
   /** Screen id → the tail of that note's queue. */
   private queue = new Map<string, Promise<void>>();
 
-  /** Called after a save fails (the provider re-reads the list). */
-  private onFailed: () => void = () => {};
+  /** Called after a write fails, with a way to send that write again. */
+  private onFailed: (failure: NoteSyncFailure) => void = () => {};
 
-  whenFailed(handler: () => void) {
+  whenFailed(handler: (failure: NoteSyncFailure) => void) {
     this.onFailed = handler;
   }
 
   /** `previous`: the note as the screen held it before this edit (absent for a new note). */
   save(note: Note, previous?: Note) {
     if (seedNotesEndpoint.isMock) return;
-    this.enqueue(note.id, async () => {
+    this.enqueue(note.id, "save", async () => {
       if (isEmpty(note)) return;
       const local = note.id.startsWith(LOCAL_ID_PREFIX);
       if (local && !this.serverId.has(note.id)) {
@@ -250,7 +266,7 @@ export class NoteSync {
 
   remove(id: string) {
     if (seedNotesEndpoint.isMock) return;
-    this.enqueue(id, async () => {
+    this.enqueue(id, "remove", async () => {
       const serverId = id.startsWith(LOCAL_ID_PREFIX) ? this.serverId.get(id) : id;
       if (serverId) await deleteNoteRequest(serverId);
       this.saved.delete(id);
@@ -258,10 +274,11 @@ export class NoteSync {
     });
   }
 
-  private enqueue(id: string, job: () => Promise<void>) {
+  private enqueue(id: string, kind: NoteSyncFailure["kind"], job: () => Promise<void>) {
     const next = (this.queue.get(id) ?? Promise.resolve()).then(job).catch((error: unknown) => {
-      reportError("notes: save", error);
-      this.onFailed();
+      reportError(`notes: ${kind}`, error);
+      // Sent again behind whatever was queued for the note since.
+      this.onFailed({ kind, retry: () => this.enqueue(id, kind, job) });
     });
     this.queue.set(id, next);
   }

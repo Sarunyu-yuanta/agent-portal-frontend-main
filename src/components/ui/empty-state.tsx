@@ -126,7 +126,7 @@ export function ErrorState({
  * above the data rather than replacing it — what is there is still true as of
  * when it loaded.
  */
-export function StaleBanner({ onRetry }: { onRetry?: () => void }) {
+export function StaleBanner({ onRetry, message }: { onRetry?: () => void; message?: string }) {
   const t = useT();
   return (
     <div
@@ -138,7 +138,7 @@ export function StaleBanner({ onRetry }: { onRetry?: () => void }) {
         weight="fill"
         className="shrink-0 text-[var(--text-warning-primary)]"
       />
-      <span className="min-w-0 flex-1">{t.states.staleBanner}</span>
+      <span className="min-w-0 flex-1">{message ?? t.states.staleBanner}</span>
       {onRetry && (
         <button
           type="button"

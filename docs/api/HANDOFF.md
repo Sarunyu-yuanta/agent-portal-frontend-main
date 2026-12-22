@@ -514,6 +514,17 @@ Changelog patch ทุก contract
   หน้า tax planner โหมด mock จึงจำกัด "ลงทุนได้สูงสุด" ด้วยเพดานบาท (เดิม 30% ไม่มีเพดาน) Q-PC-12 ยังรอ Compliance
 - ไม่ทำ Confluence และ Jira (ข้อ 4–5) ตามที่ผู้ใช้สั่ง
 
+**คำถาม UX 7 ข้อ — ผู้ใช้ตอบ (2026-12-22):** ปิดใน requirement แล้ว (สถานะ Closed)
+
+- Q-CL-16: ฟอร์ม `EXPIRED` = "ยังไม่ทำ" (`client-kyc.api.ts`)
+- Q-CL-17: สีจุดของ activity เป็นของ FE (ไม่แก้โค้ด)
+- Q-CL-19: `maskAccountNo` ใน `client-assets.api.ts` ปิดเลขบัญชีในโหมด http (`11***122`) แบบเดียวกับ fixture
+- Q-CL-20: Upstream `ClientSummary.kycNextReviewDue` (Clients 0.4.0) BFF รายชื่อลูกค้าไม่เรียก `/kyc-reviews/due` แล้ว
+- Q-CC-08: `acknowledge` คืน `Promise<boolean>`; `useRiskCta().acknowledgeOrTell` แสดง toast + ลองใหม่ (การ์ดและหน้า Risk alerts)
+- Q-NC-10: `NotesProvider` ไม่ล้างการแก้ไขเมื่อบันทึกพลาด แสดง toast + ลองใหม่ (`NoteSyncFailure.retry` ส่งคำขอเดิม)
+- Q-NC-11: `CalendarFeedNotice` บนหน้าปฏิทินและปฏิทินของ Dashboard (`MonthFeed.unavailable`, feed ล้ม หรือข้อมูลเก่า)
+- โหมด mock: หน้าจอเหมือนเดิม (ไม่มีส่วนที่ล้ม เลขบัญชีปิดอยู่แล้ว) ยกเว้นฟอร์ม `EXPIRED` ซึ่งไม่มีใน fixture
+
 **กลุ่ม 1 รอบ 1 — เก็บตกโหมด http ✅ (2026-12-21):**
 
 - Breadcrumb: หน้า detail จำชื่อตัวเองหลังโหลดข้อมูล (`src/features/shell/lib/page-titles.ts`, `useRememberPageTitle`) โหมด http breadcrumb อ่านชื่อนั้น
@@ -625,7 +636,7 @@ Changelog patch ทุก contract
 - **ห้าม:**
   - commit ถ้าผู้ใช้ไม่ได้สั่ง
   - อัปโหลด spec ขึ้นบริการภายนอก (เช่น editor.swagger.io)
-  - เปิด Swagger ใน production
+  - ~~เปิด Swagger ใน production~~ — เปิดแล้ว 2026-12-22 ตามที่ผู้ใช้สั่ง (`API_DOCS_ENABLED=true` บน Vercel production) เพื่อส่ง `/api-docs` ให้ Backend
   - ปิด process ที่ไม่ได้เปิดเอง (dev server ของผู้ใช้อยู่ที่ port 3000 ให้ใช้แบบอ่านอย่างเดียว)
 
 ## ภาคผนวก A — สคริปต์เช็คว่าทุก operation มีตัวอย่าง

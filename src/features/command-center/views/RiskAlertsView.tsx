@@ -71,7 +71,7 @@ function RiskAlertsPageInner() {
   const [detail, setDetail] = useState<RiskAlertRow | null>(null);
   /** The same mocked CTA the card's rows fire — one definition, so the button
    *  does not quietly mean something else once you have clicked through. */
-  const { act, toasts, removeToast } = useRiskCta();
+  const { act, acknowledgeOrTell, toasts, removeToast } = useRiskCta();
 
   const category = parseRiskCategory(searchParams.get("category"));
   const severityParam = searchParams.get("severity");
@@ -230,7 +230,7 @@ function RiskAlertsPageInner() {
         onClose={() => setDetail(null)}
         onAcknowledge={(alert) => {
           setDetail(null);
-          acknowledge(alert);
+          acknowledgeOrTell(acknowledge, alert);
         }}
       />
     </div>

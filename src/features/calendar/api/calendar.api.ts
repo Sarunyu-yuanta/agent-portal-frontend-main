@@ -26,7 +26,12 @@ import type {
 } from "@/features/calendar/lib/market-feed";
 
 /** One month of the market feed, plus the holidays on its grid. */
-export type MonthFeed = MarketCalendarFeed & { holidays: MarketHoliday[] };
+export type MonthFeed = MarketCalendarFeed & {
+  holidays: MarketHoliday[];
+  /** http mode: the parts the BFF could not read (`corporateActions`, `events`,
+   *  `holidays`) — shown empty, and the calendar says so (Q-NC-11). */
+  unavailable?: string[];
+};
 
 export const EMPTY_MONTH_FEED: MonthFeed = { corporateActions: [], events: [], holidays: [] };
 
@@ -190,15 +195,17 @@ export const calendarMonthEndpoint = defineEndpoint("calendar-month", {
       schema: feedSchema,
       signal,
     });
-    if (feed.unavailable.length) {
-      // No screen has a place to say a part is missing yet: that part stays empty.
-      reportError("calendar feed: parts unavailable", feed.unavailable.join(", "));
-    }
     const inMonth = (date: string) => date.startsWith(key);
-    return {
+    const month: MonthFeed = {
       corporateActions: feed.corporateActions.filter((a) => inMonth(a.date)).map(toAction),
       events: feed.events.filter((e) => inMonth(e.date)).map(toEvent),
       holidays: firstPerDay(feed.holidays.map(toHoliday)),
     };
+    if (feed.unavailable.length) {
+      // That part stays empty; `CalendarFeedNotice` says it is missing.
+      reportError("calendar feed: parts unavailable", feed.unavailable.join(", "));
+      month.unavailable = feed.unavailable;
+    }
+    return month;
   },
 });

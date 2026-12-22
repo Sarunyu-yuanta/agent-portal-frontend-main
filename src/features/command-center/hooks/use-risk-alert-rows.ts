@@ -61,8 +61,12 @@ export function useRiskAlertRows(): {
   /** The feed's first load failed — show `ErrorState`, not an empty card. */
   error: Error | null;
   retry: () => void;
-  /** A no-op on a finding the IC may not close — see `RiskAlert.dismissible`. */
-  acknowledge: (alert: RiskAlert) => void;
+  /**
+   * A no-op on a finding the IC may not close — see `RiskAlert.dismissible`.
+   * Settles `false` when the backend did not record it: the row is back in the
+   * list, and the caller tells the IC (Q-CC-08).
+   */
+  acknowledge: (alert: RiskAlert) => Promise<boolean>;
   /** The way back. Also unused at the moment — see `acknowledgedRows`. */
   unacknowledge: (alert: RiskAlert) => void;
 } {
@@ -96,23 +100,30 @@ export function useRiskAlertRows(): {
       // The gate lives here, not only in the UI that hides the button: a
       // disabled control is a courtesy, not a control — the same position
       // `campaigns-context` takes about sharing unapproved material.
-      if (!alert.dismissible) return;
+      if (!alert.dismissible) return Promise.resolve(true);
       const id = riskAckId(alert);
       if (!ON_BACKEND) {
         setStoredIds(new Set([...storedIds, id]));
-        return;
+        return Promise.resolve(true);
       }
       // Hidden at once; the backend records it (with who and when, for the
       // audit) and the next read of the list carries it.
       setPending((p) => new Set(p).add(id));
-      acknowledgeRiskAlertRequest(alert).then(retry, (error: unknown) => {
-        reportError("risk alerts: acknowledge", error);
-        setPending((p) => {
-          const next = new Set(p);
-          next.delete(id);
-          return next;
-        });
-      });
+      return acknowledgeRiskAlertRequest(alert).then(
+        () => {
+          retry();
+          return true;
+        },
+        (error: unknown) => {
+          reportError("risk alerts: acknowledge", error);
+          setPending((p) => {
+            const next = new Set(p);
+            next.delete(id);
+            return next;
+          });
+          return false;
+        },
+      );
     },
     [storedIds, setStoredIds, retry],
   );

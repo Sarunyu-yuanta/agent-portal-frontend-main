@@ -47,10 +47,7 @@ export function riskBucket(level: number): Bff<"RiskProfile"> {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export function toClientListItem(
-  row: Up<"ClientSummary">,
-  kycDue: ReadonlyMap<string, string>,
-): Bff<"ClientListItem"> {
+export function toClientListItem(row: Up<"ClientSummary">): Bff<"ClientListItem"> {
   const aumThb = toThb(row.aum);
   const cashThb = toThb(row.cashBalance);
   const item: Bff<"ClientListItem"> = {
@@ -70,7 +67,7 @@ export function toClientListItem(
       valueThb: toThb(slice.marketValue),
       pct: slice.percent,
     })),
-    kycNextReviewDue: kycDue.get(row.clientId) ?? null,
+    kycNextReviewDue: row.kycNextReviewDue,
     lastContactAt: row.lastContactAt ?? null,
     accountNo: row.contact?.primaryAccountNo ?? "",
     phone: row.contact?.phone ?? "",
@@ -90,12 +87,10 @@ export function toClientListItem(
  * sorts, filters and totals in the browser — see the operation description).
  */
 export async function listClients(upstream: UpstreamCall): Promise<Bff<"ClientList">> {
-  const [clients, due] = await Promise.all([
-    readAllPages<Up<"ClientSummary">>(upstream, "/clients", { include: "allocation,contact" }),
-    readAllPages<Up<"KycDueItem">>(upstream, "/kyc-reviews/due", { dueWithinDays: 365 }),
-  ]);
-  const kycDue = new Map(due.map((item) => [item.clientId, item.nextReviewDue]));
-  const data = clients.map((row) => toClientListItem(row, kycDue));
+  const clients = await readAllPages<Up<"ClientSummary">>(upstream, "/clients", {
+    include: "allocation,contact",
+  });
+  const data = clients.map(toClientListItem);
   // The oldest source timestamp: the list is only as fresh as its stalest row.
   const asOf = clients.reduce<string | undefined>(
     (oldest, row) => (!oldest || row.asOf < oldest ? row.asOf : oldest),
@@ -265,21 +260,18 @@ export async function getClientOverview(
   ]);
   const profile = values.contact;
   const kyc = values.kyc;
-  const client = toClientListItem(
-    {
-      ...row,
-      ...(values.allocation && { allocation: values.allocation }),
-      ...(profile && {
-        contact: {
-          primaryAccountNo: profile.primaryAccountNo,
-          phone: profile.phone ?? "",
-          email: profile.email ?? null,
-          lineId: profile.lineId ?? null,
-        },
-      }),
-    },
-    new Map(kyc ? [[row.clientId, kyc.nextReviewDue]] : []),
-  );
+  const client = toClientListItem({
+    ...row,
+    ...(values.allocation && { allocation: values.allocation }),
+    ...(profile && {
+      contact: {
+        primaryAccountNo: profile.primaryAccountNo,
+        phone: profile.phone ?? "",
+        email: profile.email ?? null,
+        lineId: profile.lineId ?? null,
+      },
+    }),
+  });
   const overview: Bff<"ClientOverview"> = { client, unavailable };
   if (kyc) overview.kyc = { status: kyc.status, nextReviewDue: kyc.nextReviewDue };
   if (values.portfolio) overview.portfolio = toPortfolio(values.portfolio);

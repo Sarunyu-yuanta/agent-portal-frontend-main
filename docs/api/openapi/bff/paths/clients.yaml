@@ -6,7 +6,7 @@ clients:
     operationId: listClients
     summary: Client Hub table, Command Center client card, client pickers
     description: |
-      Upstream: `GET /v1/clients?include=allocation,contact` (+ `GET /v1/kyc-reviews/due` for `kycNextReviewDue`).
+      Upstream: `GET /v1/clients?include=allocation,contact` (`kycNextReviewDue` comes on each row).
       Replaces `clientsEndpoint` (src/features/clients/api/clients.api.ts). Tier **Daily**.
 
       **Returns the IC's whole book** (the BFF follows upstream cursors; `page.nextCursor` is always

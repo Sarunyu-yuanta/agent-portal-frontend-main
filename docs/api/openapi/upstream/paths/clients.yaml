@@ -77,6 +77,7 @@ clients:
                   plYtd: { amount: "49644128.00", currency: THB }
                   totalLiabilities: { amount: "8870000.00", currency: THB }
                   advisoryAccounts: { robo: true, definit: false }
+                  kycNextReviewDue: "2027-03-21"
                   lastContactAt: "2026-12-12T03:30:00Z"
                   asOf: "2026-12-13T17:00:00Z"
               page: { nextCursor: null, total: 8 }
@@ -117,6 +118,7 @@ client:
               plYtd: { amount: "49644128.00", currency: THB }
               totalLiabilities: { amount: "8870000.00", currency: THB }
               advisoryAccounts: { robo: true, definit: false }
+              kycNextReviewDue: "2027-03-21"
               lastContactAt: "2026-12-12T03:30:00Z"
               asOf: "2026-12-13T17:00:00Z"
       "401":

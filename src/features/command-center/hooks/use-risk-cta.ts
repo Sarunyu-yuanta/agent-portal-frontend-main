@@ -2,6 +2,7 @@
 
 import { useToasts } from "@/hooks/use-toasts";
 import type { RiskAlertRow } from "@/features/command-center/lib/risk-feed";
+import type { RiskAlert } from "@/types/risk-alert";
 import { useT } from "@/i18n/I18nProvider";
 
 /**
@@ -46,5 +47,26 @@ export function useRiskCta() {
     });
   };
 
-  return { act, toasts, removeToast };
+  /** Acknowledges through `acknowledge` and, when the backend did not record
+   *  it, says so with a way to try again — the row is back in the list, and
+   *  without this it came back silently (Q-CC-08). */
+  const acknowledgeOrTell = (
+    acknowledge: (alert: RiskAlert) => Promise<boolean>,
+    alert: RiskAlert,
+  ): void => {
+    void acknowledge(alert).then((recorded) => {
+      if (recorded) return;
+      const id = addToast({
+        status: "critical",
+        message: t.commandCenter.risk.acknowledgeFailed,
+        actionLabel: t.states.retry,
+        onActionClick: () => {
+          removeToast(id);
+          acknowledgeOrTell(acknowledge, alert);
+        },
+      });
+    });
+  };
+
+  return { act, acknowledgeOrTell, toasts, removeToast };
 }

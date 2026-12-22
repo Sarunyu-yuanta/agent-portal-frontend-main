@@ -139,13 +139,13 @@ const FORM_ID: Record<KycViewWire["forms"][number]["formType"], ImportantFormId>
   SUITABILITY_TEST: "suitabilityTest",
 };
 
-/** `EXPIRED` has no state of its own on the card yet, so it shows no status icon. */
+/** `EXPIRED` reads as not done: the client has to fill the form in again (Q-CL-16). */
 const FORM_STATUS: Record<KycViewWire["forms"][number]["status"], FormStatus> = {
   COMPLETED: "done",
   PENDING: "pending",
   NOT_STARTED: "not-done",
   DUE_SOON: "oncoming",
-  EXPIRED: null,
+  EXPIRED: "not-done",
 };
 
 const RISK_LABEL: Record<NonNullable<KycViewWire["kyc"]>["riskProfile"], string> = {

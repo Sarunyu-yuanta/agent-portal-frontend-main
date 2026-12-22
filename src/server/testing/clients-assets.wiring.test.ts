@@ -13,6 +13,7 @@
  * - the Product drawer lists the products the book really holds and each one's
  *   own holders (mock mode: `product-sub-data`, holders = the class's first N)
  * - "last updated" is the data's `asOf`
+ * - account numbers are the client's own, hidden the same way (`11***122`)
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetServerEnvForTests } from "@/server/env";
@@ -143,6 +144,9 @@ describe("Clients round 3 — Assets in http mode", () => {
           if (view === "product") {
             expect(item.changeAmount, label).toBeUndefined();
             expect(item.accountNo, label).toMatch(/^\d+(\.\d)?%$/);
+          } else {
+            // Hidden on screen like the fixture's "12***6-3" (Q-CL-19).
+            expect(item.accountNo, label).toMatch(/^\d{2}\*{3}.{3}$/);
           }
         }
         expect(sum(got.slices.map((s) => s.percent)), label).toBeCloseTo(100, 0);

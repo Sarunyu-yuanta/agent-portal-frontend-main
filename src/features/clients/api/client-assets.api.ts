@@ -279,6 +279,16 @@ function toDetail(title: string, holdings: Holding[]): AssetAccountDetail {
   });
 }
 
+/**
+ * A sub-account number as the screen shows it: the first two and the last three
+ * characters, the rest hidden — `11000122` → `11***122`, like the fixture's
+ * `12***6-3`. The backend sends the full number (an order can quote it); the
+ * portal hides it on screen (Q-CL-19, the exact rule waits on Compliance).
+ */
+export function maskAccountNo(accountNo: string): string {
+  return accountNo.length > 5 ? `${accountNo.slice(0, 2)}***${accountNo.slice(-3)}` : accountNo;
+}
+
 function toAssets(
   wire: z.infer<typeof assetsSchema>,
   view: AssetViewMode,
@@ -315,7 +325,7 @@ function toAssets(
     const assetClass = group.assetClass ?? group.holdings[0]?.assetClass ?? "OTHER";
     const item: AssetAccountItem = {
       name: view === "product" ? CLASS_META[assetClass].label : group.title,
-      accountNo: view === "product" ? `${share(group.valueThb)}%` : group.key,
+      accountNo: view === "product" ? `${share(group.valueThb)}%` : maskAccountNo(group.key),
       value: formatThbAmount(group.valueThb),
       statusIcon: statusIcon(assetClass),
     };

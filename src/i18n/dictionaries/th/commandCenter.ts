@@ -114,6 +114,7 @@ const commandCenter = {
     severityChipAria: (label: string, n: number) => `${label} ${n} รายการ`,
     acknowledged: "รับทราบแล้ว",
     /** Placeholder, like `t.risk.cta` — names the finding the button fired on. */
+    acknowledgeFailed: "บันทึกการรับทราบไม่สำเร็จ ลองใหม่อีกครั้ง",
     ctaToast: (ruleCode: string, client: string) => `Lorem ipsum — ${ruleCode} · ${client}`,
   },
 

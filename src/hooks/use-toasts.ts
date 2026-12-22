@@ -7,8 +7,12 @@ import type { ToastProps } from "@sarunyu/system-one";
 export function useToasts() {
   const [toasts, setToasts] = useState<Array<ToastProps & { id: string }>>([]);
 
-  const addToast = (props: Omit<ToastProps, "onClose">) =>
-    setToasts((prev) => [...prev, { ...props, id: crypto.randomUUID() }]);
+  /** Returns the toast's id, so its own action can take it down. */
+  const addToast = (props: Omit<ToastProps, "onClose">): string => {
+    const id = crypto.randomUUID();
+    setToasts((prev) => [...prev, { ...props, id }]);
+    return id;
+  };
 
   const removeToast = (id: string) => setToasts((prev) => prev.filter((t) => t.id !== id));
 

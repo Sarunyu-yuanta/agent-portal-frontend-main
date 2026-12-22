@@ -150,6 +150,7 @@ function summary(client: Client, include: ReadonlySet<string>): Up<"ClientSummar
       robo: client.advisoryAccounts.robo === "open",
       definit: client.advisoryAccounts.definit === "open",
     },
+    kycNextReviewDue: mockKYCData.find((k) => k.clientId === client.id)?.nextReview ?? null,
     lastContactAt: null,
     asOf: asOf(),
   };

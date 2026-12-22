@@ -44,6 +44,7 @@ import type { Note } from "@/types/note";
 import { useCurrentIc } from "@/features/auth/hooks/use-current-ic";
 import { reportError } from "@/lib/report-error";
 import { useMonthFeed } from "@/features/calendar/hooks/use-month-feed";
+import { CalendarFeedNotice } from "@/features/calendar/components/CalendarFeedNotice";
 import type { MarketHoliday } from "@/features/calendar/lib/market-feed";
 
 export function CalendarView({
@@ -209,7 +210,8 @@ export function CalendarView({
    * as a dependency. The `?? new Date(todayKey)` only covers the first render,
    * before hydration has picked a month.
    */
-  const { data: monthFeed } = useMonthFeed(viewDate ?? new Date(todayKey));
+  const monthFeedResource = useMonthFeed(viewDate ?? new Date(todayKey));
+  const monthFeed = monthFeedResource.data;
   const itemsByDay = useMemo(() => groupDayItems(notes, monthFeed, t), [notes, monthFeed, t]);
 
   /** Every holiday on the six-week grid, keyed by day. First writer wins: a SET
@@ -439,6 +441,8 @@ export function CalendarView({
             <PlusIcon size={16} weight="bold" />
           </Button>
         </div>
+
+        <CalendarFeedNotice feed={monthFeedResource} className="shrink-0 px-3 py-2" />
 
         <div className="grid shrink-0 grid-cols-7 border-b border-[rgba(0,0,0,0.12)]">
           {weekdayNames(locale, "short").map((label) => (

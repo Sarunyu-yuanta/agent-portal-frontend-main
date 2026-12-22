@@ -118,6 +118,7 @@ const commandCenter = {
     noFilterResultBody: "Try another category or severity, or clear the filters to see everything.",
     severityChipAria: (label: string, n: number) => `${label}: ${n} ${items(n)}`,
     acknowledged: "Acknowledged",
+    acknowledgeFailed: "Couldn't save the acknowledgement. Please try again.",
     ctaToast: (ruleCode: string, client: string) => `Lorem ipsum — ${ruleCode} · ${client}`,
   },
 

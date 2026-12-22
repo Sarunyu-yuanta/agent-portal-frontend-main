@@ -207,5 +207,13 @@ describe("NoteSync — the provider's writes in http mode", () => {
     sync.save(note("nt-gone", { body: "x" }), note("nt-gone"));
     await settle();
     expect(failed).toHaveBeenCalledTimes(1);
+    // The provider's toast offers "ลองใหม่": the same write goes out again (Q-NC-10).
+    const [{ kind, retry }] = failed.mock.calls[0] as [{ kind: string; retry: () => void }];
+    expect(kind).toBe("save");
+    sent.length = 0;
+    retry();
+    await settle();
+    expect(sent).toMatchObject([{ method: "PATCH", body: { body: "x" } }]);
+    expect(failed).toHaveBeenCalledTimes(2);
   });
 });

@@ -61,7 +61,8 @@ export function RiskAlertsPanel({
   /** Pre-ranked by `buildRiskAlertRows`: worst first, which is the order the
    *  scrolling list below reads in. */
   rows: RiskAlertRow[];
-  onAcknowledge: (alert: RiskAlert) => void;
+  /** `useRiskAlertRows().acknowledge`: settles `false` when it was not recorded. */
+  onAcknowledge: (alert: RiskAlert) => Promise<boolean>;
   /** Which rule family the card is narrowed to — `"all"` is ทั้งหมด. Lives in
    *  the query string beside `severity`, for the same reason. */
   category: RiskAlertCategory | "all";
@@ -80,7 +81,7 @@ export function RiskAlertsPanel({
 
   /** The mocked action behind every CTA on this card — on the rows and in the
    *  sheet they open, from one definition. */
-  const { act, toasts, removeToast } = useRiskCta();
+  const { act, acknowledgeOrTell, toasts, removeToast } = useRiskCta();
 
   /** The link out carries both filters, so the page opens on the view the
    *  reader was already looking at rather than resetting it. Same param names
@@ -215,7 +216,7 @@ export function RiskAlertsPanel({
         onClose={() => setDetail(null)}
         onAcknowledge={(alert) => {
           setDetail(null);
-          onAcknowledge(alert);
+          acknowledgeOrTell(onAcknowledge, alert);
         }}
       />
     </div>
