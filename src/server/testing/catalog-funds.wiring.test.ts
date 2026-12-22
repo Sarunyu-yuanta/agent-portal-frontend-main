@@ -12,8 +12,7 @@
  * the other categories (the fixture lists only top performers, and nothing
  * under the last two); a category with no list in the fixture (Thai and
  * foreign fixed income, commodities) is empty — the fixture shows global
- * equity's list under it; a list is "as of" its latest NAV date; the tax planner
- * caps the amount at the type's baht ceiling.
+ * equity's list under it; a list is "as of" its latest NAV date.
  *
  * On a fund's page: the header is the fund's own NAV and 1-year return, and
  * its date is written by the portal; dates are written in the page's language
@@ -54,6 +53,7 @@ import {
   type MutualFundDetail,
   fundPeriodReturn,
   MOBILE_PERFORMANCE_PERIODS,
+  TAX_SAVING_RULES,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import {
   EMPTY_FILTER_STATE,
@@ -282,8 +282,17 @@ describe("Mutual funds: BFF ↔ catalogue fixture", () => {
       amcs: expect.any(Array),
     });
     const rules = await fe.taxSavingRulesEndpoint.fetch([]);
+    // Both modes plan from the same table of caps (Q-PC-12).
+    expect(rules).toEqual(
+      Object.fromEntries(
+        Object.entries(TAX_SAVING_RULES).map(([type, r]) => [
+          type,
+          { capPctOfIncome: r.capPctOfIncome, capAmount: r.capAmountThb },
+        ]),
+      ),
+    );
     expect(rules.RMF).toEqual({ capPctOfIncome: 30, capAmount: 500_000 });
-    // 30% of income, like the fixture, until the ceiling.
+    // 30% of income until the ceiling.
     expect(fe.taxSavingMaxInvestment(1_000_000, rules.RMF)).toBe(300_000);
     expect(fe.taxSavingMaxInvestment(2_000_000, rules.RMF)).toBe(500_000);
     expect(fe.taxSavingMaxInvestment(2_000_000, rules.TESG)).toBe(300_000);

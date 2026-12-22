@@ -6110,7 +6110,7 @@ export interface components {
         name: string;
       }[];
     };
-    /** @description Deduction cap per type (today one hard-coded 30 % for all three) — Q-PC-12. */
+    /** @description Deduction cap per type, from Compliance's table for the tax year. The example follows Thai tax law for 2026 (RMF 30 % up to 500,000; Thai ESG and Thai ESGX 30 % up to 300,000) until Compliance confirms it — Q-PC-12. */
     TaxSavingRule: {
       /**
        * @description Tax-saving fund type the cap applies to.

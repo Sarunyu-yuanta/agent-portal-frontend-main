@@ -75,9 +75,9 @@ Auth/Session, Clients, Orders (รวม webhook + SSE), Product Catalog, Insigh
 
 ทำตามหัวข้อ "แจ้งคนตอบคำถาม" ใน `README.md`
 
-4. **เอาขึ้น Confluence:** 1 หน้าต่อ requirement และ 1 หน้าต่อ contract แล้วลิงก์ไป Swagger UI
-   ห้าม copy schema ไปเป็นตาราง
-5. **เปิด Jira ticket ทีละคำถาม** (label `api-open-question`) แล้วใส่ผู้ตอบและกำหนดตอบ
+4. ~~**เอาขึ้น Confluence:** 1 หน้าต่อ requirement และ 1 หน้าต่อ contract แล้วลิงก์ไป Swagger UI
+   ห้าม copy schema ไปเป็นตาราง~~ — ไม่ทำ (ผู้ใช้สั่ง 2026-12-22)
+5. ~~**เปิด Jira ticket ทีละคำถาม** (label `api-open-question`) แล้วใส่ผู้ตอบและกำหนดตอบ~~ — ไม่ทำ (ผู้ใช้สั่ง 2026-12-22)
    คำถามที่ยัง Open แยกตามโดเมน:
 
    | โดเมน           | จำนวนคำถาม |
@@ -502,6 +502,14 @@ Changelog patch ทุก contract
 ตรวจบน dev server: "ซื้อ (Front-end Fee) · ขาย (Back-end Fee) · จัดการ (Management Fee)"; tax planner แก้แล้วในโหมด http (Catalog);
 การ์ดกองทุน = ผลตอบแทน 1 ปี (Q-PC-10 ตอบแล้ว 2026-12-22) ข้อ 18 ทุกรายการยังรอ design/endpoint (จงใจไม่ใส่ใน contract) ข้อ 21 ลบหน้าแล้ว (ผู้ใช้เลือก)
 
+**งานที่ติดคำตอบจากคนอื่น — ผู้ใช้ตัดสินใจ (2026-12-22):**
+
+- SSE: รัน BFF instance เดียวไปก่อน ไม่ใส่ Redis (Decision log ของ Orders) Q-OR-16 ยังรอ DevOps
+- ตัวกรองหน้า Top Idea / Investment Solution: ซ่อนต่อจนกว่าจะมี design (requirement Out of scope)
+- เพดานลดหย่อนภาษี: `TAX_SAVING_RULES` ใน `mutual-fund-data.ts` ตามกฎหมายปีภาษี 2026 ใช้ทั้งโหมด mock (FE) และ mock upstream
+  หน้า tax planner โหมด mock จึงจำกัด "ลงทุนได้สูงสุด" ด้วยเพดานบาท (เดิม 30% ไม่มีเพดาน) Q-PC-12 ยังรอ Compliance
+- ไม่ทำ Confluence และ Jira (ข้อ 4–5) ตามที่ผู้ใช้สั่ง
+
 **กลุ่ม 1 รอบ 1 — เก็บตกโหมด http ✅ (2026-12-21):**
 
 - Breadcrumb: หน้า detail จำชื่อตัวเองหลังโหลดข้อมูล (`src/features/shell/lib/page-titles.ts`, `useRememberPageTitle`) โหมด http breadcrumb อ่านชื่อนั้น
@@ -547,7 +555,7 @@ Changelog patch ทุก contract
     - ตรวจ HMAC
     - dedupe ด้วย `eventId`
     - เทียบ `resource.version`
-13. ✅ (เฟส A, ยกเว้น Redis pub/sub ที่รอ Q-OR-16) **SSE** `GET /api/v1/events`:
+13. ✅ (เฟส A; รัน instance เดียวไปก่อน ผู้ใช้เลือก 2026-12-22 — Redis เมื่อจะ scale, Q-OR-16) **SSE** `GET /api/v1/events`:
     - heartbeat
     - replay ด้วย `Last-Event-ID`
     - `resync`
@@ -580,7 +588,8 @@ Changelog patch ทุก contract
     - ✅ (2026-12-21) sublabel ค่าธรรมเนียมเป็น "(Front-end Fee)" ทั้งสามตัว: ขาย = "(Back-end Fee)", จัดการ = "(Management Fee)" ทั้งสองโหมด
       (แก้บั๊กโดยตั้งใจ หน้ารายละเอียดกองทุนจึงต่างจากเดิมแค่สองบรรทัดนี้)
     - ✅ (Catalog รอบ http กองทุน) tax planner hard-code 30% และใช้กองทุนชุดเดียวกันทุกประเภท: โหมด http ใช้ `/catalog/tax-saving-rules`
-      และ `/catalog/funds?taxSavingType=` แยกตามประเภทแล้ว โหมด mock คงเดิม (ตัวเลขกฎรอ Q-PC-12)
+      และ `/catalog/funds?taxSavingType=` แยกตามประเภทแล้ว
+      (2026-12-22) ทั้งสองโหมดใช้ `TAX_SAVING_RULES` ตามกฎหมายปีภาษี 2026 รอ Compliance ยืนยัน (Q-PC-12)
 20. ✅ (Catalog รอบ 5b) `PackageFilesModal` ยังเป็น `alert()`: ให้ต่อกับ `GET /api/v1/documents/package`
 21. ✅ (2026-12-21) `/orders/client/[clientId]` ไม่มีลิงก์ไปถึง จึงไม่ได้ใส่ใน contract: ผู้ใช้เลือกลบ — ลบ route, `ClientOrdersDetail`,
     `clientOrdersHref` และคำแปล `orders.clientPage` (th/en) แล้ว

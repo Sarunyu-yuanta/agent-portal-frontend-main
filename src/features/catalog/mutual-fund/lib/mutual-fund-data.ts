@@ -551,6 +551,22 @@ export const FILTER_CATEGORY_OPTIONS: FilterCategoryOption[] = MOBILE_FUND_GROUP
 export const TAX_SAVING_FUND_TYPES = ["RMF", "TESG", "TESGX"] as const;
 export type TaxSavingFundType = (typeof TAX_SAVING_FUND_TYPES)[number];
 
+/**
+ * Each type's deduction cap: a share of assessable income, up to a baht
+ * ceiling. Taken from Thai tax law as it stands for the 2026 tax year, an
+ * assumption until Compliance confirms it (Q-PC-12). Left out on purpose: RMF's
+ * 500,000 is shared with SSF, provident and pension funds and pension
+ * insurance; Thai ESGX's separate allowance for switching out of LTF.
+ */
+export const TAX_SAVING_RULES: Record<
+  TaxSavingFundType,
+  { capPctOfIncome: number; capAmountThb: number }
+> = {
+  RMF: { capPctOfIncome: 30, capAmountThb: 500_000 },
+  TESG: { capPctOfIncome: 30, capAmountThb: 300_000 },
+  TESGX: { capPctOfIncome: 30, capAmountThb: 300_000 },
+};
+
 /** The tax-saving fund type a route param names, or `null` when it names none. */
 export function findTaxSavingFundType(value: string): TaxSavingFundType | null {
   const upper = value.toUpperCase();

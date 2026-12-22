@@ -35,6 +35,8 @@ import {
   getThemeDescription,
   getThemeHeroTitle,
   navSparkline,
+  TAX_SAVING_FUND_TYPES,
+  TAX_SAVING_RULES,
   type MutualFund,
 } from "@/features/catalog/mutual-fund/lib/mutual-fund-data";
 import { monthNames } from "@/i18n/format";
@@ -131,13 +133,6 @@ const CATEGORY_LABELS: Record<FundCategory, string> = Object.fromEntries(
     th.fund.groups[group as keyof typeof FUND_GROUP_CATEGORY],
   ]),
 ) as Record<FundCategory, string>;
-
-/** Deduction caps per type, as the Revenue Department sets them — fictional figures for the mock. */
-const TAX_SAVING_CAPS: Record<Up<"TaxSavingType">, number> = {
-  RMF: 500_000,
-  TESG: 300_000,
-  TESGX: 300_000,
-};
 
 // ── One fund's record ───────────────────────────────────────────────────────
 //
@@ -399,10 +394,11 @@ export const catalogFundRoutes: MockRoutes = {
     const taxYear = raw === undefined || raw === "" ? new Date().getFullYear() : Number(raw);
     if (!Number.isInteger(taxYear)) throw invalidQuery(ctx, "taxYear", "taxYear must be a year");
     return ok({
-      data: (Object.keys(TAX_SAVING_CAPS) as Up<"TaxSavingType">[]).map((type) => ({
+      // The portal's own table of caps (Q-PC-12), so both modes plan alike.
+      data: TAX_SAVING_FUND_TYPES.map((type) => ({
         type,
-        capPctOfIncome: 30,
-        capAmount: { amount: decimal(TAX_SAVING_CAPS[type], 4), currency: "THB" },
+        capPctOfIncome: TAX_SAVING_RULES[type].capPctOfIncome,
+        capAmount: { amount: decimal(TAX_SAVING_RULES[type].capAmountThb, 4), currency: "THB" },
         taxYear,
       })),
     });

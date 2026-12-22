@@ -25,6 +25,7 @@ import {
   FUND_MANAGEMENT_COMPANIES,
   MUTUAL_FUND_CATALOG,
   TAX_SAVING_FUND_TYPES,
+  TAX_SAVING_RULES,
   TOP_PERFORMERS_LIST_UPDATED_AT,
   findMutualFundThemeId,
   fundGroupOfCategory,
@@ -525,10 +526,16 @@ export const taxSavingFundsEndpoint = defineEndpoint("tax-saving-funds", {
 export type TaxSavingRule = { capPctOfIncome: number; capAmount: number | null };
 
 export const taxSavingRulesEndpoint = defineEndpoint("tax-saving-rules", {
-  // The catalogue's planner: 30% of income for every type, no ceiling (Q-PC-12).
+  // The portal's own table of caps (`TAX_SAVING_RULES`, Q-PC-12).
   mock: (): Partial<Record<TaxSavingFundType, TaxSavingRule>> =>
     Object.fromEntries(
-      TAX_SAVING_FUND_TYPES.map((type) => [type, { capPctOfIncome: 30, capAmount: null }]),
+      TAX_SAVING_FUND_TYPES.map((type) => [
+        type,
+        {
+          capPctOfIncome: TAX_SAVING_RULES[type].capPctOfIncome,
+          capAmount: TAX_SAVING_RULES[type].capAmountThb,
+        },
+      ]),
     ),
   http: async (signal) => {
     const { data } = await apiFetch("/catalog/tax-saving-rules", {
