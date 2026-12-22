@@ -47,6 +47,17 @@ const nextConfig: NextConfig = {
   // Stated explicitly: shipping source maps would publish the original source.
   productionBrowserSourceMaps: false,
 
+  // `/api-docs` reads files at run time: the contracts the build bundled and
+  // the Swagger UI assets. Listed so a serverless deployment ships them.
+  outputFileTracingIncludes: {
+    "/api-docs": ["./node_modules/swagger-ui-dist/*"],
+    "/api-docs/**": [
+      "./docs/api/dist/*.yaml",
+      "./docs/api/openapi/**/*.yaml",
+      "./node_modules/swagger-ui-dist/*",
+    ],
+  },
+
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

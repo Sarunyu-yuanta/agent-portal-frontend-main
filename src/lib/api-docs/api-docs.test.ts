@@ -57,6 +57,19 @@ describe("bundleSpec", () => {
       expect(await bundleSpec(name)).toBeNull();
     }
   });
+
+  it("serves the build's bundle in production (no CLI on the server)", async () => {
+    const { readFile } = await import("node:fs/promises");
+    vi.stubEnv("NODE_ENV", "production");
+    try {
+      for (const name of ["upstream", "bff"]) {
+        const built = await readFile(`docs/api/dist/${name}.yaml`, "utf8");
+        expect(await bundleSpec(name)).toBe(built);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
 
 describe("readSwaggerAsset", () => {

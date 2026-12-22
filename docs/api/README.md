@@ -148,12 +148,13 @@ Orders เป็น domain แรกที่มี **Webhook** (Backend → BFF
 
 **Swagger UI** เสิร์ฟจาก route handler `src/app/api-docs/` ซึ่ง bundle YAML ใน `docs/api/openapi` ทุกครั้งที่โหลด (แก้ไฟล์แล้ว refresh ได้เลย)
 
-- `/api-docs/bundle/upstream` และ `/api-docs/bundle/bff` คือ spec ที่ bundle แล้ว (ใช้ Redocly CLI ใน devDependencies) Swagger UI โหลดจากตรงนี้ เพราะถ้าให้ Swagger resolve `$ref` ข้ามไฟล์เองจะช้ามาก (~30 วินาที)
+- `/api-docs/bundle/upstream` และ `/api-docs/bundle/bff` คือ spec ที่ bundle แล้ว (dev: รัน Redocly CLI ทุกครั้งที่โหลด · production: อ่าน `docs/api/dist/*.yaml` ที่ `npm run build` สร้างไว้) Swagger UI โหลดจากตรงนี้ เพราะถ้าให้ Swagger resolve `$ref` ข้ามไฟล์เองจะช้ามาก (~30 วินาที)
 - `/api-docs/openapi/<ไฟล์>.yaml` คือไฟล์ต้นฉบับทีละไฟล์
 
-- ปิดไว้ถ้าไม่ได้ตั้ง `API_DOCS_ENABLED=true` (ตอบ 404) ให้เปิดเฉพาะ dev/UAT **ห้ามเปิดบน production** เพราะ contract เปิดเผยโครงระบบภายใน
+- ปิดไว้ถ้าไม่ได้ตั้ง `API_DOCS_ENABLED=true` (ตอบ 404) contract เปิดเผยโครงระบบภายใน จึงเปิดเฉพาะที่ผู้ดูมีสิทธิ์เห็น
+  **production (Vercel) เปิดแล้วตั้งแต่ 2026-12-22** ตามที่เจ้าของงานตัดสินใจ เพื่อส่งลิงก์ `/api-docs` ให้ทีม Backend ถ้าระบบเปิดให้คนนอกเข้าถึงเมื่อไร ให้ปิด (`vercel env rm API_DOCS_ENABLED production`) หรือใส่การป้องกันก่อน
 - asset ของ Swagger UI เสิร์ฟจาก origin ตัวเอง จึงผ่าน CSP ใน `next.config.ts` ไม่ต้องใช้ CDN
-- ถ้า deploy แบบ `output: "standalone"` ต้องเพิ่ม `docs/api/openapi/**`, `node_modules/swagger-ui-dist/**` และ `node_modules/@redocly/**` ใน `outputFileTracingIncludes` (หรือเปิด Swagger เฉพาะเครื่อง dev)
+- `next.config.ts` มี `outputFileTracingIncludes` ของ `/api-docs` (`docs/api/dist`, `docs/api/openapi`, `swagger-ui-dist`) ให้ serverless และ `output: "standalone"` ได้ไฟล์ครบ
 
 ## การแชร์เอกสาร
 

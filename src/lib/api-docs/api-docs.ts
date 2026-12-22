@@ -2,9 +2,10 @@
  * Swagger UI for the API contracts in `docs/api/openapi` — served by the
  * route handlers under `src/app/api-docs`. Server-side only.
  *
- * Off unless `API_DOCS_ENABLED=true` (a server variable, never `NEXT_PUBLIC_`):
- * the contracts describe internal systems and must not be published from
- * production. See docs/api/README.md.
+ * Off unless `API_DOCS_ENABLED=true` (a server variable, never `NEXT_PUBLIC_`).
+ * The contracts describe internal systems: turn it on only where the audience
+ * may see them. Production has it on since 2026-12-22, by the owner's decision,
+ * so the page can be shared with the backend team. See docs/api/README.md.
  */
 
 import { execFile } from "node:child_process";
@@ -33,6 +34,8 @@ const BUNDLE_ROOTS: Record<string, string> = {
 };
 
 const OPENAPI_ROOT = path.join(process.cwd(), "docs", "api", "openapi");
+/** `npm run build` bundles both contracts here first (`npm run api:bundle`). */
+const DIST_ROOT = path.join(process.cwd(), "docs", "api", "dist");
 const SWAGGER_UI_ROOT = path.join(process.cwd(), "node_modules", "swagger-ui-dist");
 
 /** The only files of `swagger-ui-dist` the page loads. */
@@ -78,12 +81,18 @@ const execFileAsync = promisify(execFile);
 
 /**
  * One contract bundled into a single YAML document, or `null` for an unknown
- * name. Runs the Redocly CLI (a devDependency — present wherever the docs are
- * enabled) with a fixed argument list, no shell. Throws if bundling fails.
+ * name. In development runs the Redocly CLI (a devDependency) with a fixed
+ * argument list, no shell; in production reads `docs/api/dist/<name>.yaml`.
+ * Throws if bundling fails or the build's bundle is missing.
  */
 export async function bundleSpec(name: string): Promise<string | null> {
   const root = Object.hasOwn(BUNDLE_ROOTS, name) ? BUNDLE_ROOTS[name] : undefined;
   if (!root) return null;
+  // A production server (Vercel among them) has no CLI to run: it serves the
+  // bundle the build made. Development bundles live, so an edit shows on reload.
+  if (process.env.NODE_ENV === "production") {
+    return readFile(path.join(DIST_ROOT, `${name}.yaml`), "utf8");
+  }
   const cli = path.join(process.cwd(), "node_modules", ".bin", "redocly");
   const { stdout } = await execFileAsync(cli, ["bundle", path.join(OPENAPI_ROOT, root)], {
     cwd: process.cwd(),
