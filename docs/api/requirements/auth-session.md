@@ -10,7 +10,6 @@
 | Owner (FE) | _ชื่อ_                                                                                            |
 | Owner (BE) | _ชื่อ_                                                                                            |
 | BA / PO    | _ชื่อ_                                                                                            |
-| Jira Epic  | _KEY_                                                                                           |
 | Contract   | [contracts/auth-session.md](../contracts/auth-session.md) · Swagger tag `Auth`, `Me`, `Session` |
 | อัปเดตล่าสุด  | 2026-12-14                                                                                      |
 
@@ -83,15 +82,15 @@ IC ต้องรีเซ็ตรหัสผ่านเองได้ผ�
 
 ## 9. Open questions for Backend
 
-| #       | คำถาม                                                                   | ทำไมสำคัญ                                      | สมมติฐานใน draft                   | ผู้ตอบ (บทบาท)     | ชื่อ / Jira | กำหนดตอบ | คำตอบ | สถานะ |
-| ------- | ----------------------------------------------------------------------- | --------------------------------------------- | --------------------------------- | ---------------- | --------- | -------- | ----- | ----- |
-| Q-AU-01 | BFF ต้องยืนยันตัวเองกับ Backend อย่างไร (client credentials / mTLS / API key) | security ของ server-to-server                 | client credentials                | BE + IT Security |           |          |       | Open  |
-| Q-AU-02 | ใช้ SSO องค์กร (OIDC/SAML ผ่าน AD) แทน username/password ได้ไหม             | ถ้าได้ flow จะเป็น redirect แทนฟอร์ม              | ใช้ฟอร์ม + `POST /v1/auth/token`    | IT Security      |           |          |       | Open  |
-| Q-AU-03 | อีเมลรีเซ็ตส่งจากระบบไหน และตั้ง base URL ของลิงก์ต่อ environment อย่างไร         | ลิงก์ต้องเปิด `/reset-password?token=` ของ Portal | BE ส่ง และตั้ง base URL ใน config    | BE               |           |          |       | Open  |
-| Q-AU-04 | token เป็น JWT หรือ opaque, อายุเท่าไร, refresh แบบ rotate ไหม              | BFF ต้องรู้ว่าจะ refresh เมื่อไร                    | JWT 15 นาที / refresh 8 ชม. rotate | BE               |           |          |       | Open  |
-| Q-AU-05 | นโยบายรหัสผ่านและการล็อกบัญชี (กี่ครั้ง, ปลดเองหรือติดต่อ IT)                       | ข้อความบนหน้าจอ                                 | ล็อกหลัง 5 ครั้ง                      | IT Security      |           |          |       | Open  |
-| Q-AU-06 | มี permission/role list ที่ใช้ซ่อน feature (Team Head, Promotion) ไหม        | feature flag ตอนนี้ hard-code                   | ส่ง `permissions[]`                | BA/PO            |           |          |       | Open  |
-| Q-AU-07 | login จาก IC ได้กี่ session พร้อมกัน                                         |                                               | ไม่จำกัด                            | IT Security      |           |          |       | Open  |
+| #       | คำถาม                                                                   | ทำไมสำคัญ                                      | สมมติฐานใน draft                   | ผู้ตอบ (บทบาท)     | ชื่อ  | กำหนดตอบ | คำตอบ | สถานะ |
+| ------- | ----------------------------------------------------------------------- | --------------------------------------------- | --------------------------------- | ---------------- | --- | -------- | ----- | ----- |
+| Q-AU-01 | BFF ต้องยืนยันตัวเองกับ Backend อย่างไร (client credentials / mTLS / API key) | security ของ server-to-server                 | client credentials                | BE + IT Security |     |          |       | Open  |
+| Q-AU-02 | ใช้ SSO องค์กร (OIDC/SAML ผ่าน AD) แทน username/password ได้ไหม             | ถ้าได้ flow จะเป็น redirect แทนฟอร์ม              | ใช้ฟอร์ม + `POST /v1/auth/token`    | IT Security      |     |          |       | Open  |
+| Q-AU-03 | อีเมลรีเซ็ตส่งจากระบบไหน และตั้ง base URL ของลิงก์ต่อ environment อย่างไร         | ลิงก์ต้องเปิด `/reset-password?token=` ของ Portal | BE ส่ง และตั้ง base URL ใน config    | BE               |     |          |       | Open  |
+| Q-AU-04 | token เป็น JWT หรือ opaque, อายุเท่าไร, refresh แบบ rotate ไหม              | BFF ต้องรู้ว่าจะ refresh เมื่อไร                    | JWT 15 นาที / refresh 8 ชม. rotate | BE               |     |          |       | Open  |
+| Q-AU-05 | นโยบายรหัสผ่านและการล็อกบัญชี (กี่ครั้ง, ปลดเองหรือติดต่อ IT)                       | ข้อความบนหน้าจอ                                 | ล็อกหลัง 5 ครั้ง                      | IT Security      |     |          |       | Open  |
+| Q-AU-06 | มี permission/role list ที่ใช้ซ่อน feature (Team Head, Promotion) ไหม        | feature flag ตอนนี้ hard-code                   | ส่ง `permissions[]`                | BA/PO            |     |          |       | Open  |
+| Q-AU-07 | login จาก IC ได้กี่ session พร้อมกัน                                         |                                               | ไม่จำกัด                            | IT Security      |     |          |       | Open  |
 
 ## 10. Out of scope
 
