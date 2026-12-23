@@ -1,9 +1,23 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { expectContract } from "@/server/testing/contract";
+import { expectContract, expectSchema } from "@/server/testing/contract";
 import { UpstreamError, type UpstreamRequest } from "@/server/be/types";
 import { MOCK_EXPIRED_RESET_TOKEN, MOCK_LOCKED_EMPLOYEE_ID, MOCK_WRONG_PASSWORD } from "./auth";
 import { mockUpstream } from "./index";
+
+/**
+ * Sign-in left the contract (Dev's central authentication system, 2026-12-23):
+ * the mock's stand-in `/auth/*` is checked against its own shape (`sign-in-types`).
+ */
+function expectTokens(body: unknown) {
+  expect(body).toEqual({
+    accessToken: expect.any(String),
+    tokenType: "Bearer",
+    expiresIn: expect.any(Number),
+    refreshToken: expect.any(String),
+    refreshExpiresIn: expect.any(Number),
+  });
+}
 
 const requestId = "test-request-0001";
 
@@ -34,18 +48,14 @@ async function failure(request: Omit<UpstreamRequest, "requestId">): Promise<Ups
 describe("mock backend matches the Upstream contract", () => {
   it("POST /v1/auth/token, /refresh, /logout", async () => {
     const tokens = await signIn();
-    expectContract("upstream", { path: "/v1/auth/token", method: "post", status: 200 }, tokens);
+    expectTokens(tokens);
 
     const refreshed = await call({
       method: "POST",
       path: "/auth/token/refresh",
       body: { refreshToken: tokens.refreshToken },
     });
-    expectContract(
-      "upstream",
-      { path: "/v1/auth/token/refresh", method: "post", status: 200 },
-      refreshed.body,
-    );
+    expectTokens(refreshed.body);
 
     // Rotation: the old refresh token is spent.
     const reused = await failure({
@@ -71,11 +81,7 @@ describe("mock backend matches the Upstream contract", () => {
     });
     expect(wrong.status).toBe(401);
     expect(wrong.code).toBe("AUTH_INVALID_CREDENTIALS");
-    expectContract(
-      "upstream",
-      { path: "/v1/auth/token", method: "post", status: 401 },
-      wrong.problem,
-    );
+    expectSchema("upstream", "Problem", wrong.problem);
 
     const locked = await failure({
       method: "POST",
@@ -83,11 +89,7 @@ describe("mock backend matches the Upstream contract", () => {
       body: { employeeId: MOCK_LOCKED_EMPLOYEE_ID, password: "x" },
     });
     expect(locked.code).toBe("AUTH_ACCOUNT_LOCKED");
-    expectContract(
-      "upstream",
-      { path: "/v1/auth/token", method: "post", status: 423 },
-      locked.problem,
-    );
+    expectSchema("upstream", "Problem", locked.problem);
 
     const reset = await failure({
       method: "POST",
@@ -102,11 +104,7 @@ describe("mock backend matches the Upstream contract", () => {
       body: { token: "prt_ok", newPassword: "short" },
     });
     expect(short.code).toBe("PASSWORD_POLICY_VIOLATION");
-    expectContract(
-      "upstream",
-      { path: "/v1/auth/password-resets", method: "post", status: 422 },
-      short.problem,
-    );
+    expectSchema("upstream", "Problem", short.problem);
   });
 
   it("GET /v1/me", async () => {

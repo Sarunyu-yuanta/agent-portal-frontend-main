@@ -1,121 +1,4 @@
-# Upstream schemas — Auth & Me (Backend → BFF)
-
-TokenRequest:
-  type: object
-  required: [employeeId, password]
-  properties:
-    employeeId:
-      type: string
-      description: |-
-        Employee ID the IC signs in with (the login form's "identifier").
-
-        รหัสพนักงานที่ IC ใช้ login (ช่อง "identifier" ในฟอร์ม login)
-      example: "100234"
-    password:
-      type: string
-      description: |-
-        The IC's password. Write-only: never logged, echoed or returned.
-
-        รหัสผ่านของ IC เป็น writeOnly ห้าม log ห้ามส่งกลับใน response หรือ error
-      format: password
-      writeOnly: true
-      example: "********"
-
-TokenResponse:
-  type: object
-  description: Issued tokens. The BFF keeps them server-side / in an HttpOnly cookie — they never reach the browser.
-  required: [accessToken, tokenType, expiresIn, refreshToken, refreshExpiresIn]
-  properties:
-    accessToken:
-      type: string
-      description: |-
-        Bearer token (JWT or opaque) for subsequent upstream calls.
-
-        Bearer token (JWT หรือ opaque ตาม Q-AU-04) ที่ BFF ใช้เรียก upstream ต่อ ไม่ส่งถึง browser
-      example: eyJhbGciOi...
-    tokenType:
-      type: string
-      description: |-
-        Token scheme for the `Authorization` header; always `Bearer`.
-
-        ชนิดของ token สำหรับ header `Authorization` เป็น `Bearer` เสมอ
-      enum: [Bearer]
-    expiresIn:
-      type: integer
-      description: |-
-        Access-token lifetime, seconds.
-
-        อายุของ access token เป็นวินาที (เสนอ 900 = 15 นาที) BFF ใช้กำหนดเวลา refresh
-      example: 900
-    refreshToken:
-      type: string
-      description: |-
-        Token the BFF exchanges for a new token pair at `POST /v1/auth/token/refresh` (rotated on every use). Kept server-side only.
-
-        token ที่ BFF ใช้แลก token ชุดใหม่ที่ `POST /v1/auth/token/refresh` (rotate ทุกครั้งที่ใช้) เก็บที่ฝั่ง server เท่านั้น
-      example: def50200a1b2...
-    refreshExpiresIn:
-      type: integer
-      description: |-
-        Refresh-token lifetime, seconds.
-
-        อายุของ refresh token เป็นวินาที (เสนอ 28800 = 8 ชม. หนึ่งวันทำงาน) คือเวลาที่ session ของ BFF หมดอายุ
-      example: 28800
-
-RefreshRequest:
-  type: object
-  required: [refreshToken]
-  properties:
-    refreshToken:
-      type: string
-      description: |-
-        The current refresh token. It is rotated: the response carries a new one and this one stops working.
-
-        refresh token ปัจจุบัน ระบบจะ rotate คือ response ให้ตัวใหม่ และตัวนี้ใช้ไม่ได้อีก
-
-LogoutRequest:
-  type: object
-  required: [refreshToken]
-  properties:
-    refreshToken:
-      type: string
-      description: |-
-        Revoked together with every access token issued from it.
-
-        refresh token ของ session ที่ logout ถูกเพิกถอนพร้อม access token ทุกตัวที่ออกจากมัน
-
-PasswordResetRequest:
-  type: object
-  required: [email]
-  properties:
-    email:
-      type: string
-      description: |-
-        Work email of the IC asking for a reset link. The response is the same (202) whether or not the email exists.
-
-        อีเมลที่ทำงานของ IC ที่ขอลิงก์รีเซ็ตรหัส ตอบเหมือนกัน (202) เสมอไม่ว่าอีเมลมีจริงหรือไม่
-      format: email
-      example: ic.user@example.com
-
-PasswordReset:
-  type: object
-  required: [token, newPassword]
-  properties:
-    token:
-      type: string
-      description: |-
-        One-time token from the reset link.
-
-        token ใช้ครั้งเดียวจากลิงก์รีเซ็ต (`/reset-password?token=`) มีอายุจำกัด (เสนอ 30 นาที)
-    newPassword:
-      type: string
-      description: |-
-        The new password; at least 8 characters, the full policy is enforced by the backend (Q-AU-05). Write-only.
-
-        รหัสผ่านใหม่ อย่างน้อย 8 ตัวอักษร นโยบายเต็มอยู่ที่ backend (Q-AU-05) เป็น writeOnly
-      format: password
-      writeOnly: true
-      minLength: 8
+# Upstream schemas — Me (Backend → BFF). Sign-in is Dev's central authentication system, outside this contract.
 
 Ic:
   type: object
@@ -153,9 +36,9 @@ Ic:
     email:
       type: string
       description: |-
-        Work email of the IC; where password-reset links are sent.
+        Work email of the IC.
 
-        อีเมลที่ทำงานของ IC ใช้ส่งลิงก์รีเซ็ตรหัสผ่าน
+        อีเมลที่ทำงานของ IC
       format: email
       example: ic.user@example.com
     role:

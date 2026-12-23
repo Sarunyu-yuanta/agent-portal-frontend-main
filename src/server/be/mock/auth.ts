@@ -12,6 +12,14 @@ import { randomBytes } from "node:crypto";
 import type { Up } from "@/server/contract";
 import { MOCK_CURRENT_IC } from "@/mocks/session";
 import { noContent, ok, problem, type MockContext, type MockRoutes } from "./router";
+import type {
+  LogoutRequest,
+  PasswordReset,
+  PasswordResetRequest,
+  RefreshRequest,
+  TokenRequest,
+  TokenResponse,
+} from "@/server/bff/sign-in-types";
 
 export const MOCK_WRONG_PASSWORD = "wrong-password";
 export const MOCK_LOCKED_EMPLOYEE_ID = "999423";
@@ -30,7 +38,7 @@ function token(prefix: string) {
   return `${prefix}_${randomBytes(24).toString("base64url")}`;
 }
 
-function issue(employeeId: string): Up<"TokenResponse"> {
+function issue(employeeId: string): TokenResponse {
   const now = Date.now();
   const accessToken = token("mock_at");
   const refreshToken = token("mock_rt");
@@ -88,7 +96,7 @@ function mockIc(employeeId: string): Up<"Ic"> {
 
 export const authRoutes: MockRoutes = {
   "POST /auth/token": (ctx) => {
-    const { employeeId, password } = body<Up<"TokenRequest">>(ctx);
+    const { employeeId, password } = body<TokenRequest>(ctx);
     if (!employeeId) throw validationFailed(ctx, "employeeId");
     if (!password) throw validationFailed(ctx, "password");
     if (employeeId === MOCK_LOCKED_EMPLOYEE_ID) {
@@ -103,7 +111,7 @@ export const authRoutes: MockRoutes = {
   },
 
   "POST /auth/token/refresh": (ctx) => {
-    const { refreshToken } = body<Up<"RefreshRequest">>(ctx);
+    const { refreshToken } = body<RefreshRequest>(ctx);
     const grant = refreshToken ? refreshTokens.get(refreshToken) : undefined;
     if (!refreshToken || !grant || grant.expiresAt <= Date.now()) {
       throw problem(401, "AUTH_REFRESH_TOKEN_INVALID", "Unauthorized", ctx.requestId);
@@ -114,20 +122,20 @@ export const authRoutes: MockRoutes = {
   },
 
   "POST /auth/logout": (ctx) => {
-    const { refreshToken } = body<Up<"LogoutRequest">>(ctx);
+    const { refreshToken } = body<LogoutRequest>(ctx);
     if (refreshToken) refreshTokens.delete(refreshToken);
     if (ctx.accessToken) accessTokens.delete(ctx.accessToken);
     return noContent();
   },
 
   "POST /auth/password-reset-requests": (ctx) => {
-    const { email } = body<Up<"PasswordResetRequest">>(ctx);
+    const { email } = body<PasswordResetRequest>(ctx);
     if (!email) throw validationFailed(ctx, "email");
     return ok(undefined, 202);
   },
 
   "POST /auth/password-resets": (ctx) => {
-    const { token: resetToken, newPassword } = body<Up<"PasswordReset">>(ctx);
+    const { token: resetToken, newPassword } = body<PasswordReset>(ctx);
     if (!resetToken) throw validationFailed(ctx, "token");
     if (resetToken === MOCK_EXPIRED_RESET_TOKEN) {
       throw problem(400, "RESET_TOKEN_INVALID", "Reset link invalid", ctx.requestId, {

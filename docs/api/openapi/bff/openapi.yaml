@@ -7,14 +7,14 @@ info:
     **Status: DRAFT. Owned by the frontend team. The backend team does not implement this.**
 
     The BFF lives in this repo as Next.js Route Handlers (`src/app/api/v1/…`).
-    It calls the *upstream* contract (`docs/api/openapi/upstream`), combines
+    It calls the *upstream* contract (the Upstream API), combines
     several upstream calls per screen, maps upstream shapes to screen shapes, and
     keeps tokens server-side.
 
-    - Auth: HttpOnly session cookie `ic_session`, set by `POST /session`.
+    - Auth: HttpOnly session cookie `ic_session`, set when the IC signs in. Sign-in
+      itself is Dev's central authentication system and is not part of this contract.
       State-changing requests must come from the portal origin (the BFF checks `Origin`).
     - Errors: RFC 9457 Problem Details, same `code` catalog as upstream.
-    - Conventions and the differences from upstream: `docs/api/conventions.md`.
     - Live updates: `GET /events` (SSE). Its source is the backend's webhooks,
       received at `POST /api/v1/webhooks/backend` — an internal route documented
       in the upstream spec's *Webhooks*, not callable from the browser.
@@ -26,8 +26,6 @@ servers:
 security:
   - sessionCookie: []
 tags:
-  - name: Session
-    description: Sign-in, sign-out, current IC, password reset.
   - name: Clients
     description: Client Hub, Client Full Profile, Command Center client widgets.
   - name: Orders
@@ -59,14 +57,6 @@ tags:
   - name: Calendar
     description: Corporate actions, product events, desk events and market holidays.
 paths:
-  /session:
-    $ref: paths/session.yaml#/session
-  /session/me:
-    $ref: paths/session.yaml#/sessionMe
-  /password-reset-requests:
-    $ref: paths/session.yaml#/passwordResetRequests
-  /password-resets:
-    $ref: paths/session.yaml#/passwordResets
   /clients:
     $ref: paths/clients.yaml#/clients
   /clients/{clientId}/overview:
@@ -210,4 +200,4 @@ components:
       type: apiKey
       in: cookie
       name: ic_session
-      description: HttpOnly; Secure; SameSite=Lax. Opaque session id — the upstream tokens stay in the BFF.
+      description: HttpOnly; Secure; SameSite=Lax. Opaque session id, set at sign-in (Dev's central authentication system) — the upstream tokens stay in the BFF.

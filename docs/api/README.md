@@ -91,15 +91,15 @@ redocly.yaml                 ← กฎ lint (camelCase, kebab-case path, ต้
 
 Domain ที่ทำแล้ว:
 
-| Domain                     | Requirement                                                        | Contract                                                     | สถานะ |
-| -------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------ | ----- |
-| Auth/Session               | [requirements/auth-session.md](requirements/auth-session.md)       | [contracts/auth-session.md](contracts/auth-session.md)       | Draft |
-| Clients                    | [requirements/clients.md](requirements/clients.md)                 | [contracts/clients.md](contracts/clients.md)                 | Draft |
-| Orders                     | [requirements/orders.md](requirements/orders.md)                   | [contracts/orders.md](contracts/orders.md)                   | Draft |
-| Product Catalog            | [requirements/product-catalog.md](requirements/product-catalog.md) | [contracts/product-catalog.md](contracts/product-catalog.md) | Draft |
-| Insights                   | [requirements/insights.md](requirements/insights.md)               | [contracts/insights.md](contracts/insights.md)               | Draft |
-| Notes, Reminders, Calendar | [requirements/notes-calendar.md](requirements/notes-calendar.md)   | [contracts/notes-calendar.md](contracts/notes-calendar.md)   | Draft |
-| Command Center             | [requirements/command-center.md](requirements/command-center.md)   | [contracts/command-center.md](contracts/command-center.md)   | Draft |
+| Domain                                                  | Requirement                                                        | Contract                                                     | สถานะ |
+| ------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------ | ----- |
+| Auth/Session (`/v1/me` เท่านั้น · login ใช้ระบบกลางของ Dev) | [requirements/auth-session.md](requirements/auth-session.md)       | [contracts/auth-session.md](contracts/auth-session.md)       | Draft |
+| Clients                                                 | [requirements/clients.md](requirements/clients.md)                 | [contracts/clients.md](contracts/clients.md)                 | Draft |
+| Orders                                                  | [requirements/orders.md](requirements/orders.md)                   | [contracts/orders.md](contracts/orders.md)                   | Draft |
+| Product Catalog                                         | [requirements/product-catalog.md](requirements/product-catalog.md) | [contracts/product-catalog.md](contracts/product-catalog.md) | Draft |
+| Insights                                                | [requirements/insights.md](requirements/insights.md)               | [contracts/insights.md](contracts/insights.md)               | Draft |
+| Notes, Reminders, Calendar                              | [requirements/notes-calendar.md](requirements/notes-calendar.md)   | [contracts/notes-calendar.md](contracts/notes-calendar.md)   | Draft |
+| Command Center                                          | [requirements/command-center.md](requirements/command-center.md)   | [contracts/command-center.md](contracts/command-center.md)   | Draft |
 
 ทุก domain ที่อยู่ในเฟสนี้มี draft ครบแล้ว
 

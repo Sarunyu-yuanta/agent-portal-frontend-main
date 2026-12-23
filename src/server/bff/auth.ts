@@ -1,6 +1,6 @@
 import "server-only";
 import { callUpstream, UpstreamError } from "@/server/be/upstream";
-import type { Bff, Up } from "@/server/contract";
+import type { Up } from "@/server/contract";
 import { reportError } from "@/lib/report-error";
 import { validationFailed } from "./problem";
 import {
@@ -11,9 +11,15 @@ import {
   sessionStore,
   type Session,
 } from "./session";
+import type {
+  CurrentIc,
+  SessionView,
+  SignInRequest,
+  TokenResponse,
+} from "@/server/bff/sign-in-types";
 
 /** Upstream `Ic` → the `CurrentIc` the screens show (contract: BFF `Session.ic`). */
-export function toCurrentIc(ic: Up<"Ic">): Bff<"CurrentIc"> {
+export function toCurrentIc(ic: Up<"Ic">): CurrentIc {
   const words = ic.displayName.trim().split(/\s+/).filter(Boolean);
   const initials = [words[0], words.length > 1 ? words[words.length - 1] : undefined]
     .map((word) => word?.[0] ?? "")
@@ -29,7 +35,7 @@ export function toCurrentIc(ic: Up<"Ic">): Bff<"CurrentIc"> {
   };
 }
 
-export function sessionView(session: Session): Bff<"Session"> {
+export function sessionView(session: Session): SessionView {
   return { ic: session.ic, expiresAt: new Date(session.expiresAt).toISOString() };
 }
 
@@ -45,15 +51,11 @@ function requireString(value: unknown, field: string): string {
  * hand the browser an HttpOnly cookie. Always a NEW session id — never reuse
  * one the browser brought (session fixation).
  */
-export async function signIn(
-  request: Request,
-  body: Partial<Bff<"SignInRequest">>,
-  requestId: string,
-) {
+export async function signIn(request: Request, body: Partial<SignInRequest>, requestId: string) {
   const employeeId = requireString(body.employeeId, "employeeId");
   const password = requireString(body.password, "password");
 
-  const tokens = await callUpstream<Up<"TokenResponse">>({
+  const tokens = await callUpstream<TokenResponse>({
     method: "POST",
     path: "/auth/token",
     body: { employeeId, password },

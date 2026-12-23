@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { expectContract } from "@/server/testing/contract";
+import { expectContract, expectSchema } from "@/server/testing/contract";
 import { resetServerEnvForTests } from "@/server/env";
 import { setUpstreamForTests } from "@/server/be/upstream";
 import { mockUpstream } from "@/server/be/mock";
@@ -15,6 +15,22 @@ import * as meRoute from "@/app/api/v1/session/me/route";
 import * as clientsRoute from "@/app/api/v1/clients/route";
 import * as resetRequestRoute from "@/app/api/v1/password-reset-requests/route";
 import * as resetRoute from "@/app/api/v1/password-resets/route";
+
+/**
+ * Sign-in left the contract (Dev's central authentication system, 2026-12-23):
+ * the stand-in `/session` is checked against its own shape (`sign-in-types`).
+ */
+function expectSessionView(body: unknown) {
+  expect(body).toEqual({
+    ic: expect.objectContaining({
+      name: expect.any(String),
+      role: expect.any(String),
+      team: expect.any(String),
+      initials: expect.any(String),
+    }),
+    expiresAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+  });
+}
 
 const ORIGIN = "http://portal.test";
 const noParams = { params: Promise.resolve({}) };
@@ -52,7 +68,7 @@ describe("POST /api/v1/session", () => {
     const { res, setCookie } = await signIn();
     expect(res.status).toBe(200);
     const body = await res.json();
-    expectContract("bff", { path: "/session", method: "post", status: 200 }, body);
+    expectSessionView(body);
     expect(body.ic).toMatchObject({
       name: "Thanakorn Wattana",
       team: "Bangna Branch (BGN1A01)",
@@ -79,7 +95,7 @@ describe("POST /api/v1/session", () => {
     expect(wrong.res.status).toBe(401);
     expect(wrong.res.headers.get("content-type")).toBe("application/problem+json");
     const problem = await wrong.res.json();
-    expectContract("bff", { path: "/session", method: "post", status: 401 }, problem);
+    expectSchema("bff", "Problem", problem);
     expect(problem.code).toBe("AUTH_INVALID_CREDENTIALS");
     expect(wrong.setCookie).toBe("");
 
@@ -95,7 +111,7 @@ describe("POST /api/v1/session", () => {
     );
     expect(res.status).toBe(400);
     const problem = await res.json();
-    expectContract("bff", { path: "/session", method: "post", status: 400 }, problem);
+    expectSchema("bff", "Problem", problem);
     expect(problem.errors[0].field).toBe("password");
   });
 
@@ -147,7 +163,7 @@ describe("GET /api/v1/session/me and DELETE /api/v1/session", () => {
     const { cookie } = await signIn();
     const me = await meRoute.GET(request("/session/me", { cookie }), noParams);
     expect(me.status).toBe(200);
-    expectContract("bff", { path: "/session/me", method: "get", status: 200 }, await me.json());
+    expectSessionView(await me.json());
 
     const out = await sessionRoute.DELETE(
       request("/session", { method: "DELETE", cookie }),
@@ -159,7 +175,7 @@ describe("GET /api/v1/session/me and DELETE /api/v1/session", () => {
     const after = await meRoute.GET(request("/session/me", { cookie }), noParams);
     expect(after.status).toBe(401);
     const problem = await after.json();
-    expectContract("bff", { path: "/session/me", method: "get", status: 401 }, problem);
+    expectSchema("bff", "Problem", problem);
     expect(problem.code).toBe("SESSION_REQUIRED");
     expect(after.headers.get("set-cookie")).toMatch(/Max-Age=0/);
   });
@@ -291,7 +307,7 @@ describe("password reset", () => {
     );
     expect(bad.status).toBe(400);
     const problem = await bad.json();
-    expectContract("bff", { path: "/password-resets", method: "post", status: 400 }, problem);
+    expectSchema("bff", "Problem", problem);
     expect(problem.code).toBe("RESET_TOKEN_INVALID");
 
     const good = await resetRoute.POST(

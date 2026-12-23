@@ -24,7 +24,7 @@
 | PATCH  | แก้บาง field (JSON Merge Patch) | ✗                        | 200                           |
 | DELETE | ลบ                             | ✓                        | 204                           |
 
-- Command ที่ไม่ใช่ CRUD ให้ตั้งเป็นคำนามของสิ่งที่สร้าง เช่น `POST /auth/password-reset-requests` ไม่ใช้ `POST /resetPassword`
+- Command ที่ไม่ใช่ CRUD ให้ตั้งเป็นคำนามของสิ่งที่สร้าง เช่น `POST /client-call-logs` ไม่ใช้ `POST /logCall`
 
 ## 2. JSON
 
@@ -88,13 +88,13 @@
 ```json
 {
   "type": "about:blank",
-  "title": "Invalid credentials",
-  "status": 401,
-  "detail": "Employee ID or password is incorrect.",
-  "instance": "/v1/auth/token",
-  "code": "AUTH_INVALID_CREDENTIALS",
+  "title": "Client not in book",
+  "status": 403,
+  "detail": "The client is not in your book.",
+  "instance": "/v1/clients/999999",
+  "code": "CLIENT_NOT_IN_BOOK",
   "requestId": "01JF3Z8Q4T6V7W8X9Y0Z1A2B3C",
-  "errors": [{ "field": "password", "code": "REQUIRED", "message": "..." }]
+  "errors": [{ "field": "body", "code": "TOO_LONG", "message": "..." }]
 }
 ```
 
@@ -109,49 +109,42 @@
 | 404    | ไม่มี resource                                   |
 | 409    | state ชนกัน (เช่น จองซ้ำ, quota เต็ม)              |
 | 422    | ผ่านรูปแบบแล้วแต่ผิดกฎธุรกิจ                          |
-| 423    | บัญชีถูกล็อก                                       |
 | 429    | เกิน rate limit (+ `Retry-After`)               |
 | 500    | ข้อผิดพลาดที่ไม่คาดคิด                               |
 | 503    | ระบบปลายทางล่มหรือ timeout (+ `Retry-After` ถ้ารู้) |
 
 **Error code catalog** (เพิ่มได้ต่อ domain ในหน้า Contract):
 
-| code                         | status | ความหมาย                                                     |
-| ---------------------------- | ------ | ------------------------------------------------------------ |
-| `VALIDATION_FAILED`          | 400    | field ไม่ผ่าน ดู `errors[]`                                     |
-| `AUTH_INVALID_CREDENTIALS`   | 401    | รหัสพนักงานหรือรหัสผ่านผิด (ห้ามบอกว่าผิดตัวไหน)                       |
-| `AUTH_TOKEN_EXPIRED`         | 401    | access token หมดอายุ ให้ refresh                               |
-| `SESSION_REQUIRED`           | 401    | (BFF) ไม่มี cookie `ic_session` หรือ session หมดแล้ว → หน้า login |
-| `ORIGIN_NOT_ALLOWED`         | 403    | (BFF) request ที่เปลี่ยน state ไม่ได้มาจาก origin ของ Portal       |
-| `AUTH_REFRESH_TOKEN_INVALID` | 401    | refresh token ใช้ไม่ได้ ให้ login ใหม่                            |
-| `AUTH_ACCOUNT_DISABLED`      | 403    | บัญชีถูกปิดหรือไม่ใช่ IC                                            |
-| `AUTH_ACCOUNT_LOCKED`        | 423    | ล็อกจากการใส่รหัสผิดหลายครั้ง                                      |
-| `RESET_TOKEN_INVALID`        | 400    | ลิงก์รีเซ็ตหมดอายุ ใช้แล้ว หรือไม่มีจริง                                |
-| `PASSWORD_POLICY_VIOLATION`  | 422    | รหัสใหม่ไม่ผ่านนโยบาย                                            |
-| `CLIENT_NOT_FOUND`           | 404    | ไม่มีลูกค้ารหัสนี้                                                  |
-| `CLIENT_NOT_IN_BOOK`         | 403    | ลูกค้าไม่ได้อยู่ในความดูแลของ IC ที่ login                            |
-| `PRODUCT_NOT_FOUND`          | 404    | ไม่มีสินค้า/หุ้น/กองทุนรหัสนี้                                         |
-| `CONTENT_NOT_FOUND`          | 404    | ไม่มีบทความ/ฉบับ House View/รายงานรหัสนี้                          |
-| `DOCUMENT_NOT_FOUND`         | 404    | ไม่มีไฟล์รหัสนี้ หรือ IC ไม่มีสิทธิ์เห็น                                  |
-| `NOTE_NOT_FOUND`             | 404    | ไม่มีโน้ตรหัสนี้ หรือเป็นโน้ตของ IC อื่น                                |
-| `NOTE_EMPTY`                 | 422    | หัวข้อและเนื้อหาของโน้ตว่างทั้งคู่                                     |
-| `ALERT_NOT_FOUND`            | 404    | ไม่มี risk alert นี้ ปิดไปแล้ว หรือไม่อยู่ใน book                      |
-| `ALERT_NOT_DISMISSIBLE`      | 422    | alert นี้ IC กด Acknowledge ไม่ได้                               |
-| `RATE_LIMITED`               | 429    | เรียกถี่เกิน                                                     |
-| `UPSTREAM_UNAVAILABLE`       | 503    | ระบบปลายทางไม่ตอบ                                             |
-| `PRODUCT_CLOSED`             | 409    | สินค้าปิดจองแล้ว                                                 |
-| `QUOTA_EXCEEDED`             | 409    | ยอดเกินโควตาที่เหลือ                                             |
-| `BOOKING_NOT_CANCELLABLE`    | 409    | เลยจุดที่ยกเลิกการจองได้แล้ว                                       |
-| `IDEMPOTENCY_KEY_REUSED`     | 409    | ใช้ `Idempotency-Key` เดิมกับ body ที่ต่างไป                       |
-| `BELOW_MIN_TICKET`           | 422    | ยอดต่ำกว่าขั้นต่ำของสินค้า                                          |
-| `INSUFFICIENT_CASH`          | 422    | เงินสดของลูกค้าไม่พอ                                             |
-| `CLIENT_NOT_READY`           | 422    | ลูกค้ายังไม่ผ่าน 4 ข้อ (`errors[]` บอกข้อที่ไม่ผ่าน)                    |
-| `EVIDENCE_REQUIRED`          | 422    | ไม่มีหลักฐาน หรือหลักฐานเป็นของลูกค้าคนอื่น                            |
-| `FILE_TOO_LARGE`             | 413    | ไฟล์หลักฐานใหญ่เกิน                                              |
-| `FILE_TYPE_NOT_ALLOWED`      | 415    | ชนิดไฟล์หลักฐานไม่อนุญาต                                          |
-| `CLIENT_TIER_NOT_ELIGIBLE`   | 422    | ลูกค้าระดับสมาชิกต่ำกว่าที่สินค้ากำหนด (Offer)                         |
-| `WEBHOOK_SIGNATURE_INVALID`  | 401    | ลายเซ็น webhook ผิดหรือเก่าเกิน 5 นาที                             |
-| `INTERNAL_ERROR`             | 500    | อื่น ๆ                                                         |
+| code                        | status | ความหมาย                                                     |
+| --------------------------- | ------ | ------------------------------------------------------------ |
+| `VALIDATION_FAILED`         | 400    | field ไม่ผ่าน ดู `errors[]`                                     |
+| `AUTH_TOKEN_EXPIRED`        | 401    | access token (จากระบบกลางของ Dev) หมดอายุ ให้ต่ออายุ             |
+| `SESSION_REQUIRED`          | 401    | (BFF) ไม่มี cookie `ic_session` หรือ session หมดแล้ว → หน้า login |
+| `ORIGIN_NOT_ALLOWED`        | 403    | (BFF) request ที่เปลี่ยน state ไม่ได้มาจาก origin ของ Portal       |
+| `CLIENT_NOT_FOUND`          | 404    | ไม่มีลูกค้ารหัสนี้                                                  |
+| `CLIENT_NOT_IN_BOOK`        | 403    | ลูกค้าไม่ได้อยู่ในความดูแลของ IC ที่ login                            |
+| `PRODUCT_NOT_FOUND`         | 404    | ไม่มีสินค้า/หุ้น/กองทุนรหัสนี้                                         |
+| `CONTENT_NOT_FOUND`         | 404    | ไม่มีบทความ/ฉบับ House View/รายงานรหัสนี้                          |
+| `DOCUMENT_NOT_FOUND`        | 404    | ไม่มีไฟล์รหัสนี้ หรือ IC ไม่มีสิทธิ์เห็น                                  |
+| `NOTE_NOT_FOUND`            | 404    | ไม่มีโน้ตรหัสนี้ หรือเป็นโน้ตของ IC อื่น                                |
+| `NOTE_EMPTY`                | 422    | หัวข้อและเนื้อหาของโน้ตว่างทั้งคู่                                     |
+| `ALERT_NOT_FOUND`           | 404    | ไม่มี risk alert นี้ ปิดไปแล้ว หรือไม่อยู่ใน book                      |
+| `ALERT_NOT_DISMISSIBLE`     | 422    | alert นี้ IC กด Acknowledge ไม่ได้                               |
+| `RATE_LIMITED`              | 429    | เรียกถี่เกิน                                                     |
+| `UPSTREAM_UNAVAILABLE`      | 503    | ระบบปลายทางไม่ตอบ                                             |
+| `PRODUCT_CLOSED`            | 409    | สินค้าปิดจองแล้ว                                                 |
+| `QUOTA_EXCEEDED`            | 409    | ยอดเกินโควตาที่เหลือ                                             |
+| `BOOKING_NOT_CANCELLABLE`   | 409    | เลยจุดที่ยกเลิกการจองได้แล้ว                                       |
+| `IDEMPOTENCY_KEY_REUSED`    | 409    | ใช้ `Idempotency-Key` เดิมกับ body ที่ต่างไป                       |
+| `BELOW_MIN_TICKET`          | 422    | ยอดต่ำกว่าขั้นต่ำของสินค้า                                          |
+| `INSUFFICIENT_CASH`         | 422    | เงินสดของลูกค้าไม่พอ                                             |
+| `CLIENT_NOT_READY`          | 422    | ลูกค้ายังไม่ผ่าน 4 ข้อ (`errors[]` บอกข้อที่ไม่ผ่าน)                    |
+| `EVIDENCE_REQUIRED`         | 422    | ไม่มีหลักฐาน หรือหลักฐานเป็นของลูกค้าคนอื่น                            |
+| `FILE_TOO_LARGE`            | 413    | ไฟล์หลักฐานใหญ่เกิน                                              |
+| `FILE_TYPE_NOT_ALLOWED`     | 415    | ชนิดไฟล์หลักฐานไม่อนุญาต                                          |
+| `CLIENT_TIER_NOT_ELIGIBLE`  | 422    | ลูกค้าระดับสมาชิกต่ำกว่าที่สินค้ากำหนด (Offer)                         |
+| `WEBHOOK_SIGNATURE_INVALID` | 401    | ลายเซ็น webhook ผิดหรือเก่าเกิน 5 นาที                             |
+| `INTERNAL_ERROR`            | 500    | อื่น ๆ                                                         |
 
 ## 6. Header
 
@@ -166,9 +159,9 @@
 
 ## 7. Auth และ Data scope
 
-- **Backend เป็นเจ้าของ identity** ผ่าน `POST /v1/auth/token` ซึ่งคืน access + refresh token ให้ BFF
+- **การเข้าสู่ระบบใช้ระบบกลางของ Dev** (ไม่อยู่ใน contract ตัดสินใจ 2026-12-23) Backend รับ access token ของระบบกลางเป็น `Authorization: Bearer` และให้ข้อมูล IC ผ่าน `GET /v1/me` ([contracts/auth-session.md](contracts/auth-session.md))
 - BFF เก็บ token ไว้ฝั่ง server แล้วให้ browser ถือแค่ cookie `ic_session` (`HttpOnly; Secure; SameSite=Lax`) ห้ามเก็บ token ใน localStorage/sessionStorage ([architecture.md §7](../architecture.md))
-- BFF ต้องยืนยันตัวเองกับ Backend ด้วย (client credentials หรือ mTLS ซึ่งเป็น Open question ของ Auth)
+- BFF ต้องยืนยันตัวเองกับ Backend ด้วย (client credentials หรือ mTLS ซึ่งเป็น Open question Q-AU-01)
 - **Data scope อยู่ที่ Backend**: ทุก endpoint กรองข้อมูลตาม IC ใน token ห้ามรับ `icId` จาก client มากรอง ถ้าลูกค้าไม่อยู่ใน book ของ IC ให้ตอบ 403 `CLIENT_NOT_IN_BOOK`
 - BFF ตรวจ `Origin` ของ request ที่เปลี่ยน state (POST/PUT/PATCH/DELETE) ต้องเป็น origin ของ Portal เท่านั้น (กัน CSRF ร่วมกับ SameSite)
 

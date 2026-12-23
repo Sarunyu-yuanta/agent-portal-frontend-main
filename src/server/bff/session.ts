@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import type { Bff } from "@/server/contract";
 import { serverEnv } from "@/server/env";
+import type { CurrentIc } from "@/server/bff/sign-in-types";
 
 /** The browser holds only this cookie; the tokens stay on the server (conventions §7). */
 export const SESSION_COOKIE = "ic_session";
@@ -11,7 +11,7 @@ export type Session = {
   id: string;
   /** Upstream `icId` — which events on the SSE stream belong to this session. */
   icId: string;
-  ic: Bff<"CurrentIc">;
+  ic: CurrentIc;
   accessToken: string;
   /** Epoch ms. Refreshed a little before this. */
   accessExpiresAt: number;

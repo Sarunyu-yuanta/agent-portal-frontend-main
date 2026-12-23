@@ -4,96 +4,6 @@
  */
 
 export interface paths {
-  "/session": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Sign in — sets the session cookie
-     * @description BFF calls upstream `POST /v1/auth/token` then `GET /v1/me`, stores the tokens
-     *     server-side and answers with `Set-Cookie: ic_session=…; HttpOnly; Secure; SameSite=Lax; Path=/`.
-     *     Tokens are never sent to the browser.
-     *
-     *     Frontend mapping (`src/features/auth/api/auth.api.ts`):
-     *     401 `AUTH_INVALID_CREDENTIALS` → `SignInError("credentials")`,
-     *     423 `AUTH_ACCOUNT_LOCKED` → `SignInError("locked")`, anything else → connection error.
-     */
-    post: operations["signIn"];
-    /**
-     * Sign out — revokes upstream tokens and clears the cookie
-     * @description Idempotent; answers 204 even without a session.
-     */
-    delete: operations["signOut"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/session/me": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * The current session and signed-in IC
-     * @description Backs `useCurrentIc()` (src/features/auth/hooks/use-current-ic.ts). Tier **On page open**.
-     */
-    get: operations["getSession"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/password-reset-requests": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Request a password-reset email
-     * @description Always 202 (no account enumeration). Proxies upstream `POST /v1/auth/password-reset-requests`.
-     */
-    post: operations["requestPasswordReset"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/password-resets": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Set a new password with the token from the reset link
-     * @description 400 `RESET_TOKEN_INVALID` → `ResetLinkError` in the frontend.
-     */
-    post: operations["resetPassword"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/clients": {
     parameters: {
       query?: never;
@@ -1589,192 +1499,6 @@ export interface components {
        */
       asset?: "STOCK" | "TFEX" | "MUTUAL_FUND" | null;
     };
-    SignInRequest: {
-      /**
-       * @description Employee ID typed on the login form.
-       *
-       *     รหัสพนักงานที่กรอกในฟอร์ม login
-       * @example 100234
-       */
-      employeeId: string;
-      /**
-       * Format: password
-       * @description Password typed on the login form. Write-only; the BFF passes it to `POST /v1/auth/token` and never stores it.
-       *
-       *     รหัสผ่านที่กรอกในฟอร์ม login เป็น writeOnly BFF ส่งต่อไป `POST /v1/auth/token` และไม่เก็บไว้
-       */
-      password: string;
-    };
-    /** @description Matches `CurrentIc` in src/types/session.ts. */
-    CurrentIc: {
-      /**
-       * @description English display name of the signed-in IC (upstream `displayName`); shown in the account menu and as the author of notes/bookings.
-       *
-       *     ชื่อภาษาอังกฤษของ IC ที่ login (`displayName` จาก upstream) แสดงในเมนูบัญชีและเป็นชื่อผู้สร้างโน้ต/การจอง
-       * @example Thanakorn Wattana
-       */
-      name: string;
-      /**
-       * @description Thai display name; null when the backend has none.
-       *
-       *     ชื่อภาษาไทย เป็น null ถ้า backend ไม่มีข้อมูล
-       * @example ธนากร วัฒนา
-       */
-      nameTh?: string | null;
-      /**
-       * @description Role name for display (upstream `role.name`), e.g. "Senior RM".
-       *
-       *     ชื่อตำแหน่งสำหรับแสดงผล (`role.name` จาก upstream) เช่น "Senior RM"
-       * @example Senior RM
-       */
-      role: string;
-      /**
-       * @description Branch name and desk code.
-       *
-       *     ชื่อสาขาและรหัส desk ที่ BFF ประกอบเป็น "ชื่อสาขา (code)"
-       * @example Bangna Branch (BGN1A01)
-       */
-      team: string;
-      /**
-       * @description Avatar initials computed by the BFF: first letter of the first and last word of `name`, upper-cased.
-       *
-       *     ตัวย่อชื่อบน avatar ที่ BFF คำนวณ: ตัวแรกของคำแรกและคำสุดท้ายของ `name` เป็นตัวพิมพ์ใหญ่
-       * @example TW
-       */
-      initials: string;
-      /**
-       * @description Permission codes from upstream `Ic.permissions` used to show/hide features; empty when none (list still to be agreed, Q-AU-06).
-       *
-       *     รหัสสิทธิ์จาก `Ic.permissions` ใช้ซ่อน/แสดง feature เป็น `[]` ถ้าไม่มี (รายการยังรอตกลง Q-AU-06)
-       */
-      permissions?: string[];
-    };
-    Session: {
-      /**
-       * @description The signed-in IC as the screens show it (account menu, author of notes/bookings).
-       *
-       *     IC ที่ login ในรูปที่หน้าจอใช้ (เมนูบัญชี, ผู้สร้างโน้ต/การจอง)
-       */
-      ic: components["schemas"]["CurrentIc"];
-      /**
-       * Format: date-time
-       * @description When the session ends without activity; the UI may warn before it.
-       *
-       *     เวลาที่ session หมดอายุ (เท่ากับอายุ refresh token) เป็น ISO-8601 UTC หน้าจออาจเตือนก่อนถึงเวลา
-       */
-      expiresAt: string;
-    };
-    ValidationIssue: {
-      /**
-       * @description JSON Pointer-ish path of the offending field.
-       *
-       *     path ของ field ที่ผิด (คล้าย JSON Pointer) ใช้แสดง error ใต้ช่องนั้นบนฟอร์ม
-       * @example newPassword
-       */
-      field: string;
-      /**
-       * @description Machine-readable reason for this field (UPPER_SNAKE_CASE, e.g. `REQUIRED`, `TOO_SHORT`).
-       *
-       *     เหตุผลที่ field นี้ไม่ผ่านแบบที่โปรแกรมอ่านได้ (UPPER_SNAKE_CASE เช่น `REQUIRED`, `TOO_SHORT`)
-       * @example TOO_SHORT
-       */
-      code: string;
-      /**
-       * @description Human-readable message for this field. Wording may change; never branch on it.
-       *
-       *     ข้อความอธิบายให้คนอ่านของ field นี้ ถ้อยคำเปลี่ยนได้ ห้ามใช้ตัดสินใจในโค้ด
-       * @example Password must be at least 8 characters.
-       */
-      message: string;
-    };
-    /**
-     * @description Error body for every 4xx/5xx response — RFC 9457 Problem Details
-     *     (`Content-Type: application/problem+json`). `code` is the stable,
-     *     machine-readable value clients branch on; `title`/`detail` are for humans
-     *     and may change wording at any time.
-     */
-    Problem: {
-      /**
-       * Format: uri-reference
-       * @description URI identifying the problem type. `about:blank` is acceptable.
-       *
-       *     URI ที่ระบุชนิดของปัญหา ใช้ `about:blank` ได้
-       * @example https://errors.example.com/auth/invalid-credentials
-       */
-      type: string;
-      /**
-       * @description Short, human-readable summary of the problem type.
-       *
-       *     สรุปชนิดของปัญหาสั้น ๆ ให้คนอ่าน ถ้อยคำเปลี่ยนได้ ห้ามใช้ตัดสินใจในโค้ด
-       * @example Invalid credentials
-       */
-      title: string;
-      /**
-       * @description The HTTP status code, repeated for convenience.
-       *
-       *     HTTP status code ซ้ำกับของ response เพื่อความสะดวก
-       * @example 401
-       */
-      status: number;
-      /**
-       * @description Human-readable explanation specific to this occurrence. Never contains PII.
-       *
-       *     คำอธิบายเฉพาะครั้งนี้ให้คนอ่าน ห้ามมี PII หรือ stack trace
-       * @example Employee ID or password is incorrect.
-       */
-      detail?: string;
-      /**
-       * @description The request path that produced the problem.
-       *
-       *     path ของ request ที่เกิดปัญหา
-       * @example /v1/auth/token
-       */
-      instance?: string;
-      /**
-       * @description Stable error code from the error catalog in conventions.md (UPPER_SNAKE_CASE).
-       *
-       *     รหัส error ที่คงที่ตาม error catalog ใน conventions.md (UPPER_SNAKE_CASE) ฝั่ง client ตัดสินใจจากค่านี้เท่านั้น
-       * @example AUTH_INVALID_CREDENTIALS
-       */
-      code: string;
-      /**
-       * @description Echo of `X-Request-Id`, for support tickets and log search.
-       *
-       *     ค่า `X-Request-Id` ที่ echo กลับมา ใช้แจ้งปัญหาและค้นหา log
-       * @example 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
-       */
-      requestId?: string;
-      /**
-       * @description Field-level validation issues (400/422 only).
-       *
-       *     รายการ field ที่ไม่ผ่าน validation (เฉพาะ 400/422) เช่น `CLIENT_NOT_READY` บอกข้อที่ไม่ผ่าน
-       */
-      errors?: components["schemas"]["ValidationIssue"][];
-    };
-    PasswordResetRequest: {
-      /**
-       * Format: email
-       * @description Work email typed on the forgot-password screen. The answer is the same whether or not it exists.
-       *
-       *     อีเมลที่ทำงานที่กรอกในหน้าลืมรหัสผ่าน ตอบเหมือนกันเสมอไม่ว่าอีเมลมีจริงหรือไม่
-       */
-      email: string;
-    };
-    PasswordReset: {
-      /**
-       * @description One-time token from the reset link (`/reset-password?token=`).
-       *
-       *     token ใช้ครั้งเดียวจากลิงก์รีเซ็ต (`/reset-password?token=`)
-       */
-      token: string;
-      /**
-       * Format: password
-       * @description The new password, at least 8 characters (full policy at the backend). Write-only.
-       *
-       *     รหัสผ่านใหม่ อย่างน้อย 8 ตัวอักษร (นโยบายเต็มอยู่ที่ backend) เป็น writeOnly
-       */
-      newPassword: string;
-    };
     /**
      * @description The 3 buckets the portal shows; mapped by the BFF from the upstream suitability level.
      * @enum {string}
@@ -2011,6 +1735,93 @@ export interface components {
        *     `asOf` ที่เก่าที่สุดในทุกแถว เพราะรายการสดได้เท่ากับแถวที่เก่าที่สุด
        */
       asOf: components["schemas"]["AsOf"];
+    };
+    ValidationIssue: {
+      /**
+       * @description JSON Pointer-ish path of the offending field.
+       *
+       *     path ของ field ที่ผิด (คล้าย JSON Pointer) ใช้แสดง error ใต้ช่องนั้นบนฟอร์ม
+       * @example body
+       */
+      field: string;
+      /**
+       * @description Machine-readable reason for this field (UPPER_SNAKE_CASE, e.g. `REQUIRED`, `TOO_SHORT`).
+       *
+       *     เหตุผลที่ field นี้ไม่ผ่านแบบที่โปรแกรมอ่านได้ (UPPER_SNAKE_CASE เช่น `REQUIRED`, `TOO_SHORT`)
+       * @example TOO_LONG
+       */
+      code: string;
+      /**
+       * @description Human-readable message for this field. Wording may change; never branch on it.
+       *
+       *     ข้อความอธิบายให้คนอ่านของ field นี้ ถ้อยคำเปลี่ยนได้ ห้ามใช้ตัดสินใจในโค้ด
+       * @example body must be at most 4000 characters.
+       */
+      message: string;
+    };
+    /**
+     * @description Error body for every 4xx/5xx response — RFC 9457 Problem Details
+     *     (`Content-Type: application/problem+json`). `code` is the stable,
+     *     machine-readable value clients branch on; `title`/`detail` are for humans
+     *     and may change wording at any time.
+     */
+    Problem: {
+      /**
+       * Format: uri-reference
+       * @description URI identifying the problem type. `about:blank` is acceptable.
+       *
+       *     URI ที่ระบุชนิดของปัญหา ใช้ `about:blank` ได้
+       * @example https://errors.example.com/clients/not-in-book
+       */
+      type: string;
+      /**
+       * @description Short, human-readable summary of the problem type.
+       *
+       *     สรุปชนิดของปัญหาสั้น ๆ ให้คนอ่าน ถ้อยคำเปลี่ยนได้ ห้ามใช้ตัดสินใจในโค้ด
+       * @example Client not in book
+       */
+      title: string;
+      /**
+       * @description The HTTP status code, repeated for convenience.
+       *
+       *     HTTP status code ซ้ำกับของ response เพื่อความสะดวก
+       * @example 403
+       */
+      status: number;
+      /**
+       * @description Human-readable explanation specific to this occurrence. Never contains PII.
+       *
+       *     คำอธิบายเฉพาะครั้งนี้ให้คนอ่าน ห้ามมี PII หรือ stack trace
+       * @example The client is not in your book.
+       */
+      detail?: string;
+      /**
+       * @description The request path that produced the problem.
+       *
+       *     path ของ request ที่เกิดปัญหา
+       * @example /v1/clients/999999
+       */
+      instance?: string;
+      /**
+       * @description Stable error code (UPPER_SNAKE_CASE). Clients decide on this value only.
+       *
+       *     รหัส error ที่คงที่ (UPPER_SNAKE_CASE) ฝั่ง client ตัดสินใจจากค่านี้เท่านั้น
+       * @example CLIENT_NOT_IN_BOOK
+       */
+      code: string;
+      /**
+       * @description Echo of `X-Request-Id`, for support tickets and log search.
+       *
+       *     ค่า `X-Request-Id` ที่ echo กลับมา ใช้แจ้งปัญหาและค้นหา log
+       * @example 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
+       */
+      requestId?: string;
+      /**
+       * @description Field-level validation issues (400/422 only).
+       *
+       *     รายการ field ที่ไม่ผ่าน validation (เฉพาะ 400/422) เช่น `CLIENT_NOT_READY` บอกข้อที่ไม่ผ่าน
+       */
+      errors?: components["schemas"]["ValidationIssue"][];
     };
     PortfolioSummary: {
       /**
@@ -4584,7 +4395,7 @@ export interface components {
       | "SUBSCRIPTION_FORM";
     /**
      * @description A downloadable file (PDF, or XLSX for subscription forms). The bytes are served by
-     *     `GET /v1/documents/{documentId}/content` — never a public URL (conventions §15).
+     *     `GET /v1/documents/{documentId}/content` — never a public URL.
      */
     DocumentRef: {
       /**
@@ -4781,7 +4592,7 @@ export interface components {
     };
     /**
      * @description `PageInfo` whose `total` is always set — for screens that print a count
-     *     ("N funds", "1–10 of 84") or numbered pages (conventions §4).
+     *     ("N funds", "1–10 of 84") or numbered pages.
      */
     CountedPageInfo: {
       /**
@@ -8277,54 +8088,13 @@ export interface components {
     };
   };
   responses: {
-    /** @description Malformed request or failed validation (`errors[]` lists the fields). */
-    BadRequest: {
+    /** @description Missing, expired or invalid credentials. Upstream answers `AUTH_TOKEN_EXPIRED` when the access token from Dev's central authentication system has expired (the BFF renews it and retries once); the BFF answers `SESSION_REQUIRED` when the `ic_session` cookie is missing or its session has ended (the browser goes back to sign-in). */
+    Unauthorized: {
       headers: {
         "X-Request-Id": components["headers"]["XRequestId"];
         [name: string]: unknown;
       };
       content: {
-        /**
-         * @example {
-         *       "type": "about:blank",
-         *       "title": "Validation failed",
-         *       "status": 400,
-         *       "code": "VALIDATION_FAILED",
-         *       "requestId": "01JF3Z8Q4T6V7W8X9Y0Z1A2B3C",
-         *       "errors": [
-         *         {
-         *           "field": "limit",
-         *           "code": "OUT_OF_RANGE",
-         *           "message": "limit must be between 1 and 200"
-         *         }
-         *       ]
-         *     }
-         */
-        "application/problem+json": components["schemas"]["Problem"];
-      };
-    };
-    /** @description Rate limit exceeded. Retry after the number of seconds in `Retry-After`. */
-    TooManyRequests: {
-      headers: {
-        /**
-         * @description Seconds to wait before retrying.
-         *
-         *     จำนวนวินาทีที่ต้องรอก่อนเรียกใหม่
-         */
-        "Retry-After"?: number;
-        "X-Request-Id": components["headers"]["XRequestId"];
-        [name: string]: unknown;
-      };
-      content: {
-        /**
-         * @example {
-         *       "type": "about:blank",
-         *       "title": "Too many requests",
-         *       "status": 429,
-         *       "code": "RATE_LIMITED",
-         *       "requestId": "01JF3Z8Q4T6V7W8X9Y0Z1A2B3C"
-         *     }
-         */
         "application/problem+json": components["schemas"]["Problem"];
       };
     };
@@ -8350,16 +8120,6 @@ export interface components {
          *       "requestId": "01JF3Z8Q4T6V7W8X9Y0Z1A2B3C"
          *     }
          */
-        "application/problem+json": components["schemas"]["Problem"];
-      };
-    };
-    /** @description Missing, expired or invalid credentials. Upstream answers `AUTH_TOKEN_EXPIRED` (the BFF refreshes and retries once); the BFF answers `SESSION_REQUIRED` when the `ic_session` cookie is missing or its session has ended (the browser goes back to sign-in). */
-    Unauthorized: {
-      headers: {
-        "X-Request-Id": components["headers"]["XRequestId"];
-        [name: string]: unknown;
-      };
-      content: {
         "application/problem+json": components["schemas"]["Problem"];
       };
     };
@@ -8396,6 +8156,32 @@ export interface components {
          *       "status": 404,
          *       "code": "CLIENT_NOT_FOUND",
          *       "requestId": "01JF3Z8Q4T6V7W8X9Y0Z1A2B3C"
+         *     }
+         */
+        "application/problem+json": components["schemas"]["Problem"];
+      };
+    };
+    /** @description Malformed request or failed validation (`errors[]` lists the fields). */
+    BadRequest: {
+      headers: {
+        "X-Request-Id": components["headers"]["XRequestId"];
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "type": "about:blank",
+         *       "title": "Validation failed",
+         *       "status": 400,
+         *       "code": "VALIDATION_FAILED",
+         *       "requestId": "01JF3Z8Q4T6V7W8X9Y0Z1A2B3C",
+         *       "errors": [
+         *         {
+         *           "field": "limit",
+         *           "code": "OUT_OF_RANGE",
+         *           "message": "limit must be between 1 and 200"
+         *         }
+         *       ]
          *     }
          */
         "application/problem+json": components["schemas"]["Problem"];
@@ -8467,12 +8253,6 @@ export interface components {
      */
     XRequestId: string;
     /**
-     * @description Language for human-readable text that the server translates (titles, descriptions). Defaults to `th`.
-     *
-     *     ภาษาของข้อความที่ server แปล (หัวข้อ, คำอธิบาย) ค่า default คือ `th`
-     */
-    AcceptLanguage: "th" | "en";
-    /**
      * @description Client (customer) number.
      *
      *     รหัสลูกค้า 6–10 หลัก (ไม่ใช่เลขบัญชีซื้อขาย)
@@ -8499,10 +8279,10 @@ export interface components {
      */
     IdempotencyKey: string;
     /**
-     * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging,
-     *     conventions §4). The response's `page.total` is then required.
+     * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging).
+     *     The response's `page.total` is then required.
      *
-     *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor, conventions §4) และ response ต้องมี `page.total`
+     *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor) และ response ต้องมี `page.total`
      */
     Offset: number;
   };
@@ -8519,329 +8299,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  signIn: {
-    parameters: {
-      query?: never;
-      header?: {
-        /**
-         * @description Correlation id. The BFF generates one per incoming request (ULID/UUID) and
-         *     forwards it on every upstream call; the backend logs it and echoes it in the
-         *     response header and in `Problem.requestId`.
-         *
-         *     รหัสติดตาม request (correlation id) BFF สร้างต่อ request (ULID/UUID) แล้วส่งต่อทุก upstream call ส่วน backend log ค่านี้และ echo กลับใน header และ `Problem.requestId`
-         * @example 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
-         */
-        "X-Request-Id"?: components["parameters"]["XRequestId"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        /**
-         * @example {
-         *       "employeeId": "100234",
-         *       "password": "********"
-         *     }
-         */
-        "application/json": components["schemas"]["SignInRequest"];
-      };
-    };
-    responses: {
-      /** @description Signed in. */
-      200: {
-        headers: {
-          /**
-           * @description The HttpOnly session cookie.
-           *
-           *     cookie `ic_session` แบบ HttpOnly; Secure; SameSite=Lax ที่ผูกกับ session ฝั่ง BFF (browser ไม่เห็น token)
-           */
-          "Set-Cookie"?: string;
-          [name: string]: unknown;
-        };
-        content: {
-          /**
-           * @example {
-           *       "ic": {
-           *         "name": "Thanakorn Wattana",
-           *         "nameTh": "ธนากร วัฒนา",
-           *         "role": "Senior RM",
-           *         "team": "Bangna Branch (BGN1A01)",
-           *         "initials": "TW",
-           *         "permissions": [
-           *           "CLIENT_READ",
-           *           "ORDER_BOOK"
-           *         ]
-           *       },
-           *       "expiresAt": "2026-12-14T11:00:00Z"
-           *     }
-           */
-          "application/json": components["schemas"]["Session"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      /** @description Invalid credentials. */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          /**
-           * @example {
-           *       "type": "about:blank",
-           *       "title": "Invalid credentials",
-           *       "status": 401,
-           *       "code": "AUTH_INVALID_CREDENTIALS",
-           *       "detail": "Employee ID or password is incorrect.",
-           *       "requestId": "01JF3Z8Q4T6V7W8X9Y0Z1A2B3C"
-           *     }
-           */
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Account locked. */
-      423: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          /**
-           * @example {
-           *       "type": "about:blank",
-           *       "title": "Account locked",
-           *       "status": 423,
-           *       "code": "AUTH_ACCOUNT_LOCKED",
-           *       "requestId": "01JF3Z8Q4T6V7W8X9Y0Z1A2B3C"
-           *     }
-           */
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      429: components["responses"]["TooManyRequests"];
-      503: components["responses"]["ServiceUnavailable"];
-    };
-  };
-  signOut: {
-    parameters: {
-      query?: never;
-      header?: {
-        /**
-         * @description Correlation id. The BFF generates one per incoming request (ULID/UUID) and
-         *     forwards it on every upstream call; the backend logs it and echoes it in the
-         *     response header and in `Problem.requestId`.
-         *
-         *     รหัสติดตาม request (correlation id) BFF สร้างต่อ request (ULID/UUID) แล้วส่งต่อทุก upstream call ส่วน backend log ค่านี้และ echo กลับใน header และ `Problem.requestId`
-         * @example 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
-         */
-        "X-Request-Id"?: components["parameters"]["XRequestId"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Signed out; `Set-Cookie` expires the session cookie. */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Cross-origin request refused (Origin check). */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          /**
-           * @example {
-           *       "type": "about:blank",
-           *       "title": "Forbidden",
-           *       "status": 403,
-           *       "code": "ORIGIN_NOT_ALLOWED",
-           *       "detail": "State-changing requests must come from the portal origin.",
-           *       "requestId": "01JF3Z8Q4T6V7W8X9Y0Z1A2B3C"
-           *     }
-           */
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
-  getSession: {
-    parameters: {
-      query?: never;
-      header?: {
-        /**
-         * @description Correlation id. The BFF generates one per incoming request (ULID/UUID) and
-         *     forwards it on every upstream call; the backend logs it and echoes it in the
-         *     response header and in `Problem.requestId`.
-         *
-         *     รหัสติดตาม request (correlation id) BFF สร้างต่อ request (ULID/UUID) แล้วส่งต่อทุก upstream call ส่วน backend log ค่านี้และ echo กลับใน header และ `Problem.requestId`
-         * @example 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
-         */
-        "X-Request-Id"?: components["parameters"]["XRequestId"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description The session. */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          /**
-           * @example {
-           *       "ic": {
-           *         "name": "Thanakorn Wattana",
-           *         "nameTh": "ธนากร วัฒนา",
-           *         "role": "Senior RM",
-           *         "team": "Bangna Branch (BGN1A01)",
-           *         "initials": "TW",
-           *         "permissions": [
-           *           "CLIENT_READ",
-           *           "ORDER_BOOK"
-           *         ]
-           *       },
-           *       "expiresAt": "2026-12-14T11:00:00Z"
-           *     }
-           */
-          "application/json": components["schemas"]["Session"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-    };
-  };
-  requestPasswordReset: {
-    parameters: {
-      query?: never;
-      header?: {
-        /**
-         * @description Correlation id. The BFF generates one per incoming request (ULID/UUID) and
-         *     forwards it on every upstream call; the backend logs it and echoes it in the
-         *     response header and in `Problem.requestId`.
-         *
-         *     รหัสติดตาม request (correlation id) BFF สร้างต่อ request (ULID/UUID) แล้วส่งต่อทุก upstream call ส่วน backend log ค่านี้และ echo กลับใน header และ `Problem.requestId`
-         * @example 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
-         */
-        "X-Request-Id"?: components["parameters"]["XRequestId"];
-        /**
-         * @description Language for human-readable text that the server translates (titles, descriptions). Defaults to `th`.
-         *
-         *     ภาษาของข้อความที่ server แปล (หัวข้อ, คำอธิบาย) ค่า default คือ `th`
-         */
-        "Accept-Language"?: components["parameters"]["AcceptLanguage"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        /**
-         * @example {
-         *       "email": "ic.user@example.com"
-         *     }
-         */
-        "application/json": components["schemas"]["PasswordResetRequest"];
-      };
-    };
-    responses: {
-      /** @description Accepted. */
-      202: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      400: components["responses"]["BadRequest"];
-      429: components["responses"]["TooManyRequests"];
-    };
-  };
-  resetPassword: {
-    parameters: {
-      query?: never;
-      header?: {
-        /**
-         * @description Correlation id. The BFF generates one per incoming request (ULID/UUID) and
-         *     forwards it on every upstream call; the backend logs it and echoes it in the
-         *     response header and in `Problem.requestId`.
-         *
-         *     รหัสติดตาม request (correlation id) BFF สร้างต่อ request (ULID/UUID) แล้วส่งต่อทุก upstream call ส่วน backend log ค่านี้และ echo กลับใน header และ `Problem.requestId`
-         * @example 01JF3Z8Q4T6V7W8X9Y0Z1A2B3C
-         */
-        "X-Request-Id"?: components["parameters"]["XRequestId"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        /**
-         * @example {
-         *       "token": "prt_5d0a7c9e3f214b86",
-         *       "newPassword": "********"
-         *     }
-         */
-        "application/json": components["schemas"]["PasswordReset"];
-      };
-    };
-    responses: {
-      /** @description Password changed. */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Reset link invalid. */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          /**
-           * @example {
-           *       "type": "about:blank",
-           *       "title": "Reset link invalid",
-           *       "status": 400,
-           *       "code": "RESET_TOKEN_INVALID",
-           *       "detail": "The reset link has expired or was already used.",
-           *       "requestId": "01JF3Z8Q4T6V7W8X9Y0Z1A2B3C"
-           *     }
-           */
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-      /** @description Password policy violation. */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          /**
-           * @example {
-           *       "type": "about:blank",
-           *       "title": "Password policy violation",
-           *       "status": 422,
-           *       "code": "PASSWORD_POLICY_VIOLATION",
-           *       "requestId": "01JF3Z8Q4T6V7W8X9Y0Z1A2B3C",
-           *       "errors": [
-           *         {
-           *           "field": "newPassword",
-           *           "code": "TOO_SHORT",
-           *           "message": "Password must be at least 8 characters."
-           *         }
-           *       ]
-           *     }
-           */
-          "application/problem+json": components["schemas"]["Problem"];
-        };
-      };
-    };
-  };
   listClients: {
     parameters: {
       query?: never;
@@ -10674,10 +10131,10 @@ export interface operations {
          */
         limit?: 10 | 25 | 50 | 100;
         /**
-         * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging,
-         *     conventions §4). The response's `page.total` is then required.
+         * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging).
+         *     The response's `page.total` is then required.
          *
-         *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor, conventions §4) และ response ต้องมี `page.total`
+         *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor) และ response ต้องมี `page.total`
          */
         offset?: components["parameters"]["Offset"];
         /**
@@ -10806,10 +10263,10 @@ export interface operations {
          */
         limit?: 10 | 12 | 25 | 50 | 100;
         /**
-         * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging,
-         *     conventions §4). The response's `page.total` is then required.
+         * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging).
+         *     The response's `page.total` is then required.
          *
-         *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor, conventions §4) และ response ต้องมี `page.total`
+         *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor) และ response ต้องมี `page.total`
          */
         offset?: components["parameters"]["Offset"];
       };
@@ -11169,10 +10626,10 @@ export interface operations {
          */
         limit?: components["parameters"]["Limit"];
         /**
-         * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging,
-         *     conventions §4). The response's `page.total` is then required.
+         * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging).
+         *     The response's `page.total` is then required.
          *
-         *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor, conventions §4) และ response ต้องมี `page.total`
+         *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor) และ response ต้องมี `page.total`
          */
         offset?: components["parameters"]["Offset"];
         /**
@@ -11442,10 +10899,10 @@ export interface operations {
          */
         limit?: components["parameters"]["Limit"];
         /**
-         * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging,
-         *     conventions §4). The response's `page.total` is then required.
+         * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging).
+         *     The response's `page.total` is then required.
          *
-         *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor, conventions §4) และ response ต้องมี `page.total`
+         *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor) และ response ต้องมี `page.total`
          */
         offset?: components["parameters"]["Offset"];
       };
@@ -11681,10 +11138,10 @@ export interface operations {
          */
         limit?: components["parameters"]["Limit"];
         /**
-         * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging,
-         *     conventions §4). The response's `page.total` is then required.
+         * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging).
+         *     The response's `page.total` is then required.
          *
-         *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor, conventions §4) และ response ต้องมี `page.total`
+         *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor) และ response ต้องมี `page.total`
          */
         offset?: components["parameters"]["Offset"];
         /**
@@ -12939,10 +12396,10 @@ export interface operations {
          */
         limit?: number;
         /**
-         * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging,
-         *     conventions §4). The response's `page.total` is then required.
+         * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging).
+         *     The response's `page.total` is then required.
          *
-         *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor, conventions §4) และ response ต้องมี `page.total`
+         *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor) และ response ต้องมี `page.total`
          */
         offset?: components["parameters"]["Offset"];
       };
@@ -13343,10 +12800,10 @@ export interface operations {
          */
         limit?: 10 | 25 | 50 | 100;
         /**
-         * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging,
-         *     conventions §4). The response's `page.total` is then required.
+         * @description Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging).
+         *     The response's `page.total` is then required.
          *
-         *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor, conventions §4) และ response ต้องมี `page.total`
+         *     จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor) และ response ต้องมี `page.total`
          */
         offset?: components["parameters"]["Offset"];
       };

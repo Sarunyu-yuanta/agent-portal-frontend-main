@@ -12,7 +12,8 @@
 
 ## 1. ทำอะไรไปแล้ว
 
-**เป้าหมาย:** ทีม FE เขียน API Requirement, API Contract และ BFF ส่วน Backend เป็นเจ้าของ DB และ Auth
+**เป้าหมาย:** ทีม FE เขียน API Requirement, API Contract และ BFF ส่วน Backend เป็นเจ้าของ DB
+**การเข้าสู่ระบบใช้ระบบกลางของ Dev** (2026-12-23) ไม่อยู่ใน spec เหลือแค่ `GET /v1/me` ดู `contracts/auth-session.md`
 เอกสารอยู่ใน git ที่เดียว (ไม่ยกขึ้น Confluence) และมี Swagger UI ให้ดู
 
 | ส่วน                                                                            | อยู่ที่                                                                                          |
@@ -27,13 +28,14 @@
 | กฎ lint                                                                        | `redocly.yaml`                                                                               |
 
 **Domain ที่มี draft ครบแล้ว (สถานะ Draft ทุกตัว):**
-Auth/Session, Clients, Orders (รวม webhook + SSE), Product Catalog, Insights, Notes/Reminders/Calendar, Command Center
+Auth/Session (`/v1/me` เท่านั้น), Clients, Orders (รวม webhook + SSE), Product Catalog, Insights, Notes/Reminders/Calendar, Command Center
 และ Documents (ดาวน์โหลด PDF ผ่าน `DocumentRef`)
 
 **ขนาดตอนนี้:**
 
-- Upstream มี 90 operations (รวม webhook 6 ตัว)
-- BFF มี 75 operations
+- Upstream มี 85 operations (รวม webhook 6 ตัว)
+- BFF มี 70 operations
+- (2026-12-23 เอา Auth ออก: Upstream −5 `/v1/auth/*`, BFF −5 `/session`, `/session/me`, password reset)
 - ทุก operation มีตัวอย่าง JSON
 
 **รอบล่าสุด:** ไล่ตรวจทุกหน้าและ sub page เทียบกับ UI จริง แล้วปิดช่องโหว่ทั้งหมด ดู changelog 0.2.0 ใน
@@ -51,7 +53,8 @@ Auth/Session, Clients, Orders (รวม webhook + SSE), Product Catalog, Insigh
 ## 2. สถานะ commit
 
 งานทั้งหมดอยู่บน branch `feat/bff` และ **merge เข้า `main` แล้ว (fast-forward, 2026-12-22) push ทั้งสอง branch แล้ว**
-ล่าสุด: `87422d7` Swagger บน production build · `970d4d5` ปิดคำถาม UX 7 ข้อ
+ล่าสุด (2026-12-23): เอา Auth ออกจาก Swagger (ใช้ระบบกลางของ Dev) และข้อความใน Swagger ไม่อ้างเอกสารใน repo
+ก่อนหน้า: `87422d7` Swagger บน production build · `970d4d5` ปิดคำถาม UX 7 ข้อ
 
 - Vercel production: `API_DOCS_ENABLED=true` (เปิด `/api-docs`) ตั้งแต่ 2026-12-22
 - commit ใหม่หลังจากนี้ทำบน branch แล้วค่อย merge เข้า `main` ตามที่ผู้ใช้สั่ง
@@ -62,7 +65,7 @@ Auth/Session, Clients, Orders (รวม webhook + SSE), Product Catalog, Insigh
 
 1. ✅ (2026-12-22) **Push** และ merge เข้า `main` แล้ว — ครั้งต่อไปถามผู้ใช้ก่อนทุกครั้ง
 2. ✅ (2026-12-15) **Sync `docs/api-by-page.md`** กับ endpoint ที่เพิ่มในรอบตรวจ: เติมความต้องการในหน้าที่เกี่ยวข้อง
-   และเพิ่ม "ภาคผนวก: หน้า → endpoint ใน contract" ท้ายไฟล์ (ครบ 75 operations ของ BFF) ถ้าเพิ่ม endpoint ต้องเพิ่มในตารางนั้นด้วย
+   และเพิ่ม "ภาคผนวก: หน้า → endpoint ใน contract" ท้ายไฟล์ (ครบ BFF ทุก operation ตอนนั้น) ถ้าเพิ่ม endpoint ต้องเพิ่มในตารางนั้นด้วย
    รายการที่ sync ในรอบนี้:
    - BFF: `/orders/records`, `GET /proposals`, `/order-activities`, `/catalog/fixed-income-issuers`
    - Upstream: `/v1/order-activities`, `/v1/clients/{id}/activities`, `/v1/fixed-income-issuers`
@@ -78,15 +81,15 @@ Auth/Session, Clients, Orders (รวม webhook + SSE), Product Catalog, Insigh
 5. ~~**เปิด Jira ticket ทีละคำถาม** (label `api-open-question`) แล้วใส่ผู้ตอบและกำหนดตอบ~~ — ไม่ทำ (ผู้ใช้สั่ง 2026-12-22)
    คำถามที่ยัง Open แยกตามโดเมน:
 
-   | โดเมน           | จำนวนคำถาม |
-   | --------------- | ---------- |
-   | Auth            | 7          |
-   | Clients         | 20         |
-   | Command Center  | 8          |
-   | Insights        | 10         |
-   | Notes/Calendar  | 11         |
-   | Orders          | 21         |
-   | Product Catalog | 18         |
+   | โดเมน           | จำนวนคำถาม                                       |
+   | --------------- | ------------------------------------------------ |
+   | Auth            | 5 (Q-AU-01, 04, 06, 07, 08 — ถามระบบกลางของ Dev) |
+   | Clients         | 20                                               |
+   | Command Center  | 8                                                |
+   | Insights        | 10                                               |
+   | Notes/Calendar  | 11                                               |
+   | Orders          | 21                                               |
+   | Product Catalog | 18                                               |
 
 6. ~~แจ้ง Backend เรื่อง breaking change ของรอบ 0.2.0~~ — ไม่ต้องทำ (2026-12-21): Backend ยังไม่ได้อ่านร่างแรก จึงไม่มีใครเขียนตาม 0.1.0
    ให้ Backend เริ่มจาก contract ฉบับปัจจุบัน คอลัมน์ "Breaking?" ใน Changelog ก่อนส่งให้ Backend ครั้งแรกจึงเป็นประวัติภายในเท่านั้น
@@ -626,6 +629,10 @@ Changelog patch ทุก contract
   npm run api:lint
   npm run api:bundle
   ```
+- **ข้อความใน Swagger ไม่อ้างเอกสารใน repo** (ผู้ใช้สั่ง 2026-12-23): ห้ามเขียน `conventions.md`, `conventions §N`, `requirements/` หรือ "Contract page"
+  ใน `description` ให้เขียนกติกาที่ต้องรู้ลงไปตรง ๆ (comment `#` ใน YAML อ้างได้ เพราะไม่แสดงใน Swagger)
+- **Auth ไม่อยู่ใน spec** (ผู้ใช้สั่ง 2026-12-23): login/token/logout/reset ใช้ระบบกลางของ Dev ห้ามเพิ่มกลับเข้า Swagger
+  โค้ด login ของ Portal ใช้ type ใน `src/server/bff/sign-in-types.ts` จนกว่าจะรู้วิธีของระบบกลาง (Q-AU-08)
 - ทุกการตัดสินใจลงใน Decision log ของ contract ทุกการเปลี่ยน spec ลง Changelog ทุก error code ใหม่ลงใน `conventions.md`
 - **ห้าม:**
   - commit ถ้าผู้ใช้ไม่ได้สั่ง
@@ -675,8 +682,8 @@ for (const name of ["upstream", "bff"]) {
 ผลที่ควรได้ตอนนี้:
 
 ```
-upstream operations: 90 missing examples: 0
-bff operations: 75 missing examples: 0
+upstream operations: 85 missing examples: 0
+bff operations: 70 missing examples: 0
 ```
 
 upstream นับ 90 เพราะรวม webhook 6 ตัวแล้ว

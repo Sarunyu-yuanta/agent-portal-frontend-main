@@ -105,7 +105,7 @@ callLogs:
     description: |-
       Call Log card (newest 3 + total) and `/command-center/call-log` (client filter, numbered pages).
       Same `CallLog` as `/v1/clients/{clientId}/call-logs`, but for every client; numbered pages, so `offset` +
-      `page.total` (conventions §4). Today the portal imports `CALL_LOG_DATA` directly. Tier **Poll 1–5 min**.
+      `page.total`. Today the portal imports `CALL_LOG_DATA` directly. Tier **Poll 1–5 min**.
     parameters:
       - $ref: ../../common/parameters.yaml#/XRequestId
       - name: clientId

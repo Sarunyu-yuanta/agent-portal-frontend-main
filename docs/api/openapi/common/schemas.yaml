@@ -17,42 +17,42 @@ Problem:
         URI identifying the problem type. `about:blank` is acceptable.
 
         URI ที่ระบุชนิดของปัญหา ใช้ `about:blank` ได้
-      example: https://errors.example.com/auth/invalid-credentials
+      example: https://errors.example.com/clients/not-in-book
     title:
       type: string
       description: |-
         Short, human-readable summary of the problem type.
 
         สรุปชนิดของปัญหาสั้น ๆ ให้คนอ่าน ถ้อยคำเปลี่ยนได้ ห้ามใช้ตัดสินใจในโค้ด
-      example: Invalid credentials
+      example: Client not in book
     status:
       type: integer
       description: |-
         The HTTP status code, repeated for convenience.
 
         HTTP status code ซ้ำกับของ response เพื่อความสะดวก
-      example: 401
+      example: 403
     detail:
       type: string
       description: |-
         Human-readable explanation specific to this occurrence. Never contains PII.
 
         คำอธิบายเฉพาะครั้งนี้ให้คนอ่าน ห้ามมี PII หรือ stack trace
-      example: Employee ID or password is incorrect.
+      example: The client is not in your book.
     instance:
       type: string
       description: |-
         The request path that produced the problem.
 
         path ของ request ที่เกิดปัญหา
-      example: /v1/auth/token
+      example: /v1/clients/999999
     code:
       type: string
       description: |-
-        Stable error code from the error catalog in conventions.md (UPPER_SNAKE_CASE).
+        Stable error code (UPPER_SNAKE_CASE). Clients decide on this value only.
 
-        รหัส error ที่คงที่ตาม error catalog ใน conventions.md (UPPER_SNAKE_CASE) ฝั่ง client ตัดสินใจจากค่านี้เท่านั้น
-      example: AUTH_INVALID_CREDENTIALS
+        รหัส error ที่คงที่ (UPPER_SNAKE_CASE) ฝั่ง client ตัดสินใจจากค่านี้เท่านั้น
+      example: CLIENT_NOT_IN_BOOK
     requestId:
       type: string
       description: |-
@@ -79,21 +79,21 @@ ValidationIssue:
         JSON Pointer-ish path of the offending field.
 
         path ของ field ที่ผิด (คล้าย JSON Pointer) ใช้แสดง error ใต้ช่องนั้นบนฟอร์ม
-      example: newPassword
+      example: body
     code:
       type: string
       description: |-
         Machine-readable reason for this field (UPPER_SNAKE_CASE, e.g. `REQUIRED`, `TOO_SHORT`).
 
         เหตุผลที่ field นี้ไม่ผ่านแบบที่โปรแกรมอ่านได้ (UPPER_SNAKE_CASE เช่น `REQUIRED`, `TOO_SHORT`)
-      example: TOO_SHORT
+      example: TOO_LONG
     message:
       type: string
       description: |-
         Human-readable message for this field. Wording may change; never branch on it.
 
         ข้อความอธิบายให้คนอ่านของ field นี้ ถ้อยคำเปลี่ยนได้ ห้ามใช้ตัดสินใจในโค้ด
-      example: Password must be at least 8 characters.
+      example: body must be at most 4000 characters.
 
 Money:
   type: object
@@ -192,7 +192,7 @@ DocumentRef:
   type: object
   description: |
     A downloadable file (PDF, or XLSX for subscription forms). The bytes are served by
-    `GET /v1/documents/{documentId}/content` — never a public URL (conventions §15).
+    `GET /v1/documents/{documentId}/content` — never a public URL.
   required: [documentId, kind, fileName, mediaType, sizeBytes]
   properties:
     documentId:
@@ -235,7 +235,7 @@ CountedPageInfo:
   type: object
   description: |
     `PageInfo` whose `total` is always set — for screens that print a count
-    ("N funds", "1–10 of 84") or numbered pages (conventions §4).
+    ("N funds", "1–10 of 84") or numbered pages.
   required: [nextCursor, total]
   properties:
     nextCursor:

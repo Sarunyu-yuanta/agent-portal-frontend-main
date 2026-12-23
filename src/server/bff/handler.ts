@@ -8,10 +8,10 @@ import {
   type UpstreamRequest,
   type UpstreamResponse,
 } from "@/server/be/upstream";
-import type { Up } from "@/server/contract";
 import { serverEnv } from "@/server/env";
 import { BffError, originNotAllowed, problemResponse, sessionRequired } from "./problem";
 import { clearedSessionCookie, readSessionId, sessionStore, type Session } from "./session";
+import type { TokenResponse } from "@/server/bff/sign-in-types";
 
 /** Refresh this long before the access token runs out, so a call never starts with a dead one. */
 const REFRESH_LEEWAY_MS = 30_000;
@@ -85,7 +85,7 @@ async function refreshSession(session: Session, requestId: string): Promise<Sess
   if (pending) return pending;
   const work = (async () => {
     try {
-      const tokens = await callUpstream<Up<"TokenResponse">>({
+      const tokens = await callUpstream<TokenResponse>({
         method: "POST",
         path: "/auth/token/refresh",
         body: { refreshToken: session.refreshToken },

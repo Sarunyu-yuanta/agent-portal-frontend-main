@@ -10,15 +10,13 @@ info:
     It is designed by the frontend team from what the screens need
     (design-first / consumer-driven) and is negotiated before implementation.
     The backend may change names and shapes to fit what the database really
-    holds — record every change in the changelog and in the domain's Contract page.
+    holds — agree every change with the frontend team first.
 
-    - Conventions (naming, money, dates, errors, paging): `docs/api/conventions.md`
-    - Requirements per domain: `docs/api/requirements/`
-    - The browser never calls this API. Only the BFF does, server-to-server.
+    The browser never calls this API. Only the BFF does, server-to-server.
 
     | Domain | Status |
     |---|---|
-    | Auth & Me | Draft |
+    | Me (the signed-in IC) — sign-in itself is Dev's central authentication system, outside this contract | Draft |
     | Clients, KYC, Portfolio, Call logs | Draft |
     | Orders (+ webhooks Backend → BFF) | Draft |
     | Product Catalog, Market data, Advisory | Draft |
@@ -40,8 +38,6 @@ servers:
 security:
   - bearerAuth: []
 tags:
-  - name: Auth
-    description: Sign-in, token refresh, sign-out and password reset. The backend owns identity.
   - name: Me
     description: The signed-in IC.
   - name: Clients
@@ -79,16 +75,6 @@ tags:
   - name: Calendar
     description: Corporate actions, product events, desk events and market holidays.
 paths:
-  /v1/auth/token:
-    $ref: paths/auth.yaml#/token
-  /v1/auth/token/refresh:
-    $ref: paths/auth.yaml#/tokenRefresh
-  /v1/auth/logout:
-    $ref: paths/auth.yaml#/logout
-  /v1/auth/password-reset-requests:
-    $ref: paths/auth.yaml#/passwordResetRequests
-  /v1/auth/password-resets:
-    $ref: paths/auth.yaml#/passwordResets
   /v1/me:
     $ref: paths/auth.yaml#/me
   /v1/clients:
@@ -379,8 +365,9 @@ components:
       type: http
       scheme: bearer
       description: |
-        Access token from `POST /v1/auth/token`. The BFF also identifies itself
-        as a trusted client (client credentials or mTLS — OPEN QUESTION Q-AU-01).
+        Access token issued by Dev's central authentication system (sign-in is
+        not part of this contract). The BFF also identifies itself as a trusted
+        client (client credentials or mTLS — OPEN QUESTION Q-AU-01).
     webhookSignature:
       type: apiKey
       in: header

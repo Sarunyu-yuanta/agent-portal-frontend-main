@@ -84,10 +84,10 @@ Offset:
   in: query
   required: false
   description: |-
-    Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging,
-    conventions §4). The response's `page.total` is then required.
+    Rows to skip. Only on lists whose screen has numbered pages (exception to cursor paging).
+    The response's `page.total` is then required.
 
-    จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor, conventions §4) และ response ต้องมี `page.total`
+    จำนวนแถวที่ข้าม ใช้เฉพาะรายการที่หน้าจอมีเลขหน้า (ข้อยกเว้นของ cursor) และ response ต้องมี `page.total`
   schema:
     type: integer
     minimum: 0

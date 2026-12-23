@@ -23,7 +23,8 @@ BadRequest:
 Unauthorized:
   description: >-
     Missing, expired or invalid credentials. Upstream answers `AUTH_TOKEN_EXPIRED`
-    (the BFF refreshes and retries once); the BFF answers `SESSION_REQUIRED` when
+    when the access token from Dev's central authentication system has expired
+    (the BFF renews it and retries once); the BFF answers `SESSION_REQUIRED` when
     the `ic_session` cookie is missing or its session has ended (the browser goes
     back to sign-in).
   headers:

@@ -237,7 +237,7 @@ OrderBook:
     version:
       type: integer
       description: |-
-        Increases on every change; webhooks carry the same number (see conventions §12).
+        Increases on every change; webhooks carry the same number in `resource.version`.
 
         เลขเวอร์ชันของ book เพิ่มทุกครั้งที่มีการเปลี่ยน webhook ส่งเลขเดียวกันใน `resource.version` เพื่อให้ BFF ทิ้ง event ที่เก่ากว่า
       example: 7
@@ -1252,7 +1252,7 @@ Transaction:
 
 TransactionPage:
   type: object
-  description: Numbered pages — `page.total` is always set (conventions §4).
+  description: Numbered pages — `page.total` is always set.
   required: [data, page]
   properties:
     data:
