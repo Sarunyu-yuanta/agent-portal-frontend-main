@@ -71,7 +71,7 @@ const NO_SERVER_IMPORTS = {
   group: ["@/server/*", "@/server"],
   message: "src/server is BFF code (server-only). The UI talks to it over HTTP via an endpoint.",
 };
-const SERVER_CODE = ["src/server/**", "src/app/api/v1/**"];
+const SERVER_CODE = ["src/server/**", "src/app/api/v1/**", "src/app/mock-be/**"];
 
 const eslintConfig = defineConfig([
   ...nextVitals,

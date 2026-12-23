@@ -7,7 +7,8 @@ Design system: `@sarunyu/system-one`
 
 ## สถานะ
 
-**Frontend ล้วน ยังไม่มี Backend** — ทุก endpoint ตอบจาก mock ในบันเดิล (`NEXT_PUBLIC_API_MODE=mock`)
+**ยังไม่มี Backend จริง** — `npm run dev` ทำงานครบลูปกับ Mock Backend ผ่าน HTTP ([mock-backend.md](mock-backend.md));
+build/production ที่ไม่ได้ตั้ง env ตอบจาก mock ในบันเดิล (`NEXT_PUBLIC_API_MODE=mock`)
 แต่ชั้นต่อ API พร้อมแล้ว: HTTP client, TanStack Query, env config — ดู [docs/architecture.md](architecture.md)
 มี `src/proxy.ts` (ชื่อใหม่ของ middleware ใน Next 16) ตัวเดียว ใช้แค่เลือกภาษา — ดู [ภาษา (TH / EN)](#ภาษา-th--en)
 

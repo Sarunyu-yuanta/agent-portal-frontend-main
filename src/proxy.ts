@@ -36,9 +36,9 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except Next internals, API routes and files with an extension
+  // Everything except Next internals, API routes, the mock backend and files with an extension
   // (`/icon.svg`, `/products/*.png`, `/insights/s1-*.svg` — the last shares a
   // prefix with the `/insights` route, which is why this goes by extension and
   // not by folder).
-  matcher: ["/((?!_next/static|_next/image|api|.*\\..*).*)"],
+  matcher: ["/((?!_next/static|_next/image|api|mock-be|.*\\..*).*)"],
 };

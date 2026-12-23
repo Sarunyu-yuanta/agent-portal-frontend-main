@@ -14,8 +14,11 @@ npm install
 npm run dev
 ```
 
-เปิด http://localhost:3000 — โหมดเริ่มต้นตอบข้อมูลจาก mock **ไม่ต้องตั้ง `.env`**
+เปิด http://localhost:3000 แล้ว login (รหัสพนักงาน `100234`, รหัสผ่านอะไรก็ได้ 8 ตัวขึ้นไป) — **ไม่ต้องตั้ง `.env`**
+`npm run dev` ทำงานครบลูปเป็นค่าเริ่มต้น (หน้าจอ → BFF → HTTP → Mock Backend → Mock DB ใน `.mock-db/`) ตาม `.env.development`
+อยากกลับไปใช้ fixture ในหน้าจอตรง ๆ ใส่ `NEXT_PUBLIC_API_MODE=mock` ใน `.env.local`
 จะต่อ backend ให้คัดลอก `.env.example` เป็น `.env.local` (ดู [docs/architecture.md](docs/architecture.md#4-ต่อ-endpoint-แรก--ตัวอย่างเต็ม))
+อยากให้ทำงานครบลูปเหมือนมี Backend จริง (หน้าจอ → BFF → HTTP → Backend ปลอมที่มี Mock DB) ดู [docs/mock-backend.md](docs/mock-backend.md)
 
 | คำสั่ง                |                                               |
 | ------------------- | --------------------------------------------- |

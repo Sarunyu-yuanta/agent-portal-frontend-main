@@ -18,6 +18,7 @@ import { CALL_LOG_DATA } from "@/mocks/call-log-data";
 import { mockClients } from "@/mocks/mock-data";
 import type { RiskAlert } from "@/types/risk-alert";
 import { requireAccessToken } from "./auth";
+import { mockTable, resetMockTable } from "./db";
 import { offsetPage } from "./catalog";
 import { toCallLog } from "./orders-state";
 import { ok, problem, type MockContext, type MockRoutes } from "./router";
@@ -40,11 +41,11 @@ const ZONES: DueZone[] = [
 const PAGE_SIZES = [10, 25, 50, 100];
 
 /** employeeId → alertId → the IC's last acknowledgement. */
-const acks = new Map<string, Map<string, Ack>>();
+const acksTable = mockTable("risk-alert-acks", () => new Map<string, Map<string, Ack>>());
 
 /** Tests only: nothing acknowledged. */
 export function resetMockRiskAlertsForTests() {
-  acks.clear();
+  resetMockTable("risk-alert-acks");
 }
 
 const upper = (code: string) => code.toUpperCase().replace(/-/g, "_");
@@ -90,7 +91,7 @@ function invalid(ctx: MockContext, field: string, message: string) {
 
 export const commandCenterRoutes: MockRoutes = {
   "GET /risk-alerts": (ctx) => {
-    const mine = acks.get(requireAccessToken(ctx));
+    const mine = acksTable().get(requireAccessToken(ctx));
     const categories = list(ctx.query?.category);
     const severities = list(ctx.query?.severity);
     const data = buildMockRiskAlerts()
@@ -127,6 +128,7 @@ export const commandCenterRoutes: MockRoutes = {
       severity: given.severity as Severity,
       dueZone: given.dueZone as DueZone,
     };
+    const acks = acksTable();
     let mine = acks.get(employeeId);
     if (!mine) acks.set(employeeId, (mine = new Map()));
     mine.set(alert.id, ack);

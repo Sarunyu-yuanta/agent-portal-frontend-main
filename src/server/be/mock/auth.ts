@@ -11,6 +11,7 @@
 import { randomBytes } from "node:crypto";
 import type { Up } from "@/server/contract";
 import { MOCK_CURRENT_IC } from "@/mocks/session";
+import { mockTable } from "./db";
 import { noContent, ok, problem, type MockContext, type MockRoutes } from "./router";
 import type {
   LogoutRequest,
@@ -31,8 +32,11 @@ export const REFRESH_TTL_SECONDS = 28_800;
 
 type Grant = { employeeId: string; expiresAt: number };
 
-const accessTokens = new Map<string, Grant>();
-const refreshTokens = new Map<string, Grant>();
+/** Tokens this mock has issued (fictional). Kept in the Mock DB so a restart keeps sign-ins. */
+const tokensTable = mockTable("auth-tokens", () => ({
+  access: new Map<string, Grant>(),
+  refresh: new Map<string, Grant>(),
+}));
 
 function token(prefix: string) {
   return `${prefix}_${randomBytes(24).toString("base64url")}`;
@@ -42,8 +46,11 @@ function issue(employeeId: string): TokenResponse {
   const now = Date.now();
   const accessToken = token("mock_at");
   const refreshToken = token("mock_rt");
-  accessTokens.set(accessToken, { employeeId, expiresAt: now + ACCESS_TTL_SECONDS * 1000 });
-  refreshTokens.set(refreshToken, { employeeId, expiresAt: now + REFRESH_TTL_SECONDS * 1000 });
+  tokensTable().access.set(accessToken, { employeeId, expiresAt: now + ACCESS_TTL_SECONDS * 1000 });
+  tokensTable().refresh.set(refreshToken, {
+    employeeId,
+    expiresAt: now + REFRESH_TTL_SECONDS * 1000,
+  });
   return {
     accessToken,
     tokenType: "Bearer",
@@ -53,9 +60,18 @@ function issue(employeeId: string): TokenResponse {
   };
 }
 
+/**
+ * A fixed token for trying the mock by hand (Swagger "Authorize", curl): sign-in
+ * is Dev's central system and not in the contract, so Swagger cannot get one.
+ * Mock only — the real backend accepts the central system's tokens.
+ */
+export const MOCK_DEV_TOKEN = "mock-token";
+export const MOCK_DEV_EMPLOYEE_ID = "100234";
+
 /** The employee an access token belongs to; 401 `AUTH_TOKEN_EXPIRED` when it is not valid now. */
 export function requireAccessToken(ctx: MockContext): string {
-  const grant = ctx.accessToken ? accessTokens.get(ctx.accessToken) : undefined;
+  if (ctx.accessToken === MOCK_DEV_TOKEN) return MOCK_DEV_EMPLOYEE_ID;
+  const grant = ctx.accessToken ? tokensTable().access.get(ctx.accessToken) : undefined;
   if (!grant || grant.expiresAt <= Date.now()) {
     throw problem(401, "AUTH_TOKEN_EXPIRED", "Unauthorized", ctx.requestId);
   }
@@ -64,7 +80,7 @@ export function requireAccessToken(ctx: MockContext): string {
 
 /** Tests only: make an issued access token expire now (to exercise refresh). */
 export function expireAccessTokenForTests(accessToken: string) {
-  const grant = accessTokens.get(accessToken);
+  const grant = tokensTable().access.get(accessToken);
   if (grant) grant.expiresAt = 0;
 }
 
@@ -112,19 +128,19 @@ export const authRoutes: MockRoutes = {
 
   "POST /auth/token/refresh": (ctx) => {
     const { refreshToken } = body<RefreshRequest>(ctx);
-    const grant = refreshToken ? refreshTokens.get(refreshToken) : undefined;
+    const grant = refreshToken ? tokensTable().refresh.get(refreshToken) : undefined;
     if (!refreshToken || !grant || grant.expiresAt <= Date.now()) {
       throw problem(401, "AUTH_REFRESH_TOKEN_INVALID", "Unauthorized", ctx.requestId);
     }
     // Rotates: the old refresh token stops working.
-    refreshTokens.delete(refreshToken);
+    tokensTable().refresh.delete(refreshToken);
     return ok(issue(grant.employeeId));
   },
 
   "POST /auth/logout": (ctx) => {
     const { refreshToken } = body<LogoutRequest>(ctx);
-    if (refreshToken) refreshTokens.delete(refreshToken);
-    if (ctx.accessToken) accessTokens.delete(ctx.accessToken);
+    if (refreshToken) tokensTable().refresh.delete(refreshToken);
+    if (ctx.accessToken) tokensTable().access.delete(ctx.accessToken);
     return noContent();
   },
 

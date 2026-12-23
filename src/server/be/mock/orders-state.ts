@@ -16,7 +16,8 @@
  */
 
 import type { Up } from "@/server/contract";
-import { webhookInbox, type WebhookEnvelope } from "@/server/events/webhook";
+import { signWebhook, webhookInbox, type WebhookEnvelope } from "@/server/events/webhook";
+import { reportError } from "@/lib/report-error";
 import { mockClients } from "@/mocks/mock-data";
 import { getAccountIdentities } from "@/mocks/client-profiles";
 import { getCallLogs } from "@/mocks/call-log-data";
@@ -51,6 +52,7 @@ import type {
 } from "@/types/order";
 import type { ClientTransaction, TransactionAsset as AppAsset } from "@/types/transaction";
 import { MOCK_IC_ID } from "./auth";
+import { flushMockDb, mockTable, resetMockTable } from "./db";
 
 export type Booking = Up<"Booking">;
 export type Order = Up<"Order"> & {
@@ -401,15 +403,21 @@ function seedStore(): Store {
   };
 }
 
-const globalStore = globalThis as typeof globalThis & { __mockOrders?: Store };
-
-export function store(): Store {
-  if (!globalStore.__mockOrders) {
-    globalStore.__mockOrders = seedStore();
-    collectSeededBaskets();
-  }
-  return globalStore.__mockOrders;
+function stopTimers(s: Store) {
+  for (const timer of s.timers) clearTimeout(timer);
+  s.timers.clear();
 }
+
+/** Kept in the Mock DB (db.ts); timers are live handles, so they are not written. */
+export const store = mockTable("orders", seedStore, {
+  transient: ["timers"],
+  afterSeed: () => collectSeededBaskets(),
+  afterLoad: (s) => {
+    s.timers = new Set();
+    resumeBackOffice(s);
+  },
+  beforeReset: stopTimers,
+});
 
 /**
  * Baskets the seed has already filled, with no order yet: the back office
@@ -417,19 +425,45 @@ export function store(): Store {
  * FE's own store does for the same seed when the app loads.
  */
 function collectSeededBaskets() {
-  const s = globalStore.__mockOrders!;
-  for (const productId of new Set(s.bookings.map((b) => b.productId))) {
-    const terms = productTerms(productId);
-    if (!terms || s.orders.some((o) => o.productId === productId)) continue;
-    watchBasket(terms);
+  for (const terms of basketsWithoutOrder()) watchBasket(terms);
+}
+
+/** Products with bookings and no order yet (only full BASKET ones are acted on). */
+function basketsWithoutOrder(): ProductTerms[] {
+  const s = store();
+  return [...new Set(s.bookings.map((b) => b.productId))]
+    .filter((productId) => !s.orders.some((o) => o.productId === productId))
+    .map(productTerms)
+    .filter((terms): terms is ProductTerms => terms !== undefined);
+}
+
+/**
+ * After a restart (the Mock DB read back from its files): the work the back
+ * office and clients had not finished starts again — full baskets, orders made
+ * since the seed (`nextId`, so `-m`) still SENT or PROCESSING, and requests
+ * still SENT. Seeded orders stay as the seed has them, as on a fresh start.
+ */
+function resumeBackOffice(s: Store) {
+  // The "basket full" activity is already in the store: only the collection restarts.
+  for (const terms of basketsWithoutOrder()) {
+    if (terms.mode === "BASKET" && bookFigures(terms).all >= terms.target)
+      scheduleCollection(terms);
+  }
+  for (const order of s.orders) {
+    if (!order.orderId.startsWith("sub-m")) continue;
+    if (order.status === "SENT") schedulePickup(order);
+    else if (order.status === "PROCESSING") scheduleAnswer(order);
+  }
+  for (const request of s.requests) {
+    if (request.requestId.startsWith("rq-m") && request.status === "SENT") {
+      scheduleRequirementCompletion(request);
+    }
   }
 }
 
 /** Tests only: back to the seed, with no timers pending. */
 export function resetMockOrdersForTests() {
-  for (const timer of globalStore.__mockOrders?.timers ?? []) clearTimeout(timer);
-  globalStore.__mockOrders = seedStore();
-  collectSeededBaskets();
+  resetMockTable("orders");
 }
 
 export function nextId(prefix: string): string {
@@ -441,6 +475,8 @@ export function later(fn: () => void, ms: number) {
   const timer = setTimeout(() => {
     s.timers.delete(timer);
     fn();
+    // Work done on a timer is a change too: write it like a request's.
+    flushMockDb();
   }, ms);
   timer.unref?.();
   s.timers.add(timer);
@@ -591,7 +627,11 @@ export function readinessOf(client: Client, productId: string): Up<"ClientReadin
 
 // ── Changes, and how they are reported ──────────────────────────────────────
 
-/** Sends one webhook into the BFF, as the backend would (no HTTP hop, no signature). */
+/**
+ * Sends one webhook to the BFF, as the backend would. With `MOCK_BE_WEBHOOK_URL`
+ * set it is a signed HTTP POST (the real path, `POST /api/v1/webhooks/backend`);
+ * otherwise it goes straight into the BFF's inbox in this process.
+ */
 export function emit(
   type: string,
   icId: string | null,
@@ -606,7 +646,32 @@ export function emit(
     resource,
     data,
   };
-  webhookInbox().receive(envelope);
+  if (!postWebhook(envelope)) webhookInbox().receive(envelope);
+}
+
+/** Signed POST to `MOCK_BE_WEBHOOK_URL`; false when not configured (deliver in process instead). */
+function postWebhook(envelope: WebhookEnvelope): boolean {
+  const url = process.env.MOCK_BE_WEBHOOK_URL?.trim();
+  if (!url) return false;
+  const secret =
+    process.env.MOCK_BE_WEBHOOK_SECRET?.trim() ||
+    process.env.WEBHOOK_SECRETS?.split(",")[0]?.trim();
+  if (!secret) {
+    reportError("[mock-be] MOCK_BE_WEBHOOK_URL set without a secret", new Error("no secret"));
+    return false;
+  }
+  const raw = JSON.stringify(envelope);
+  const signature = signWebhook(secret, raw, Math.floor(Date.now() / 1000));
+  void fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Webhook-Signature": signature },
+    body: raw,
+  })
+    .then((response) => {
+      if (!response.ok) throw new Error(`webhook answered ${response.status}`);
+    })
+    .catch((error: unknown) => reportError("[mock-be] webhook delivery failed", error));
+  return true;
 }
 
 export function touchBook(terms: ProductTerms) {
@@ -695,12 +760,17 @@ export function sendQuotaOrder(booking: Booking, terms: ProductTerms): Order {
     version: 1,
   };
   store().orders.push(order);
+  schedulePickup(order);
+  return order;
+}
+
+/** QUOTA: the back office taking a SENT order up, then answering it. */
+function schedulePickup(order: Order) {
   later(() => {
     if (!stillLive(order)) return;
     setOrderStatus(order, "PROCESSING");
     scheduleAnswer(order);
   }, MOCK_DELAYS.pickupMs);
-  return order;
 }
 
 /** BASKET: once the open round reaches the target, the back office collects it. */
@@ -718,6 +788,11 @@ export function watchBasket(terms: ProductTerms) {
     order: null,
     amount: money(figures.all, terms.currency),
   });
+  scheduleCollection(terms);
+}
+
+/** BASKET: the back office collecting a full basket after the usual wait. */
+function scheduleCollection(terms: ProductTerms) {
   later(() => {
     const s = store();
     // Re-checked: a cancellation inside the wait can take the basket back under.

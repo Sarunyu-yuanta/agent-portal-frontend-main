@@ -84,6 +84,8 @@ apiFetch() ────┘                │
   `mock` บังคับมี, `http` ใส่เมื่อ backend พร้อม
 - **โหมด** (`NEXT_PUBLIC_API_MODE`) — `mock`: ทุก endpoint ตอบจาก mock;
   `http`: endpoint ที่มี `http` เรียก API, ที่ยังไม่มีตอบ mock ต่อ → **ต่อทีละ endpoint ได้**
+  `npm run dev` ใช้ `http` เป็นค่าเริ่มต้น (`.env.development`) โดย BFF เรียก Mock Backend ผ่าน HTTP ([mock-backend.md](mock-backend.md))
+  ส่วน build/production ยังเป็น `mock` ถ้าไม่ได้ตั้ง
 - **`useEndpoint`** — cache, ไม่ยิงซ้ำเมื่อหลาย component ใช้ key เดียวกัน, ยกเลิก request
   เมื่อ unmount, `pollMs` สำหรับข้อมูลที่ต้อง refresh (ดู tier ใน `api-by-page.md`)
   ในโหมด mock ข้อมูลพร้อมตั้งแต่ frame แรก จึงไม่มี skeleton กระพริบ
@@ -180,8 +182,8 @@ src/server/
 4. test: `expectContract("bff", …)` กับ response ของ route และ `expectContract("upstream", …)` กับ mock
 5. ฝั่ง FE เพิ่ม `http` ใน `defineEndpoint` ตามตัวอย่างข้างบน
 
-**ทดสอบในเครื่อง:** `NEXT_PUBLIC_API_MODE=http NEXT_PUBLIC_API_BASE_URL=/api/v1 WEBHOOK_SECRETS=whsec_dev npm run dev`
-แล้วยิง webhook ด้วย `WEBHOOK_SECRETS=whsec_dev node scripts/send-webhook.mjs booking.created --url http://localhost:3000`
+**ทดสอบในเครื่อง:** `npm run dev` ทำงานครบลูปอยู่แล้ว (`.env.development`) ยิง webhook เองได้ด้วย
+`WEBHOOK_SECRETS=whsec_dev_only_not_a_secret node scripts/send-webhook.mjs booking.created --url http://localhost:3000`
 
 **Live update:** `useLiveEvents()` (mount ที่ dashboard layout) เปิด SSE `/api/v1/events` แล้ว
 `invalidateQueries` ตาม `invalidationsFor()` ใน `src/lib/api/live-events.ts` endpoint ที่อ่านด้วย

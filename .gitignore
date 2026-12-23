@@ -33,9 +33,13 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+!.env.development
 
 # vercel
 .vercel
+
+# mock backend data (MOCK_DB_DIR)
+/.mock-db/
 
 # typescript
 *.tsbuildinfo

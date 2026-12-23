@@ -7,6 +7,7 @@
 ```
 อ่าน docs/api/HANDOFF.md, docs/api/README.md และ docs/api/conventions.md ก่อน
 แล้วทำต่อจากหัวข้อ "งานที่เหลือ" ข้อ <ใส่เลขข้อ> ตอบเป็นภาษาไทย ใช้ศัพท์เทคนิคภาษาอังกฤษ
+(งาน Mock Backend: ข้อ 24 = ขั้น 3, ข้อ 25 = ขั้น 4 ดู §3.6 "แผนขั้น 3–4")
 ทำตาม "กติกาที่ต้องยึด" ในไฟล์นี้ทุกข้อ
 ```
 
@@ -606,6 +607,91 @@ Changelog patch ทุก contract
 21. ✅ (2026-12-21) `/orders/client/[clientId]` ไม่มีลิงก์ไปถึง จึงไม่ได้ใส่ใน contract: ผู้ใช้เลือกลบ — ลบ route, `ClientOrdersDetail`,
     `clientOrdersHref` และคำแปล `orders.clientPage` (th/en) แล้ว
 
+### 3.6 Mock Backend — ทำงานครบลูปก่อนมี Backend จริง (เริ่ม 2026-12-23)
+
+ผู้ใช้ต้องการให้ทุกอย่างทำงานเหมือนของจริง แค่ยังไม่มี API จริง และเมื่อ API จริงมาให้เปลี่ยนไปใช้ได้ทันที คู่มือ: `docs/mock-backend.md`
+
+22. ✅ (2026-12-23) **ขั้น 1 — Mock Backend ผ่าน HTTP + Mock DB:**
+    - `/mock-be/v1/...` (`src/app/mock-be`, `src/server/be/mock/gateway.ts`) เสิร์ฟ mock upstream เดิมผ่าน HTTP เปิดด้วย `MOCK_BE_ENABLED=true`
+      BFF ชี้มาได้ด้วย `UPSTREAM_MODE=http` + `UPSTREAM_BASE_URL=http://localhost:3000/mock-be/v1` (โค้ดชุดเดียวกับที่จะเรียก Backend จริง)
+    - Mock DB `src/server/be/mock/db.ts`: ตาราง `notes`, `orders`, `risk-alert-acks`, `auth-tokens` เขียนลง `MOCK_DB_DIR` หลังทุกการเปลี่ยน
+      หลัง restart งานของ back office ที่ค้างเริ่มต่อ · `POST /mock-be/reset` กลับเป็นค่าตั้งต้น
+    - webhook ของ mock ส่งเป็น HTTP POST ที่เซ็น HMAC เมื่อตั้ง `MOCK_BE_WEBHOOK_URL` (ไม่ตั้ง = ส่งเข้า BFF ใน process เหมือนเดิม)
+    - proxy ภาษา (`src/proxy.ts`) ยกเว้น `/mock-be`
+    - Test: `src/server/be/mock/gateway.test.ts` (8) · ลองจริงบน `next start` port 3100: login ผ่าน BFF, สร้างโน้ต, SSE ได้ event จาก webhook HTTP,
+      restart แล้วโน้ตและ requirement request ยังอยู่, reset แล้วกลับเป็นค่าตั้งต้น
+23. ✅ (2026-12-23) **ขั้น 2 — Swagger ยิง mock ได้ + dev ครบลูปเป็นค่าเริ่มต้น:**
+    - Upstream spec มี server `/mock-be/v1` (ตัวแรก) Authorize ด้วย token คงที่ `mock-token` (`MOCK_DEV_TOKEN` ใน `mock/auth.ts`, ใช้ได้เฉพาะ mock)
+      บน Vercel ยังไม่เปิด `MOCK_BE_ENABLED` ปุ่ม Try it out ที่นั่นจึงได้ 404
+    - `.env.development` (commit แล้ว, `next dev` อ่านเท่านั้น) ตั้งครบลูป: FE `http` → BFF → HTTP → `/mock-be/v1` → `.mock-db/` + webhook HTTP
+      `next build`/`start`/Vercel/test ไม่อ่านไฟล์นี้ (production ยังเป็นโหมด `mock` ของ FE)
+    - ยังไม่ได้ลบโหมด mock ของ FE: ต้องรอขั้น 3 ก่อน เพราะ Vercel ยังใช้โหมดนี้ (ดูข้อ 25)
+24. **ขั้น 3 (ยังไม่ทำ) — Mock Backend บน Vercel ที่ข้อมูลไม่หาย:** แผนละเอียดอยู่ใน "แผนขั้น 3–4" ข้างล่าง
+25. **ขั้น 4 (ยังไม่ทำ, รอผู้ใช้ตัดสินใจ) — เลิกใช้โหมด mock ของ FE:** แผนอยู่ข้างล่างเช่นกัน ทำหลังขั้น 3 เท่านั้น
+
+#### แผนขั้น 3–4 (เขียน 2026-12-23 สำหรับทำต่อบนเครื่องอื่น)
+
+**สถานะตอนเขียน:** ขั้น 1–2 เสร็จแล้ว `npm run check` ผ่าน (294 test) ดูว่าขั้น 1–2 ถูก commit แล้วหรือยังด้วย `git log` (ถ้ายังอยู่ในเครื่องเดิม ต้อง commit + push ก่อน)
+เริ่มงานบนเครื่องใหม่: `git pull` → `npm install` → `npm run dev` (ครบลูปอยู่แล้ว) → อ่าน `docs/mock-backend.md`
+
+**ปัญหาที่ขั้น 3 ต้องแก้** (ทุกอย่างตอนนี้อยู่ใน memory ของ process เดียว ซึ่งบน Vercel ใช้ไม่ได้):
+
+| ของที่อยู่ใน memory                                               | ไฟล์                                          | ผลบน Vercel ถ้าไม่แก้                                                            |
+| ------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------- |
+| Mock DB (`notes`, `orders`, `risk-alert-acks`, `auth-tokens`) | `src/server/be/mock/db.ts`                   | ข้อมูลหายเมื่อ instance ใหม่ขึ้น, คนละ instance เห็นคนละชุด (เขียนไฟล์ถาวรไม่ได้)          |
+| Session store ของ BFF                                         | `src/server/bff/session.ts` (`SessionStore`) | login หลุดเมื่อ request ไปตก instance อื่น                                         |
+| Event bus + replay ของ SSE                                    | `src/server/events/bus.ts` (`EventBus`)      | event จาก webhook ไม่ไปถึง browser ที่ต่อ SSE อยู่กับ instance อื่น                     |
+| Webhook dedupe (`WebhookInbox`)                               | `src/server/events/webhook.ts`               | กันรับซ้ำได้แค่ใน instance เดียว (ไม่ร้ายแรง)                                         |
+| Timer ของ back office (`later()` / `setTimeout`)              | `src/server/be/mock/orders-state.ts`         | function จบหลังตอบ request แล้ว timer อาจไม่ทำงาน คำสั่งซื้อค้างสถานะ SENT/PROCESSING |
+
+**ขั้นตอนขั้น 3** (หยุดให้ผู้ใช้ review หลังแต่ละข้อ):
+
+1. **ถามผู้ใช้ก่อน (Plan mode):**
+   - เพิ่ม Upstash Redis จาก Vercel Marketplace เข้าโปรเจกต์ `agent-portal-test` ไหม (ต้องให้ผู้ใช้กดเพิ่ม integration เอง หรืออนุญาตให้ใช้ `vercel integration`)
+   - จะเปิด Mock Backend บน Vercel ไหน: production (`yuanta-agent-portal.vercel.app`, เปิดให้ทุกคนที่มีลิงก์เขียนข้อมูลปลอมได้) หรือ Preview อย่างเดียว
+     (แนะนำ: Preview หรือ environment แยก ตาม best practice ข้อ 7 ที่คุยไว้)
+   - ต้องมีรหัสกันคนนอกยิง `/mock-be` ไหม (เช่น header `X-Mock-Key`) — ถ้ามี ปุ่ม Try it out ต้องใส่ค่าเอง
+2. **ที่เก็บแบบ async ใน Mock DB:** ตอนนี้ `mockTable()` คืนค่าแบบ sync ให้คงไว้ แล้วเพิ่ม
+   - `hydrateMockDb()` (async) อ่านทุกตารางจาก Redis ก่อน dispatch ใน `mockUpstream()` (`src/server/be/mock/index.ts`)
+   - `flushMockDb()` เป็น async เขียนกลับหลัง request ที่ไม่ใช่ GET (และหลังงานตามเวลาในข้อ 3)
+   - เลือก backend ด้วย env: `MOCK_DB_DIR` = ไฟล์ (เหมือนเดิม) · `KV_REST_API_URL`/`KV_REST_API_TOKEN` (ชื่อที่ integration ตั้งให้ — ตรวจชื่อจริงตอนติดตั้ง) = Redis · ไม่มีทั้งสอง = memory
+   - เขียนชนกันระหว่าง instance: เก็บ `version` ต่อตาราง ถ้าตอน flush version ใน Redis ใหม่กว่า ให้อ่านใหม่แล้วทำ request นั้นซ้ำ หรือยอมรับ last-write-wins (demo) — ถามผู้ใช้
+   - serializer เดิม (`$map`/`$set`) ใช้ต่อได้ เก็บเป็น 1 key ต่อตาราง เช่น `mockdb:<ชื่อตาราง>`
+3. **เลิกใช้ `setTimeout` ของ back office:** เปลี่ยน `later(fn, ms)` เป็น "งานที่ถึงเวลา" เก็บใน `orders` table
+   (`jobs: { kind: "pickup" | "answer" | "collect" | "requirement"; id; dueAt }[]`) แล้วเรียก `runDueJobs(now)` ตอนต้นทุก request ของ mock
+   - BFF poll ทุก 60 วิอยู่แล้ว งานจึงเดินต่อเมื่อมีคนเปิดหน้าจอ (ไม่ต้องมี cron; Vercel Hobby ตั้ง cron ได้วันละครั้งเท่านั้น)
+   - `resumeBackOffice()` ที่เพิ่มในขั้น 1 จะไม่จำเป็นแล้ว ลบได้
+   - test ที่ใช้ fake timer (`order-activities`, `order-writes`, `orders-bookable`, `catalog-bonds` ใน `src/server/testing/*.wiring.test.ts`) ต้องเปลี่ยนเป็นเลื่อนเวลาแล้วเรียก request
+4. **Session store บน Redis:** เพิ่ม `RedisSessionStore implements SessionStore` (มี interface รอไว้แล้ว) ใช้ TTL ของ Redis แทนการกวาดเอง
+   เลือกด้วย env เดียวกับข้อ 2
+5. **Event bus ข้าม instance:** ใช้ Redis Stream (`XADD` ตอน publish, SSE อ่านด้วย `XREAD`/`XRANGE` แบบ poll ทุก 1–2 วิ) แทน pub/sub
+   เพราะ Upstash ผ่าน REST ทำ subscribe ค้างไว้ไม่สะดวก — ตรวจ docs ของ Upstash ตอนทำ `Last-Event-ID` replay ใช้ id ของ stream ได้เลย
+   SSE บน Vercel ต่อได้ไม่เกินเวลาสูงสุดของ function (ค่าเริ่มต้น 300 วิ) browser ต่อใหม่เองอยู่แล้ว (`EventSource`)
+   ปิดข้อ Q-OR-16 ได้หลังทำข้อนี้
+6. **Webhook dedupe:** เก็บ `eventId` ใน Redis ด้วย `SET NX EX 86400`
+7. **Env บน Vercel** (ถามผู้ใช้ก่อนตั้ง — มีผลกับ production ทันทีที่ deploy):
+   `NEXT_PUBLIC_API_MODE=http`, `NEXT_PUBLIC_API_BASE_URL=/api/v1`, `UPSTREAM_MODE=http`,
+   `UPSTREAM_BASE_URL=https://<โดเมน>/mock-be/v1`, `MOCK_BE_ENABLED=true`, `WEBHOOK_SECRETS=<สุ่มใหม่>`,
+   `MOCK_BE_WEBHOOK_URL=https://<โดเมน>/api/v1/webhooks/backend` (`NEXT_PUBLIC_*` ต้อง build ใหม่ถึงมีผล)
+   ระวัง: URL แบบต่อ deployment ของ Vercel ถูกป้องกัน (302) ให้ใช้โดเมน alias
+8. **ตรวจ:** `npm run check` · local ด้วย Redis จริงหรือ Upstash ตัว dev · deploy แล้วเปิดสองแท็บ/สองเครื่อง
+   login, จองแล้วรอ back office ตอบ (ได้ SSE), restart deployment แล้วข้อมูลยังอยู่, `POST /mock-be/reset`
+9. Docs: `docs/mock-backend.md` (หัวข้อ Vercel), `.env.example`, `architecture.md` ตาราง in-memory (§ที่พูดถึง Q-OR-16), Decision log ของ Orders (Q-OR-16), HANDOFF
+
+**ขั้นตอนขั้น 4 — เลิกใช้โหมด mock ของ FE** (ทำหลังขั้น 3 และเมื่อผู้ใช้ยืนยัน):
+
+1. ถามผู้ใช้ (Plan mode): ยอมเสีย "หน้าจอเหมือน fixture ทุกพิกเซล" ไหม (ตอนนี้โหมด http ต่างจาก mock ตาม Decision log ของแต่ละโดเมน)
+   และจะลบทั้งหมดในรอบเดียวหรือทีละโดเมน (แนะนำ: ทีละโดเมน หยุด review ทุกรอบ)
+2. ทีละโดเมน: ลบ `mock` ใน `defineEndpoint` / mutation ของ FE (`src/features/*/api/*.api.ts`) และ store ฝั่ง FE ที่จำลอง backend
+   (เช่น timer ใน `orders-context.tsx` ที่ยังเหลือ) ให้ทุก endpoint มีแต่ `http`
+3. `src/mocks` ยังเก็บไว้ เพราะเป็นข้อมูลตั้งต้นของ Mock Backend — ห้ามลบ
+4. `NEXT_PUBLIC_API_MODE` เหลือค่าเดียวแล้วลบออก, ลบ `NEXT_PUBLIC_API_MODE` ออกจาก `.env.development` / `.env.example` / Vercel,
+   `scripts/check-client-bundle.mjs` ตรวจว่าไม่มีข้อมูล mock หลุดเข้า bundle ของ browser
+5. test แบบ wiring (`src/server/testing/*.wiring.test.ts`) ที่เทียบกับ fixture ยังใช้ได้ (เทียบผล BFF กับ fixture) แต่ test ของโหมด mock ใน FE ต้องลบ
+6. ตรวจใน browser ทุกหน้า (เมนูทั้งหมด) แล้ว `npm run check`
+
+**ห้ามลืม:** ทุกข้อข้างบนอยู่ใต้ "กติกาที่ต้องยึด" (§4): ไม่ commit/push ถ้าผู้ใช้ไม่สั่ง, ถามก่อนทุกครั้งที่จะเปลี่ยนอะไรบน Vercel production
+
 ## 4. กติกาที่ต้องยึด (ผู้ใช้สั่งไว้)
 
 - **ใส่เฉพาะสิ่งที่ UI แสดงหรือทำจริง** ไม่ใส่:
@@ -631,6 +717,7 @@ Changelog patch ทุก contract
   ```
 - **ข้อความใน Swagger ไม่อ้างเอกสารใน repo** (ผู้ใช้สั่ง 2026-12-23): ห้ามเขียน `conventions.md`, `conventions §N`, `requirements/` หรือ "Contract page"
   ใน `description` ให้เขียนกติกาที่ต้องรู้ลงไปตรง ๆ (comment `#` ใน YAML อ้างได้ เพราะไม่แสดงใน Swagger)
+- **ข้อมูลที่ mock backend เขียนได้ต้องอยู่ใน Mock DB** (`mockTable` ใน `src/server/be/mock/db.ts`) ห้ามเก็บในตัวแปรระดับ module
 - **Auth ไม่อยู่ใน spec** (ผู้ใช้สั่ง 2026-12-23): login/token/logout/reset ใช้ระบบกลางของ Dev ห้ามเพิ่มกลับเข้า Swagger
   โค้ด login ของ Portal ใช้ type ใน `src/server/bff/sign-in-types.ts` จนกว่าจะรู้วิธีของระบบกลาง (Q-AU-08)
 - ทุกการตัดสินใจลงใน Decision log ของ contract ทุกการเปลี่ยน spec ลง Changelog ทุก error code ใหม่ลงใน `conventions.md`

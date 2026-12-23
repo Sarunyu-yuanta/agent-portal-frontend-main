@@ -30,6 +30,10 @@ info:
   contact:
     name: IC Portal Frontend team
 servers:
+  - url: /mock-be/v1
+    description: >-
+      Mock backend — fictional data, for trying requests here (only where the
+      portal runs it). Authorize with the bearer token `mock-token`.
   - url: https://{backendHost}
     description: Backend API (host per environment — to be provided by the backend team)
     variables:

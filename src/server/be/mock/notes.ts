@@ -10,6 +10,7 @@ import type { Up } from "@/server/contract";
 import { mockClients } from "@/mocks/mock-data";
 import { MOCK_SEED_NOTES } from "@/mocks/notes-mock-data";
 import { requireAccessToken } from "./auth";
+import { mockTable, resetMockTable } from "./db";
 import { cursorPage, noContent, ok, problem, type MockContext, type MockRoutes } from "./router";
 
 type Note = Up<"Note">;
@@ -28,10 +29,11 @@ type Book = {
   created: Map<string, string>;
 };
 
-const books = new Map<string, Book>();
-let seq = 0;
+/** employeeId → that IC's notes; `seq` numbers new notes. Kept in the Mock DB. */
+const notesTable = mockTable("notes", () => ({ books: new Map<string, Book>(), seq: 0 }));
 
 function bookOf(employeeId: string): Book {
+  const { books } = notesTable();
   let book = books.get(employeeId);
   if (!book) {
     const notes = new Map<string, Note>(
@@ -56,8 +58,7 @@ function bookOf(employeeId: string): Book {
 
 /** Tests only: every IC back to the seed. */
 export function resetMockNotesForTests() {
-  books.clear();
-  seq = 0;
+  resetMockTable("notes");
 }
 
 function invalid(ctx: MockContext, field: string, code: string, message: string) {
@@ -157,7 +158,7 @@ export const noteRoutes: MockRoutes = {
     }
     if (typeof given.body !== "string") throw invalid(ctx, "body", "REQUIRED", "body is required");
     const note: Note = {
-      id: `nt-${(++seq).toString(16).padStart(6, "0")}`,
+      id: `nt-${(++notesTable().seq).toString(16).padStart(6, "0")}`,
       clientIds: given.clientIds,
       title: given.title?.trim() ? given.title : null,
       body: given.body,
